@@ -6,12 +6,14 @@
 
 ## A Plugin for Homebridge to control a Denon AVR
 
-This is a [Homebridge](https://github.com/nfarina/homebridge) plugin to control all types of [Denon AVRs](https://www.denon-hifi.nl/nl/product/homecinema/avreceiver) and possibly Marantz AVRs (some are tested with positive results). The plugin uses the HTTP commands as default. As newer Denon receiver doesn't support HTTP commands anymore, Telnet control is also possible. Since I found these less stable than the HTTP commands, I still prefer the HTTP commands. This git has been forked from [nneubauer/homebridge-denon](https://github.com/nneubauer/homebridge-denon) which was the basis for version 1 of this plugin.
+This is a [Homebridge](https://homebridge.io) plugin to control all types of [Denon AVRs](https://www.denon-hifi.nl/nl/product/homecinema/avreceiver) and possibly Marantz AVRs (some are tested with positive results). The plugin uses the HTTP commands as default. As newer Denon receiver doesn't support HTTP commands anymore, Telnet control is also possible. Since I found these less stable than the HTTP commands, I still prefer the HTTP commands. This git has been forked from [nneubauer/homebridge-denon](https://github.com/nneubauer/homebridge-denon) which was the basis for version 1 of this plugin.
 
 Note: I'm not a javascript coder at all, so be easy on code feedback ;), though please if you have feedback or ideas, let me know.
 
 
 ## Install
+
+Requires Homebridge 1.8.5 or newer (Homebridge 2 is supported) and Node.js 22.12 or newer, 24 or 26.
 
 The plugin registers as [homebridge-denon-heos](https://www.npmjs.com/package/homebridge-denon-heos). I found that the original [homebridge-denon](https://www.npmjs.com/package/homebridge-denon) and all other plugins I tested were not working with newer Denon AVR generations (mine is X1400) or used the unstable telnet commands. I'm asking you to post an issue if you have problems or an idea about this plugin. You can install the package with the following command:
 
@@ -21,9 +23,9 @@ The plugin registers as [homebridge-denon-heos](https://www.npmjs.com/package/ho
 
 For a specific version number use (change the number after the `@` to the desired version):
 ```
-(sudo) npm install -g homebridge-denon-heos@2.0.0
+(sudo) npm install -g homebridge-denon-heos@2.9.7
 ```
-The changelog of the version can be found in the git.
+A beta version, if there is one, can be installed with `homebridge-denon-heos@beta`. The changes of each version are in the [changelog](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/Changelog.md).
 
 ## Idea
 
@@ -33,7 +35,7 @@ Since there is no HomeKit AVR accessory type, [nneubauers](https://github.com/nn
 ### TV Accessories
 Since version 2.0, this plugin is extended with support for TV accessories. This means that you can add your receiver as a TV to your Homekit. This enables the possibility to change the input and the power state in one Homekit block. It also makes it possible to use the remote widget (or how it's called) to control the receiver and change the volume. This tv service is added to the plugin, so you can still use the switches if you want. An important note is that if you use the tv service, you have to add them manually to your Home app, after registering Homebridge. This way it is possible to have more than one accessory which has remote widget support.
 
-You can add multiple receivers by adding more than one `Device` in your config file. Every receiver must be registered manually ones after registering Homebridge. You can choose your input settings yourself. I added a list with all possible input settings I know of in Possible_inputs.json. You can add them all, but I only added the once I use, so the list stays short. It is also possible to change the name of the input to one with a personal touch ;).
+You can add multiple receivers by adding more than one `Device` in your config file. Every receiver must be registered manually ones after registering Homebridge. You can choose your input settings yourself. I added a list with all possible input settings I know of in `InputsSample.json`. You can add them all, but I only added the once I use, so the list stays short. It is also possible to change the name of the input to one with a personal touch ;). You can do that in the config or in the Home app. A name from the Home app is kept, until you change that name in the config.
 
 A TV accessory has support for an info and a settings button. Normally the settings button is accessible in the Home app and the info button is accessible through the remote widget. As I don't use the info button but do use the settings button, I made it possible to switch the functionality of these buttons. This way you can have the settings menu under the `I` button in the remote widget. The volume control works in steps of 0.5. In the future, this must be updated so you can hold the button to increase the volume by more.
 
@@ -73,7 +75,7 @@ Right: When settings the second dedicated switch, the input switches to Apple TV
 
 ## Config
 
-See sample-config.json for a complete sample JSON file. It is possible to add switches and tv services at the same time in one platform. The `"pollInterval"` is an optional value. Default is 3 seconds. If you want a lower or higher polling interval, set this value to a time in seconds. The following examples are given:
+The easiest way is the settings screen of the plugin in the Homebridge UI. See sample-config.json for a complete sample JSON file. It is possible to add switches and tv services at the same time in one platform. The `"pollInterval"` is an optional value. Default is 3 seconds. If you want a lower or higher polling interval, set this value to a time in seconds. The following examples are given:
 
 ### TV Accessories
 TV accessories are added as devices. The `"switchInfoMenu"` can be set to true if you want to switch the settings and info button functionality. Default is false. The inputs are automatically ordered alphabetically in homekit, so the order in the JSON doesn't matter. Check the `InputsSample.json` for the correct inputs ID's. When the `"defaultInputID"` is set, it will automatically select that input when starting up the receiver. After that input is set, the default volume wil be triggered too. `"zone"` can be set if you want to control the second or the third zone. Default is `1`. The available inputs for zone 2 are different than for zone 1. `"port"` is optional and its standard value is `"auto"`. You can set `"defaultVolume"` if you want the plugin to set a volume when changing to that input. If the plugin is not working, you can try to set it to `8080` for newer receivers, `80` for older ones and `"telnet"`for brand spanking new ones (first try auto as this automatically chooses the right ones). The found port used when on auto, is visible in the Homebridge log as: `port`.
@@ -89,7 +91,7 @@ TV accessories are added as devices. The `"switchInfoMenu"` can be set to true i
             "switchInfoMenu": true,
             "defaultInputID": "MPLAY",
 			"zone": 1,
-            "port": 8080,
+            "port": "8080",
             "inputs": [{
                 "inputID": "MPLAY",
                 "name": "Apple TV",
@@ -122,7 +124,7 @@ Set `"pollAllInput"` to true if you want a main switch to turn off the receiver 
         "switches": [{
             "name": "AVR on Apple TV",
             "ip": "192.168.1.45",
-            "port": 8080,
+            "port": "8080",
             "inputID": "MPLAY",
             "pollAllInput": false
         },
@@ -154,8 +156,32 @@ Volume control accessories are added as volumeControl. The `"volumeLimit"` is th
             "ip": "192.168.1.45",
             "volumeLimit": 60,
 	    "zone": 1,
-            "controlType": "bulb"
-            "port": 8080
+            "controlType": "bulb",
+            "port": "8080"
+        }]
+    }]
+}
+```
+
+### HEOS
+Receivers with HEOS can use it next to the normal control. This is optional and off by default. Set `"heos"` to true to use it for all receivers in the config:
+* Changes of the volume, mute and music show up in HomeKit right away instead of at the next poll.
+* Play/pause, next and previous on the remote control HEOS music while the input is `NET`. On other inputs, and without HEOS connection, the receiver gets its normal commands.
+
+With `"heosControl"` you can add switches for HEOS music. Receivers in this list use HEOS, also without `"heos"`. A switch without `"favorite"` plays and pauses the music. A switch with `"favorite"` starts that station from your HEOS Favorites (1 is the first one) and goes off again after a second, like a button. Playing favorites only works if you are signed in to your HEOS account in the HEOS app.
+```json
+{
+    "platforms": [{
+        "platform": "DenonAVR",
+        "heos": true,
+        "heosControl": [{
+            "name": "HEOS Music",
+            "ip": "192.168.1.45"
+        },
+        {
+            "name": "Radio",
+            "ip": "192.168.1.45",
+            "favorite": 1
         }]
     }]
 }
@@ -193,29 +219,43 @@ You can see that it is currently on `SAT/CBL`. This means that you need as input
 For the second and the third zone, you can use the following link: `http://192.168.1.45:8080/goform/formZone2_Zone2XmlStatusLite.xml` or `http://192.168.1.45:80/goform/formZone2_Zone2XmlStatusLite.xml`. Change zone2 to zone3 if you want to search for the inputs of zone 3.
 
 ## Possible errors
-The following errors can be expected:
-* `Some manual port number are not equal in the config file with receiver: xx.xx.xx.xx.`
-If you have multiple switches and/or tv accessories with the same IP but with different manual port settings, you get this error. Only set one port on one receiver.
+The following messages can appear in the log:
+* `Some manual port numbers are not equal in the config of receiver xx.xx.xx.xx.`
+If you have multiple accessories with the same IP address but with different ports, you get this error. A receiver has only one port, so set the same one everywhere or leave it on automatic.
 
-* `Current port xx with ip: xx.xx.xx.xx, is not suitable. Use 80 or 8080 manually instead.`
-The non-Heos receivers use `80` as the port and the Heos receivers use `8080` as the port. If you set a different port, you get this error.
+* `Can't connect to receiver xx.xx.xx.xx through HTTP or Telnet. It will keep trying.`
+The receiver does not answer. Check if it is connected to the network and if the IP address is right. The plugin starts working by itself when the receiver can be reached. To check the address, open `http://xx.xx.xx.xx/goform/formMainZone_MainZoneXmlStatusLite.xml` or `http://xx.xx.xx.xx:8080/goform/formMainZone_MainZoneXmlStatusLite.xml` in your browser.
 
-* `Can't connect to receiver with ip: xx.xx.xx.xx and port: xx`
-If this happens sometimes, it is not an issue. If this happens more often and you notice unresponsiveness in your home app, it is an issue. This might be due to a wrong IP or a wrong manual port number. It is also possible that the receiver is not accessible in the network. You can try to manually access your receiver with the following command in your browser: `http://xx.xx.xx.xx:xx/goform/formMainZone_MainZoneXmlStatusLite.xml`. The xx.xx.xx.xx is your IP and the xx is the manual port. If your network connection is the issue, try setting a static IP for your receiver and if you use wifi, try a LAN cable.
+* `Can't read the state of receiver xx.xx.xx.xx`
+The connection with the receiver is lost, or it has a wrong manual port. The receiver is shown as off until it answers again. If your receiver switches off its network in standby, look for a setting like `Network Control` and set it to `Always On`.
 
-* `Can not access receiver with IP: xx.xx.xx.xx. Might be due to a wrong port. Try 80 or 8080 manually in the config file.`
-The software might not be able to extract the correct port from the available receivers. Make sure to connect the receivers to the network when (re)starting Homebridge. If this doesn't fix the problem, try to set a manual port. `80` is for non-Heos models and `8080` is for Heos models.
+* `xx.xx.xx.xx refused the request (403)`
+The receiver does not allow control through this port. Try `8080` for HEOS models, `80` for older ones, or `telnet`.
 
-* `Receiver with ip: xx.xx.xx.xx is disabled. Can't connect through HTTP or Telnet.`
-The specified receiver is not found in the network with the auto-discover function. This means that the auto port set will not work and the device information can not be set in Homebridge. If you can control your device, you can ignore this warning. If the plugin is not working. You can try to set a manual port or set it to telnet and check if the plugin is working in the home app. Otherwise, try checking the network connection of the receiver.
+* `No Telnet connection with receiver xx.xx.xx.xx. Command xx is not sent`
+You used an accessory while the plugin was reconnecting. HomeKit shows an error, and the command is not sent later.
 
-* `Can't connect to receiver with IP: xx.xx.xx.xx` 
-The plugin can't connect to the receiver over Telnet. This might be due to a faulty network connection or something in the router. You can test this to open a manual Telnet connection with the receiver on port 23. Please Google if you don't know how this is possible.
+* `Can't connect to HEOS on xx.xx.xx.xx`
+HEOS is on in the config, but the receiver does not answer on port 1255. Check if your receiver has HEOS. Everything else keeps working.
 
-* `Can't login at receiver with IP: xx.xx.xx.xx` 
-The plugin can't connect to the receiver over Telnet. This might be due to a faulty network connection or something in the router. You can test this to open a manual Telnet connection with the receiver on port 23. Please Google if you don't know how this is possible.
+* `HEOS on xx.xx.xx.xx does not tell which player is this receiver`
+There are more HEOS devices in your network, and the plugin can not see which one is your receiver. It then controls none of them, so it never changes the music in another room.
 
+* Homebridge 2 warns about characters in a name
+HomeKit does not accept every character in a name, such as emoji, or a bracket at the end. The plugin cleans the names of new accessories, but leaves saved switches and volume controls as they are. Do not rename an existing switch or volume control in the config only for this, because HomeKit sees it as a new accessory then.
 
+## Development
+
+The plugin is written in TypeScript and follows the [Homebridge plugin template](https://github.com/homebridge/homebridge-plugin-template). The code is in `src`, the build ends up in `dist`. How it works is described, with diagrams, in the [architecture documentation](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/docs/architecture.md).
+
+```
+npm install
+npm run build
+npm run lint
+npm test
+```
+
+`npm run watch` starts Homebridge with the config in `test/hbConfig` and restarts it after every change. The tests use a simulated receiver, see [test/README.md](test/README.md).
 
 ## Further Reading and Thanks
 

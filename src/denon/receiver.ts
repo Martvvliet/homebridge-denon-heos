@@ -1,0 +1,320 @@
+import { EventEmitter } from 'node:events';
+
+import type { Port } from '../config.js';
+import { errorMessage, type Log } from '../log.js';
+import { PLUGIN_NAME, PLUGIN_VERSION } from '../settings.js';
+import {
+  inputCommand, limitVolume, muteCommand, REMOTE_KEYS, volumeCommand, volumeStepCommand, type RemoteKey, type Zone,
+} from './commands.js';
+import type { Control, ZoneState } from './control.js';
+import { HttpControl } from './httpControl.js';
+import { TelnetControl } from './telnetControl.js';
+
+/** The receiver needs a moment to change its input before it accepts a volume */
+const DEFAULT_VOLUME_DELAY = 2000;
+/** The receiver needs some time to start before it accepts another input */
+const DEFAULT_INPUT_DELAY = 8000;
+/** Time between two searches for a way to control the receiver */
+const DETECT_INTERVAL = 10000;
+/** A receiver is shown as off after this number of failed polls */
+const OFFLINE_AFTER = 3;
+
+export interface DeviceInfo {
+  manufacturer: string;
+  model: string;
+  serialNumber: string;
+  firmware: string;
+}
+
+/** Keys that another player than the receiver itself can handle */
+export type MediaKey = Extract<RemoteKey, 'playPause' | 'next' | 'previous'>;
+
+interface ReceiverEvents {
+  /** The receiver reported its state, or a command changed it */
+  state: [zone: Zone, state: Readonly<ZoneState>];
+  /** Details were found on the network, only the ones that are known */
+  info: [info: Partial<DeviceInfo>];
+}
+
+function unknownState(): ZoneState {
+  return { power: false, input: undefined, volume: undefined, mute: false };
+}
+
+function isMediaKey(key: RemoteKey): key is MediaKey {
+  return key === 'playPause' || key === 'next' || key === 'previous';
+}
+
+/**
+ * One receiver on the network, shared by all its accessories. It knows the state of every zone,
+ * keeps that up to date, and hides whether HTTP or Telnet is used.
+ */
+export class Receiver extends EventEmitter<ReceiverEvents> {
+  /** Return true if the key is handled. If not, the receiver gets its normal command. */
+  mediaKeyHandler?: (key: MediaKey, zone: Zone) => Promise<boolean>;
+
+  private deviceInfo: DeviceInfo = { manufacturer: 'Denon', model: PLUGIN_NAME, serialNumber: 'MVV123', firmware: PLUGIN_VERSION };
+  private readonly states: Record<Zone, ZoneState> = { 1: unknownState(), 2: unknownState(), 3: unknownState() };
+  private readonly zones = new Set<Zone>();
+  private readonly volumeTimers = new Map<Zone, NodeJS.Timeout>();
+  private readonly inputTimers = new Map<Zone, NodeJS.Timeout>();
+
+  private control?: Control;
+  private stopped = false;
+  private timer?: NodeJS.Timeout;
+  private polling = false;
+  private readonly failedPolls = new Map<Zone, number>();
+  /** Set by a command: what the receiver reports until the next poll can still be the old state */
+  private ignoreReports = false;
+
+  constructor(readonly ip: string, private readonly port: Port, private readonly pollInterval: number, private readonly log: Log) {
+    super();
+    /* Every accessory listens */
+    this.setMaxListeners(0);
+  }
+
+  get info(): DeviceInfo {
+    return this.deviceInfo;
+  }
+
+  setInfo(info: Partial<DeviceInfo>) {
+    this.deviceInfo = { ...this.deviceInfo, ...info };
+    this.emit('info', info);
+  }
+
+  state(zone: Zone): Readonly<ZoneState> {
+    return this.states[zone];
+  }
+
+  /** Only zones that are used by an accessory are polled. */
+  useZone(zone: Zone) {
+    this.zones.add(zone);
+  }
+
+  start() {
+    this.connect().catch((error: unknown) => this.log.error(`Could not start receiver ${this.ip}: ${errorMessage(error)}`));
+  }
+
+  stop() {
+    this.stopped = true;
+    clearTimeout(this.timer);
+    [...this.volumeTimers.values(), ...this.inputTimers.values()].forEach(timer => clearTimeout(timer));
+    this.control?.stop();
+  }
+
+  /** Read the state right away, for example after another source reported a change. */
+  async pollNow(): Promise<void> {
+    if (!this.control || this.polling || this.ignoreReports) {
+      return;
+    }
+    this.polling = true;
+    for (const zone of [...this.zones].sort()) {
+      await this.pollZone(this.control, zone);
+    }
+    this.polling = false;
+  }
+
+  async setPower(zone: Zone, on: boolean): Promise<void> {
+    clearTimeout(this.inputTimers.get(zone));
+    await this.execute(control => control.setPower(zone, on));
+    if (!on) {
+      clearTimeout(this.volumeTimers.get(zone));
+    }
+    this.update(zone, { power: on });
+  }
+
+  /** Select an input, and set its volume a moment later if that is more than 0. */
+  async setInput(zone: Zone, input: string, defaultVolume = 0): Promise<void> {
+    /* A chosen input goes before the default one */
+    clearTimeout(this.inputTimers.get(zone));
+    await this.send(inputCommand(zone, input));
+    this.update(zone, { input });
+
+    clearTimeout(this.volumeTimers.get(zone));
+    if (defaultVolume > 0) {
+      this.volumeTimers.set(zone, setTimeout(() => {
+        this.setVolume(zone, defaultVolume)
+          .catch((error: unknown) => this.log.error(`Could not set the default volume: ${errorMessage(error)}`));
+      }, DEFAULT_VOLUME_DELAY));
+    }
+  }
+
+  /** Select an input when the receiver had time to start, unless somebody uses the zone before that. */
+  scheduleDefaultInput(zone: Zone, input: string, defaultVolume: number) {
+    clearTimeout(this.inputTimers.get(zone));
+    this.inputTimers.set(zone, setTimeout(() => {
+      if (this.states[zone].power) {
+        this.setInput(zone, input, defaultVolume)
+          .catch((error: unknown) => this.log.error(`Could not select the default input: ${errorMessage(error)}`));
+      }
+    }, DEFAULT_INPUT_DELAY));
+  }
+
+  async setVolume(zone: Zone, volume: number): Promise<void> {
+    const level = limitVolume(volume);
+    await this.send(volumeCommand(zone, level));
+    this.update(zone, { volume: level });
+  }
+
+  /** The new volume is not known here, the next poll reads it. */
+  async stepVolume(zone: Zone, up: boolean): Promise<void> {
+    if (this.states[zone].power) {
+      await this.requireControl().send(volumeStepCommand(zone, up));
+    }
+  }
+
+  async setMute(zone: Zone, mute: boolean): Promise<void> {
+    await this.send(muteCommand(zone, mute));
+    this.update(zone, { mute });
+  }
+
+  /** The menu and the player belong to the whole receiver, but only react if the zone is on. */
+  async sendKey(zone: Zone, key: RemoteKey): Promise<void> {
+    if (!this.states[zone].power) {
+      return;
+    }
+    if (isMediaKey(key) && await this.handleMediaKey(key, zone)) {
+      return;
+    }
+    await this.requireControl().send(REMOTE_KEYS[key]);
+  }
+
+  /** Never fails. A zone that the receiver does not have must not disturb the other ones. */
+  private async pollZone(control: Control, zone: Zone): Promise<void> {
+    const failures = this.failedPolls.get(zone) ?? 0;
+    try {
+      await control.poll(zone);
+      this.failedPolls.set(zone, 0);
+      if (failures > 1) {
+        this.log.info(`Zone ${zone} of receiver ${this.ip} can be reached again`);
+      }
+    } catch (error) {
+      /* A single failure happens now and then. Report a real problem once, not at every poll. */
+      this.failedPolls.set(zone, failures + 1);
+      const message = `Can't read the state of receiver ${this.ip} zone ${zone}: ${errorMessage(error)}`;
+      if (failures + 1 === 2) {
+        this.log.error(`${message}. It will keep trying.`);
+      } else {
+        this.log.debug(message);
+      }
+      if (failures + 1 === OFFLINE_AFTER) {
+        /* Many receivers switch off their network in standby, so this is not shown as an error */
+        this.update(zone, { power: false });
+      }
+    }
+  }
+
+  private async handleMediaKey(key: MediaKey, zone: Zone): Promise<boolean> {
+    try {
+      return await this.mediaKeyHandler?.(key, zone) ?? false;
+    } catch (error) {
+      this.log.debug(`Key ${key} is sent to the receiver instead: ${errorMessage(error)}`);
+      return false;
+    }
+  }
+
+  private send(command: string): Promise<void> {
+    return this.execute(control => control.send(command));
+  }
+
+  /** Run a command that changes the state. */
+  private async execute(command: (control: Control) => Promise<void>): Promise<void> {
+    const control = this.requireControl();
+    this.ignoreReports = true;
+    await command(control);
+    /* Again, as a poll can have ended in the meantime */
+    this.ignoreReports = true;
+  }
+
+  private requireControl(): Control {
+    if (!this.control) {
+      throw new Error(`No connection with receiver ${this.ip} yet`);
+    }
+    return this.control;
+  }
+
+  private handleReport(zone: Zone, state: Partial<ZoneState>) {
+    if (!this.ignoreReports && !this.stopped) {
+      this.update(zone, state);
+    }
+  }
+
+  /**
+   * Always tell the accessories, also without a change: HomeKit can still show a value that the
+   * receiver did not accept, like a volume above the limit.
+   */
+  private update(zone: Zone, state: Partial<ZoneState>) {
+    Object.assign(this.states[zone], state);
+    this.log.trace(`Receiver ${this.ip} zone ${zone}: ${JSON.stringify(this.states[zone])}`);
+    this.emit('state', zone, this.states[zone]);
+  }
+
+  /** Find out how to control the receiver. Keeps trying, as it can be switched off or unplugged. */
+  private async connect(): Promise<void> {
+    let attempts = 0;
+    while (!this.stopped) {
+      const control = await this.findControl();
+      if (this.stopped) {
+        control?.stop();
+        return;
+      }
+      if (control) {
+        this.control = control;
+        this.log.info(`Using ${control.name} to control receiver ${this.ip}`);
+        this.schedulePoll(0);
+        return;
+      }
+      if (++attempts === 1) {
+        this.log.error(`Can't connect to receiver ${this.ip} through HTTP or Telnet. It will keep trying.`);
+      }
+      await new Promise(resolve => {
+        this.timer = setTimeout(resolve, DETECT_INTERVAL);
+      });
+    }
+  }
+
+  private async findControl(): Promise<Control | undefined> {
+    const report = this.handleReport.bind(this);
+    const telnet = () => new TelnetControl(this.ip, this.pollInterval, report, () => void this.pollNow(), this.log);
+
+    if (this.port === 'telnet') {
+      const control = telnet();
+      control.start();
+      return control;
+    }
+    if (this.port !== 'auto') {
+      if (this.port !== 80 && this.port !== 8080) {
+        this.log.warn(`Port ${this.port} of receiver ${this.ip} is unusual. Most receivers use 80 or 8080.`);
+      }
+      return new HttpControl(this.ip, this.port, report);
+    }
+
+    const candidates = [80, 8080].map(port => new HttpControl(this.ip, port, report));
+    const supported = await Promise.all(candidates.map(control => control.isSupported()));
+    const http = candidates.find((_, index) => supported[index]);
+    if (http || this.stopped) {
+      return http;
+    }
+
+    this.log.debug(`Receiver ${this.ip} can not be controlled through HTTP. Trying Telnet.`);
+    const control = telnet();
+    if (await control.isSupported()) {
+      return control;
+    }
+    control.stop();
+    return undefined;
+  }
+
+  private schedulePoll(delay: number) {
+    this.timer = setTimeout(async () => {
+      if (this.ignoreReports) {
+        /* Skip one poll, to give the receiver time to execute the command */
+        this.ignoreReports = false;
+      } else {
+        await this.pollNow();
+      }
+      if (!this.stopped) {
+        this.schedulePoll(this.pollInterval);
+      }
+    }, delay);
+  }
+}

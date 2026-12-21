@@ -1,0 +1,43 @@
+# Tests
+
+Run with `npm install` and `npm test` (Node.js 22.20 or newer). It takes about a minute. No receiver is needed and nothing is sent to your network.
+
+The expected results come from Denon's documentation and from recorded answers of real receivers, not from the plugin's code. So a failing test can be a real mistake in the plugin.
+
+## Files
+
+- `telnet.test.js`: Telnet control of eight receivers
+- `http.test.js`: HTTP control, with the port 80 (before 2016) and port 8080 (from 2016) behaviour
+- `discovery.test.js`: choosing between HTTP and Telnet, and reading the device information
+- `robustness.test.js`: the Homebridge Verified rules, errors never stop Homebridge and HomeKit always gets an answer
+- `accessories.test.js`: saved accessories, a receiver that can't be reached, and mistakes in the config
+- `heosClient.test.js`: the HEOS connection, with everything it sends and receives
+- `heos.test.js`: HEOS in HomeKit, next to the normal control
+- `helpers/`: a simulated receiver, a simulated HEOS device, and a minimal Homebridge that uses the real HomeKit library
+- `fixtures/`: the data taken from the sources below
+
+## Sources
+
+| Receiver | Denon document | "No sound" volume |
+| --- | --- | --- |
+| AVR-4806 | [protocol document](https://assets.denon.com/documentmaster/us/avr-4806_serialethernetprotocol_ver4_46_serialprotocol.pdf) | MV99 |
+| AVR-4308 | [protocol document](https://assets.denon.com/documentmaster/us/avr-4308ciserialprotocol_ver510a.pdf) | MV99 |
+| AVR-4311 | [protocol document](https://assets.denon.com/documentmaster/us/avr4311ci_avr4311_protocol_v7%202%200.pdf) | MV99 |
+| AVR-3312 | [protocol document](https://assets.denon.com/documentmaster/us/avr3312ci_avr3312_protocol_v7%206%200%20%282%29.pdf) | MV99 |
+| AVR-1713 | [protocol document](https://assets.denon.com/documentmaster/uk/avr1713_avr1613_protocol_v860.pdf) | MV00 |
+| AVR-3313 | [protocol document](https://assets.denon.com/documentmaster/fr/avr3313ci_protocol_v01.pdf) | MV00 |
+| AVR-4520 | [protocol document](https://assets.denon.com/documentmaster/us/avr4520ci_avr4520_protocol_v03.pdf) | MV00 |
+| AVR-X2000 | [protocol document](https://assets.denon.com/documentmaster/uk/avrx2000_e400_protocol%281010%29_v03.pdf) | MV00 |
+
+- The documents of the AVR-1713 and AVR-3313 say `SISMPLAY`. Denon corrected this to `SIMPLAY` in version 02 of the AVR-4520 document, so the tests use that.
+- `http-status-recordings.json` and `AVR-X1600H-description.xml` come from the tests of [denonavr](https://github.com/ol-iver/denonavr) 1.3.3, MIT License, Copyright (c) 2016 Oliver Goetz. Only the five fields that the plugin needs are kept. The recording of the M-RC610 is left out, because extra spaces were added to it.
+- The 403 answers of newer models, and the pages that do work on port 8080, are described in [denonavr issue 32](https://github.com/ol-iver/denonavr/issues/32) and [openHAB issue 16747](https://github.com/openhab/openhab-addons/issues/16747).
+- [HEOS CLI Protocol Specification](https://assets.denon.com/documentmaster/us/heos_cli_protocolspecification-version_04062020.pdf)
+
+## Limits
+
+- Denon does not publish documents for the HTTP pages. Those tests rely on the recordings and on what other projects found.
+- The recordings are of `...XmlStatus.xml`. The plugin reads the shorter `...XmlStatusLite.xml`, which is assumed to hold the same values. For the AVR-4810 it is assumed that this page is missing too.
+- Denon does not say what `PWON` does for the main zone while another zone is on. The simulated receiver then leaves the main zone off, so the plugin has to use `ZMON`.
+- HEOS devices send an `ip` field in their list of players that is not in the document. The document also does not say if HEOS switches on a receiver in standby, so neither is certain.
+- No protocol document newer than the AVR-X2000 was used. `AppCommand.xml`, the newer HTTP interface, is not tested because the plugin does not use it.

@@ -1,0 +1,378 @@
+[
+	{
+		"model": "AVR-1713",
+		"zones": {
+			"1": {
+				"Power": "ON",
+				"InputFuncSelect": "NET",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "-67.0",
+				"Mute": "off"
+			},
+			"2": {
+				"Power": "OFF",
+				"InputFuncSelect": "SOURCE",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "--",
+				"Mute": "off"
+			},
+			"3": {
+				"Power": "",
+				"InputFuncSelect": "",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "  0",
+				"Mute": ""
+			}
+		}
+	},
+	{
+		"model": "AVR-1912",
+		"zones": {
+			"1": {
+				"Power": "ON",
+				"InputFuncSelect": "BD",
+				"VolumeDisplay": "Relative",
+				"MasterVolume": "-60.0",
+				"Mute": "off"
+			}
+		}
+	},
+	{
+		"model": "AVR-2312CI",
+		"zones": {
+			"1": {
+				"Power": "OFF",
+				"InputFuncSelect": "BD",
+				"VolumeDisplay": "Relative",
+				"MasterVolume": "-36.0",
+				"Mute": "off"
+			}
+		}
+	},
+	{
+		"model": "AVR-3311CI",
+		"zones": {
+			"1": {
+				"Power": "OFF",
+				"InputFuncSelect": "SAT/CBL",
+				"VolumeDisplay": "Relative",
+				"MasterVolume": "-46.5",
+				"Mute": "off"
+			}
+		}
+	},
+	{
+		"model": "AVR-3312",
+		"zones": {
+			"1": {
+				"Power": "ON",
+				"InputFuncSelect": "Internet Radio",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "-64.0",
+				"Mute": "off"
+			},
+			"2": {
+				"Power": "OFF",
+				"InputFuncSelect": "GAME2",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "-10",
+				"Mute": "off"
+			},
+			"3": {
+				"Power": "OFF",
+				"InputFuncSelect": "GAME",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "-31",
+				"Mute": "off"
+			}
+		}
+	},
+	{
+		"model": "AVR-3313",
+		"zones": {
+			"1": {
+				"Power": "ON",
+				"InputFuncSelect": "SAT/CBL",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "-70.0",
+				"Mute": "off"
+			},
+			"2": {
+				"Power": "OFF",
+				"InputFuncSelect": "SAT/CBL",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "-58",
+				"Mute": "off"
+			},
+			"3": {
+				"Power": "OFF",
+				"InputFuncSelect": "SAT/CBL",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "-56",
+				"Mute": "off"
+			}
+		}
+	},
+	{
+		"model": "AVR-X1100W",
+		"zones": {
+			"1": {
+				"Power": "ON",
+				"InputFuncSelect": "BD",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "-38.0",
+				"Mute": "off"
+			},
+			"2": {
+				"Power": "OFF",
+				"InputFuncSelect": "SOURCE",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "-40",
+				"Mute": "off"
+			},
+			"3": {
+				"Power": "",
+				"InputFuncSelect": "",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "  0",
+				"Mute": ""
+			}
+		}
+	},
+	{
+		"model": "AVR-X2000-2",
+		"zones": {
+			"1": {
+				"Power": "ON",
+				"InputFuncSelect": "SAT/CBL",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "-64.0",
+				"Mute": "off"
+			}
+		}
+	},
+	{
+		"model": "AVR-X2000",
+		"zones": {
+			"1": {
+				"Power": "ON",
+				"InputFuncSelect": "SAT/CBL",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "-55.0",
+				"Mute": "off"
+			},
+			"2": {
+				"Power": "ON",
+				"InputFuncSelect": "CD",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "-26",
+				"Mute": "off"
+			},
+			"3": {
+				"Power": "",
+				"InputFuncSelect": "",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "  0",
+				"Mute": ""
+			}
+		}
+	},
+	{
+		"model": "AVR-X2100W-2",
+		"zones": {
+			"1": {
+				"Power": "ON",
+				"InputFuncSelect": "SAT/CBL",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "-28.0",
+				"Mute": "off"
+			}
+		}
+	},
+	{
+		"model": "AVR-X2100W",
+		"zones": {
+			"1": {
+				"Power": "ON",
+				"InputFuncSelect": "Internet Radio",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "--",
+				"Mute": "off"
+			}
+		}
+	},
+	{
+		"model": "AVR-X4000",
+		"zones": {
+			"1": {
+				"Power": "ON",
+				"InputFuncSelect": "MPLAY",
+				"VolumeDisplay": "Relative",
+				"MasterVolume": "-30.0",
+				"Mute": "off"
+			},
+			"2": {
+				"Power": "OFF",
+				"InputFuncSelect": "MPLAY",
+				"VolumeDisplay": "Relative",
+				"MasterVolume": "--",
+				"Mute": "off"
+			},
+			"3": {
+				"Power": "OFF",
+				"InputFuncSelect": "SOURCE",
+				"VolumeDisplay": "Relative",
+				"MasterVolume": "--",
+				"Mute": "off"
+			}
+		}
+	},
+	{
+		"model": "AVR-X4100W",
+		"zones": {
+			"1": {
+				"Power": "ON",
+				"InputFuncSelect": "SAT/CBL",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "-23.0",
+				"Mute": "off"
+			}
+		}
+	},
+	{
+		"model": "DRA-N4",
+		"zones": {
+			"1": {
+				"Power": "ON",
+				"InputFuncSelect": "NET",
+				"MasterVolume": "-76.0",
+				"Mute": "off"
+			},
+			"2": {
+				"Power": "",
+				"InputFuncSelect": "",
+				"VolumeDisplay": "Relative",
+				"MasterVolume": "  0",
+				"Mute": ""
+			},
+			"3": {
+				"Power": "",
+				"InputFuncSelect": "",
+				"VolumeDisplay": "Relative",
+				"MasterVolume": "  0",
+				"Mute": ""
+			}
+		}
+	},
+	{
+		"model": "M-CR510-2",
+		"zones": {
+			"1": {
+				"Power": "ON",
+				"InputFuncSelect": "AUXD",
+				"MasterVolume": "-50.0",
+				"Mute": "off"
+			}
+		}
+	},
+	{
+		"model": "M-CR510",
+		"zones": {
+			"1": {
+				"Power": "ON",
+				"InputFuncSelect": "AUXB",
+				"MasterVolume": "-75.0",
+				"Mute": "off"
+			}
+		}
+	},
+	{
+		"model": "M-CR603",
+		"zones": {
+			"1": {
+				"Power": "ON",
+				"InputFuncSelect": "TUNER",
+				"MasterVolume": "-72.0",
+				"Mute": "off"
+			},
+			"2": {
+				"Power": "",
+				"InputFuncSelect": "",
+				"VolumeDisplay": "Relative",
+				"MasterVolume": "  0",
+				"Mute": ""
+			},
+			"3": {
+				"Power": "",
+				"InputFuncSelect": "",
+				"VolumeDisplay": "Relative",
+				"MasterVolume": "  0",
+				"Mute": ""
+			}
+		}
+	},
+	{
+		"model": "NR1604",
+		"zones": {
+			"1": {
+				"Power": "ON",
+				"InputFuncSelect": "Internet Radio",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "-56.5",
+				"Mute": "off"
+			},
+			"2": {
+				"Power": "ON",
+				"InputFuncSelect": "CD",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": " 10",
+				"Mute": "off"
+			},
+			"3": {
+				"Power": "",
+				"InputFuncSelect": "",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "  0",
+				"Mute": ""
+			}
+		}
+	},
+	{
+		"model": "SR5008",
+		"zones": {
+			"1": {
+				"Power": "ON",
+				"InputFuncSelect": "NET",
+				"VolumeDisplay": "Absolute",
+				"MasterVolume": "-45.0",
+				"Mute": "off"
+			}
+		}
+	},
+	{
+		"model": "SR6011",
+		"zones": {
+			"1": {
+				"Power": "ON",
+				"InputFuncSelect": "AUX1",
+				"VolumeDisplay": "Relative",
+				"MasterVolume": "-25.0",
+				"Mute": "off"
+			},
+			"2": {
+				"Power": "OFF",
+				"InputFuncSelect": "SOURCE",
+				"VolumeDisplay": "Relative",
+				"MasterVolume": "-40",
+				"Mute": "off"
+			},
+			"3": {
+				"Power": "",
+				"InputFuncSelect": "",
+				"VolumeDisplay": "Relative",
+				"MasterVolume": "  0",
+				"Mute": ""
+			}
+		}
+	}
+]

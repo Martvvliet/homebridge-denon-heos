@@ -1,14 +1,18 @@
 {
   "name": "homebridge-denon-heos",
-  "version": "2.9.7",
-  "description": "Denon and possibly Marantz (some are tested with positive results) AVR support for Homebridge: https://github.com/nfarina/homebridge with support for newer version of receiver. This plugin uses the http commands to control the receivers. It is also possible to add a receiver as a tv to your homekit. This way, you can control the receiver with the remote. Set the volume with the remote and change the input, all in one block.",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
+  "displayName": "Denon AVR",
+  "type": "module",
+  "version": "3.0.0-beta.2",
+  "description": "Homebridge plugin for Denon and Marantz receivers: power, inputs, volume, zones and the Apple TV remote, through HTTP or Telnet, with optional HEOS music control.",
+  "author": "Nicolas Neubauer, Mart van Vliet",
+  "license": "MIT",
+  "homepage": "https://github.com/Martvvliet/homebridge-denon-heos#readme",
   "repository": {
     "type": "git",
     "url": "https://github.com/Martvvliet/homebridge-denon-heos.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Martvvliet/homebridge-denon-heos/issues"
   },
   "keywords": [
     "homebridge",
@@ -19,23 +23,40 @@
     "Heos",
     "Heos TV",
     "Denon TV",
-    "Marantz"
+    "Marantz",
+    "supports-hap"
   ],
-  "author": "Nicolas Neubauer, Mart van Vliet",
-  "license": "MIT",
-  "bugs": {
-    "url": "https://github.com/Martvvliet/homebridge-denon-heos/issues"
-  },
-  "homepage": "https://github.com/Martvvliet/homebridge-denon-heos#readme",
+  "main": "dist/index.js",
+  "files": [
+    "dist",
+    "config.schema.json",
+    "sample-config.json",
+    "Changelog.md"
+  ],
   "engines": {
-    "node": ">=9.11.2",
-    "homebridge": ">=0.4.53",
-    "hap-nodejs": ">=0.4.13"
+    "node": "^22.12.0 || ^24.0.0 || ^26.0.0",
+    "homebridge": "^1.8.5 || ^2.0.0"
+  },
+  "scripts": {
+    "build": "rimraf ./dist && tsc",
+    "lint": "eslint . --max-warnings=0",
+    "prepublishOnly": "npm run lint && npm run build",
+    "watch": "npm run build && npm link && nodemon",
+    "test": "npm run build && node --test --test-force-exit \"test/*.test.js\""
   },
   "dependencies": {
-    "node-ssdp": "^4.0.0",
-    "request": ">=2.88",
-    "xml2js": ">=0.4.23",
-    "telnet-client": ">=1.2.11"
+    "node-ssdp": "^6.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@homebridge/hap-nodejs": "^2.4.0",
+    "@types/node": "^26.6.12",
+    "@types/node-ssdp": "^4.0.4",
+    "eslint": "^10.17.0",
+    "homebridge": "^2.5.1",
+    "nodemon": "^3.1.14",
+    "rimraf": "^6.1.5",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0"
   }
 }

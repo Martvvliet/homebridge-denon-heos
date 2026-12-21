@@ -1,0 +1,203 @@
+import type { PlatformConfig } from 'homebridge';
+
+import { inputCode, isZone, type Zone } from './denon/commands.js';
+import type { Log } from './log.js';
+
+/** 'auto' finds out what the receiver supports. */
+export type Port = 'auto' | 'telnet' | number;
+
+export interface InputConfig {
+  /** Position in the list of the user. HomeKit remembers inputs by this number. */
+  identifier: number;
+  inputID: string;
+  name: string;
+  /** 0 is disabled */
+  defaultVolume: number;
+}
+
+interface AccessoryConfig {
+  name: string;
+  /** The name exactly as the user wrote it, also with spaces around it. It is part of the id in HomeKit. */
+  idName: string;
+  ip: string;
+  zone: Zone;
+}
+
+export interface TvConfig extends AccessoryConfig {
+  switchInfoMenu: boolean;
+  defaultInputID?: string;
+  inputs: InputConfig[];
+}
+
+export interface SwitchConfig extends AccessoryConfig {
+  inputID?: string;
+  pollAllInput: boolean;
+  /** 0 is disabled */
+  defaultVolume: number;
+}
+
+export type VolumeControlType = 'bulb' | 'fan' | 'speaker';
+
+export interface VolumeConfig extends AccessoryConfig {
+  controlType: VolumeControlType;
+  volumeLimit: number;
+}
+
+export interface HeosConfig extends AccessoryConfig {
+  /** Position in the HEOS Favorites, from 1. Without it, the switch plays and pauses the music. */
+  favorite?: number;
+}
+
+export interface DenonConfig {
+  /** In milliseconds */
+  pollInterval: number;
+  /** One entry for every receiver, by IP address */
+  receivers: Map<string, Port>;
+  devices: TvConfig[];
+  switches: SwitchConfig[];
+  volumeControls: VolumeConfig[];
+  heosControls: HeosConfig[];
+  /** Receivers that also get a HEOS connection */
+  heosReceivers: Set<string>;
+}
+
+type Entry = Record<string, unknown>;
+
+const DEFAULT_POLL_INTERVAL = 3;
+/** For a limit that can't be read, as it protects ears and speakers */
+const SAFE_VOLUME_LIMIT = 60;
+
+function isEntry(value: unknown): value is Entry {
+  return typeof value === 'object' && value !== null;
+}
+
+/** The text of a string or a number, undefined if there is none. */
+function text(value: unknown): string | undefined {
+  return (typeof value === 'string' || typeof value === 'number') && String(value).trim() ? String(value).trim() : undefined;
+}
+
+/** Also accepts "true", as people write it in a config by hand. */
+function flag(value: unknown): boolean {
+  return value === true || value === 1 || text(value)?.toLowerCase() === 'true';
+}
+
+function volume(value: unknown): number | undefined {
+  const level = Math.floor(Number(text(value) ?? NaN));
+  return level >= 0 && level <= 100 ? level : undefined;
+}
+
+function parsePort(value: unknown): Port {
+  const port = String(value ?? '').trim().toLowerCase();
+  if (port === 'telnet') {
+    return 'telnet';
+  }
+  return Number(port) > 0 && Number(port) < 65536 ? Number(port) : 'auto';
+}
+
+function parseInputs(value: unknown): InputConfig[] {
+  const list: unknown[] = Array.isArray(value) ? value : [value];
+  return list.flatMap((item, identifier) => {
+    /* An input can also be only the code, like "CD" */
+    const entry = isEntry(item) ? item : { inputID: item };
+    const inputID = inputCode(entry.inputID);
+    return inputID
+      ? [{ identifier, inputID, name: text(entry.name) ?? inputID, defaultVolume: volume(entry.defaultVolume) ?? 0 }]
+      : [];
+  });
+}
+
+/** The port can be set at every accessory, but a receiver has only one. */
+function addReceiver(receivers: Map<string, Port>, ip: string, port: Port, log: Log) {
+  const known = receivers.get(ip) ?? 'auto';
+  if (known !== 'auto' && port !== 'auto' && known !== port) {
+    log.error(`Some manual port numbers are not equal in the config of receiver ${ip}. Port ${known} is used.`);
+  }
+  receivers.set(ip, known === 'auto' ? port : known);
+}
+
+/** False if the user did not set up anything yet. */
+export function isConfigured(config: PlatformConfig | undefined): config is PlatformConfig {
+  return !!config && [config.devices, config.switches, config.volumeControl, config.heosControl].some(list => Array.isArray(list));
+}
+
+/**
+ * Read the config of the user, who may have written it by hand. Wrong entries are reported and
+ * skipped, so one mistake does not stop the other accessories.
+ */
+export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
+  const receivers = new Map<string, Port>();
+
+  const read = <T>(key: string, label: string, defaultName: string, parse: (entry: Entry, base: AccessoryConfig) => T | undefined): T[] => {
+    const list: unknown = config[key];
+    const result: T[] = [];
+    for (const item of Array.isArray(list) ? list : []) {
+      const entry = isEntry(item) ? item : {};
+      const name = text(entry.name) ?? defaultName;
+      const idName = entry.name ? String(entry.name) : defaultName;
+      const ip = text(entry.ip);
+      if (!ip) {
+        log.warn(`${label} "${name}" has no IP address. It will be ignored.`);
+        continue;
+      }
+      const zone = Number(entry.zone ?? 1);
+      const parsed = parse(entry, { name, idName, ip, zone: isZone(zone) ? zone : 1 });
+      if (parsed) {
+        addReceiver(receivers, ip, parsePort(entry.port), log);
+        result.push(parsed);
+      }
+    }
+    return result;
+  };
+
+  const switches = read<SwitchConfig>('switches', 'Switch', 'Denon Input', (entry, base) => ({
+    ...base,
+    inputID: inputCode(entry.inputID),
+    pollAllInput: flag(entry.pollAllInput),
+    defaultVolume: volume(entry.defaultVolume) ?? 0,
+  }));
+
+  const devices = read<TvConfig>('devices', 'Device', 'Denon Receiver', (entry, base) => {
+    const defaultInputID = inputCode(entry.defaultInputID);
+    return {
+      ...base,
+      switchInfoMenu: entry.switchInfoMenu === true,
+      defaultInputID: defaultInputID === 'None' ? undefined : defaultInputID,
+      inputs: parseInputs(entry.inputs),
+    };
+  });
+
+  const volumeControls = read<VolumeConfig>('volumeControl', 'Volume control', 'Denon Input', (entry, base) => {
+    const controlType = (text(entry.controlType) ?? 'bulb').toLowerCase();
+    if (controlType !== 'bulb' && controlType !== 'fan' && controlType !== 'speaker') {
+      log.error(`Volume control "${base.name}" has an unknown type: ${controlType}. Use bulb, fan or speaker.`);
+      return undefined;
+    }
+    let volumeLimit = entry.volumeLimit === undefined ? 100 : volume(entry.volumeLimit);
+    if (volumeLimit === undefined) {
+      volumeLimit = SAFE_VOLUME_LIMIT;
+      log.warn(`Volume control "${base.name}" has a volume limit that is not a number from 0 to 100. ${SAFE_VOLUME_LIMIT} is used.`);
+    }
+    return { ...base, controlType, volumeLimit };
+  });
+
+  const heosControls = read<HeosConfig>('heosControl', 'HEOS switch', 'HEOS Music', (entry, base) => {
+    const favorite = text(entry.favorite) === undefined ? undefined : Number(entry.favorite);
+    if (favorite !== undefined && !(Number.isInteger(favorite) && favorite >= 1)) {
+      log.error(`HEOS switch "${base.name}" has a favorite that is not a number from 1. It will be ignored.`);
+      return undefined;
+    }
+    return { ...base, zone: 1, favorite };
+  });
+  const heosReceivers = new Set(flag(config.heos) ? receivers.keys() : heosControls.map(entry => entry.ip));
+
+  const pollInterval = Number(config.pollInterval);
+  return {
+    pollInterval: (pollInterval > 0 ? pollInterval : DEFAULT_POLL_INTERVAL) * 1000,
+    receivers,
+    devices,
+    switches,
+    volumeControls,
+    heosControls,
+    heosReceivers,
+  };
+}

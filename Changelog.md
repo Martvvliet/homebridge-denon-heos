@@ -5,11 +5,70 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-### Add
-- Add option for auto discovery IP address.
+Ideas for later:
+- Find the IP address of a receiver by itself.
+- Change the volume faster while the button of the remote is held.
 
-### Change
-- Improve volume control continuous pressing button for remote widget.
+## [3.0.0-beta.2]
+Existing configs and accessories keep working. The major version changed because older versions of Node.js and Homebridge are not supported anymore.
+
+### Added
+- HEOS, optional with `heos`: volume and music changes show up right away, and the remote controls HEOS music.
+- HEOS switches, with `heosControl`: play and pause the music, or start a station from the HEOS Favorites.
+- Names of televisions and inputs that you change in the Home app are kept after a restart.
+- An option for an automatic port, and for extended debug logging, in the settings screen.
+- Architecture documentation.
+
+### Changed
+- Support for Homebridge 2. Homebridge 1.8.5 or newer is required.
+- Node.js 22.12 or newer, 24 or 26 is required. Node.js 20 and older are no longer supported.
+- Replaced the deprecated `request` package with Node's own http module. A receiver that does not answer now gives an error.
+- Updated `node-ssdp`.
+- The plugin version reported in HomeKit now follows package.json.
+- The plugin is rewritten in TypeScript, based on the current Homebridge plugin template. Existing configs and accessories keep working.
+- `xml2js` is not needed anymore.
+- A receiver that does not answer three times is shown as off.
+- An input that is not in your list is not shown as the first input anymore.
+- An unreadable `volumeLimit` becomes 60 instead of no limit, and 0 is a real limit.
+- New accessories get a name without the characters that HomeKit does not accept.
+- The settings screen accepts short names and shows `switchInfoMenu` as off by default, like the plugin works.
+
+### Fixed
+- Fixed crashes when setting the default volume failed or when no default volume was configured.
+- Fixed reversed mute state of the volume controls.
+- A 403 reply of the receiver is now reported to HomeKit instead of leaving the request open.
+- A status reply without an input no longer crashes the plugin.
+- Telnet: plugin works again on a fresh install. The telnet-client dependency is replaced by Node's own network module.
+- Telnet: reconnect after a lost connection, also when the receiver lost its power or network.
+- Telnet: zone 3 is not reported as zone 2 anymore.
+- Telnet: half volume steps (50.5) are not read as 505 anymore.
+- Telnet: inputs with a slash (SAT/CBL) can be selected.
+- Volume never goes above 98, the maximum of a receiver. 99 meant no sound on older receivers.
+- The minimum volume of a receiver is shown as 0.
+- Next, previous, fast forward and rewind send the codes from Denon's documents.
+- HTTP: volume is updated if the volume display of the receiver is set to Relative.
+- HTTP: volume of zone 3 is updated.
+- HTTP: Internet Radio is recognised as input IRADIO.
+- HTTP: a web server without the status page is not used anymore, the plugin uses Telnet then.
+- Telnet: the main zone is shown as off if only another zone is on, and can be switched on then.
+- Telnet: zones without volume control are updated (AVR-1713 and AVR-1613).
+- Telnet: switching off the main zone leaves the other zones on.
+- Telnet: HomeKit gets an error if a command can not be sent, for example while reconnecting.
+- Telnet: the settings button and the default input work.
+- The default input is chosen in the background, HomeKit does not wait 8 seconds for it anymore.
+- A network device that announces itself without a location no longer crashes the plugin.
+- Saved switches and volume controls are not removed anymore if the receiver does not answer when Homebridge starts.
+- A receiver that is off or unplugged when Homebridge starts is found later. It was controlled through Telnet until the next restart.
+- Accessories appear if Homebridge needs more than 3 seconds to start.
+- HTTP: zone 3 is updated if zone 2 is not used.
+- Switching off a switch does not select its input or set its default volume anymore.
+- The default input is not selected anymore if the receiver is switched off again within 8 seconds.
+- A zone that the receiver does not have does not disturb the other zones.
+- A `pollAllInput` switch without an input works.
+- Volume and mute changes are sent to the television accessory right away.
+- Two volume controls with the same name on different receivers can be used together.
+- An error of the receiver is reported to HomeKit within its time limit, and a lost receiver is logged once instead of at every poll.
+- The demo images are not part of the npm package anymore.
 
 ## [Released]
 ## [2.9.7] - 2020-11-05

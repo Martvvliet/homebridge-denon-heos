@@ -4,21 +4,24 @@ A fake Denon receiver, to try software without a real one. Needs only Python 3.9
 
     python3 fake_denon.py                    like an AVR-X1400H, and opens its front panel in your browser
     python3 fake_denon.py --list             show all models
-    python3 fake_denon.py --model avr-3313   start as another model (the panel can switch too)
+    python3 fake_denon.py --model avr-x3900h start as another model (the panel can switch too)
 
 It answers on the IP address of this computer: HTTP, Telnet, HEOS and discovery, as far as the
 model has them. Everything works both ways: a command changes the front panel, and a button or knob
 on the panel is reported like a real receiver does it. You can also type commands, see 'help'.
 
 Sources: Denon's protocol documents, the HEOS CLI specification 1.14, the owner's manual of the
-AVR-X1400H, and answers of real receivers recorded by the denonavr project. Not everything is
-documented. These points are guesses:
+AVR-X1400H and newer models, and answers of real receivers recorded by the projects denonavr and
+ha_denonavr_plus (AVC-X3900H). Not everything is documented. These points are guesses:
   - PWON leaves the main zone off if another zone already keeps the receiver on.
   - Commands also work in standby.
   - A volume above the limit that is set in the receiver becomes that limit.
   - Starting HEOS music selects the input NET, but does not switch the receiver on.
   - The HEOS volume is the same number as the volume of the receiver.
   - Which texts the display shows. Its layout and indicators do come from the manual.
+  - The AVR-X1800H and the models of 2026 use the same input codes as Denon's document of 2022.
+    Only the AVC-X3900H is confirmed by a recording.
+  - Every model has the front panel of the AVR-X1400H. The biggest models hide the buttons behind a door.
   - Every model says "Denon" or "Marantz" when a program searches the network for it.
 AppCommand.xml, the other HTTP interface of newer models, is not simulated.
 """
@@ -52,6 +55,8 @@ NET_2010 = "NET/USB RHAPSODY NAPSTER PANDORA LASTFM FLICKR FAVORITES IRADIO SERV
 NET_2012 = "NET PANDORA SIRIUSXM LASTFM FLICKR FAVORITES IRADIO SERVER USB/IPOD USB IPD IRP FVP"
 NET_2014 = "NET PANDORA SIRIUSXM SPOTIFY LASTFM FLICKR FAVORITES IRADIO SERVER USB/IPOD USB IPD IRP FVP"
 HEOS_INPUTS = "SAT/CBL DVD BD GAME AUX1 AUX2 MPLAY CD TUNER NET TV BT PHONO USB IRADIO"
+INPUTS_2022 = "SAT/CBL MPLAY BD GAME1 AUX1 AUX2 TV CD PHONO TUNER NET BT USB IRADIO"
+MORE_AUX = " AUX3 AUX4 AUX5 AUX6 AUX7"
 
 # web: what the model does with HTTP
 #   lite       2016 and later: port 80 refuses, port 8080 has the short status pages
@@ -59,11 +64,13 @@ HEOS_INPUTS = "SAT/CBL DVD BD GAME AUX1 AUX2 MPLAY CD TUNER NET TV BT PHONO USB 
 #   undefined  a web server that does not know the status pages
 #   none       no web server
 # keys: 0 no menu and player keys, 1 without INFO, 2 all but fast forward and rewind, 3 all
+# player: False if the player keys (NS94 and others) are gone, and only HEOS controls the music.
+#   These are the models from 2022. They also have no DVD input, and call the input GAME "GAME1".
 
 
-def model(name, year, inputs, web, zones=2, no_sound=0, keys=3, zone_volume=True):
+def model(name, year, inputs, web, zones=2, no_sound=0, keys=3, zone_volume=True, player=True, led="green"):
     return {"name": name, "year": year, "inputs": inputs.split(), "web": web, "zones": zones, "heos": web == "lite",
-            "no_sound": no_sound, "keys": keys, "zone_volume": zone_volume,
+            "no_sound": no_sound, "keys": keys, "zone_volume": zone_volume, "player": player, "led": led,
             "brand": "Marantz" if name[:2] in ("NR", "SR") else "Denon"}
 
 
@@ -88,8 +95,19 @@ MODELS = {entry["name"].lower(): entry for entry in [
     model("AVR-X1400H", 2017, "SAT/CBL DVD BD GAME AUX1 MPLAY TV TUNER NET BT USB IRADIO", "lite"),
     model("SR6012", 2017, HEOS_INPUTS, "lite"),
     model("AVR-X4500H", 2018, HEOS_INPUTS, "lite", 3),
-    model("AVC-X8500H", 2018, HEOS_INPUTS + " AUX3 AUX4 AUX5 AUX6 AUX7", "lite", 3),
+    model("AVC-X8500H", 2018, HEOS_INPUTS + MORE_AUX, "lite", 3),
     model("AVC-X3700H", 2020, HEOS_INPUTS, "lite"),
+    model("AVR-X1700H", 2021, "SAT/CBL MPLAY BD GAME AUX1 AUX2 TV PHONO TUNER NET BT USB IRADIO", "lite"),
+    model("AVR-S970H", 2022, INPUTS_2022, "lite", player=False),
+    model("AVR-X2800H", 2022, INPUTS_2022, "lite", player=False),
+    model("AVR-X3800H", 2022, INPUTS_2022, "lite", player=False, led="white"),
+    model("AVR-X1800H", 2023, "SAT/CBL MPLAY BD GAME1 AUX1 AUX2 TV PHONO TUNER NET BT USB IRADIO", "lite", player=False),
+    model("AVR-X4800H", 2023, INPUTS_2022 + " GAME2", "lite", 3, player=False, led="white"),
+    model("AVR-A1H", 2023, INPUTS_2022 + " GAME2" + MORE_AUX, "lite", 3, player=False, led="white"),
+    model("AVC-A10H", 2024, INPUTS_2022 + " GAME2" + MORE_AUX, "lite", 3, player=False, led="white"),
+    model("AVR-S980H", 2026, INPUTS_2022, "lite", player=False),
+    model("AVR-X2900H", 2026, INPUTS_2022, "lite", player=False, led="white"),
+    model("AVR-X3900H", 2026, INPUTS_2022, "lite", player=False, led="white"),
 ]}
 
 WEB = {"none": {}, "undefined": {80: "undefined"}, "full": {80: "full", 8080: "description"},
@@ -116,7 +134,7 @@ HELP = """
   z2 on, z2 vol 30      the same for zone 2 (or z3)
   play / pause / stop   HEOS music
   unplug / plug         lose and restore the network connection
-  model avr-3313        become another model
+  model avr-x3900h      become another model
   status                show the state
   MV45, SIGAME, ...     any command of Denon's protocol
   quit
@@ -168,7 +186,13 @@ class Receiver:
     def system_on(self):
         return any(zone["power"] for zone in self.zones.values())
 
+    def input_code(self, code):
+        """The models from 2022 accept GAME, but report GAME1."""
+        return "GAME1" if code == "GAME" and "GAME1" in self.model["inputs"] else code
+
     def input_name(self, code):
+        if code in ("GAME1", "GAME2"):
+            return f"Game {code[-1]}" if "GAME2" in self.model["inputs"] else "Game"
         return "HEOS Music" if code == "NET" and self.model["heos"] else NAMES.get(code, code)
 
     def notify(self, text):
@@ -232,6 +256,8 @@ class Receiver:
             "MV?": "MV" + self.digits(main["volume"]),
             "MS?": "MS" + self.sound_mode,
         }
+        if command == "MV?" and self.model["heos"]:
+            return [answers[command], f"MVMAX {self.limit or 98}"]
         if command in answers:
             return [answers[command]]
         match = re.fullmatch(r"Z([23])(MU)?\?", command)
@@ -316,11 +342,12 @@ class Receiver:
         match = re.fullmatch(r"(SI|Z[23])(.+)", command)
         if match:
             zone = self.zones.get(1 if match[1] == "SI" else int(match[1][1]))
-            if zone and (match[2] in self.model["inputs"] or (match[1] != "SI" and match[2] == "SOURCE")):
-                zone["input"] = match[2]
+            code = self.input_code(match[2])
+            if zone and (code in self.model["inputs"] or (match[1] != "SI" and code == "SOURCE")):
+                zone["input"] = code
                 if match[1] != "SI":
-                    self.notify(f"Z{match[1][1]} {self.input_name(match[2])}")
-                return [command]
+                    self.notify(f"Z{match[1][1]} {self.input_name(code)}")
+                return [match[1] + code]
         return None
 
     def key_name(self, command):
@@ -329,9 +356,11 @@ class Receiver:
         if command in ("MNINF", "MNOPT"):
             return MENU_KEYS[command] if level >= 2 else None
         if command in ("NS9F", "NS9G"):
-            return PLAYER_KEYS[command] if level >= 3 else None
+            return PLAYER_KEYS[command] if level >= 3 and self.model["player"] else None
         if command in MENU_KEYS and level:
             return MENU_KEYS[command]
+        if not self.model["player"]:
+            return None
         return PLAYER_KEYS.get(command, command) if level and re.fullmatch(r"NS9[0-4A-KMWXYZ]", command) else None
 
     def set_play_state(self, state):
@@ -783,7 +812,7 @@ class Panel:
         self.queues = set()
         self.page = PAGE.replace("/*MODELS*/", json.dumps(
             [{"key": key, "name": entry["name"], "brand": entry["brand"], "year": entry["year"]}
-             for key, entry in MODELS.items()]))
+             for key, entry in reversed(MODELS.items())]))
         watchers.add(self.changed)
 
     def changed(self):
@@ -797,7 +826,7 @@ class Panel:
             "model": entry["name"].lower(), "name": entry["name"], "brand": entry["brand"], "heos": entry["heos"],
             "address": own_address(), "plugged": denon.plugged, "reachable": denon.plugged and denon.reachable(),
             "problems": denon.problems, "telnet": len(denon.telnet), "heosConnections": len(denon.heos),
-            "keys": entry["keys"], "noSound": entry["no_sound"],
+            "keys": entry["keys"], "led": entry["led"], "noSound": entry["no_sound"],
             "zones": [{**zone, "number": number, "name": receiver.input_name(zone["input"]),
                        "hasVolume": receiver.has_volume(number)} for number, zone in receiver.zones.items()],
             "inputs": [{"code": code, "name": receiver.input_name(code)} for code in entry["inputs"]],
@@ -929,7 +958,7 @@ class Panel:
 async def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--model", type=str.lower, choices=MODELS, default="avr-x1400h", metavar="NAME",
-                        help="for example avr-3313, see --list (default: avr-x1400h)")
+                        help="for example avr-x3900h, see --list (default: avr-x1400h)")
     parser.add_argument("--list", action="store_true", help="show all models and stop")
     parser.add_argument("--telnet-only", action="store_true",
                         help="refuse the web pages, like some newer models do, so only Telnet and HEOS are left")
@@ -943,7 +972,7 @@ async def main():
     if options.list:
         control = {"lite": "HTTP 8080, Telnet, HEOS", "full": "HTTP 80, Telnet",
                    "undefined": "Telnet (web server without status page)", "none": "Telnet"}
-        for entry in MODELS.values():
+        for entry in reversed(MODELS.values()):
             print(f"{entry['name']:<12} {entry['year']}  {entry['zones']} zones  {control[entry['web']]}")
         return
 
@@ -1007,6 +1036,7 @@ button { cursor: pointer; }
   transform-origin: 50% calc(43% / .15); transform: rotate(var(--turn, 0deg)); }
 .led { width: 9px; height: 9px; border-radius: 50%; background: #111; border: 1px solid #000; }
 .led.green { background: #3fe06c; box-shadow: 0 0 8px #3fe06c; }
+.led.white { background: #f4f7ff; box-shadow: 0 0 8px #f4f7ff; }
 .led.red { background: #ff4a3d; box-shadow: 0 0 8px #ff4a3d; }
 .power { width: 46px; height: 46px; border-radius: 50%; border: 1px solid #55595f; background: linear-gradient(#45484d, #2a2c30); font-size: 19px; }
 
@@ -1076,7 +1106,7 @@ header b { font-size: 16px; }
     </div>
     <div class="sockets" aria-hidden="true">
       <div class="socket"><i style="width:22px;height:22px;border-radius:50%"></i>PHONES</div>
-      <div class="socket"><i style="width:44px;height:14px;margin-top:8px"></i>AUX-HDMI</div>
+      <div class="socket" id="auxHdmi"><i style="width:44px;height:14px;margin-top:8px"></i>AUX-HDMI</div>
       <div class="socket"><i style="width:36px;height:14px;margin-top:8px"></i>USB</div>
       <div class="socket"><i style="width:16px;height:16px;margin-top:6px;border-radius:50%"></i>SETUP MIC</div>
     </div>
@@ -1356,7 +1386,7 @@ function update(next) {
   $('brand').textContent = next.brand.toUpperCase();
   $('heos').textContent = next.heos ? 'HEOS' : '';
   $('quick4').textContent = next.heos ? '4 HEOS MUSIC' : '4 NETWORK';
-  $('led').className = 'led ' + (main.power ? 'green' : next.networkStandby ? 'red' : '');
+  $('led').className = 'led ' + (main.power ? next.led : next.networkStandby ? 'red' : '');
   $('problems').replaceChildren(...next.problems.map(text => Object.assign(document.createElement('div'), { className: 'problem', textContent: text })));
 
   fillInputs($('input'), next.inputs);
@@ -1364,7 +1394,7 @@ function update(next) {
   $('input').disabled = $('mute').disabled = !main.power;
   $('mute').setAttribute('aria-pressed', main.mute);
   document.querySelectorAll('[data-action=key]').forEach(button => { button.disabled = !main.power || !next.keys; });
-  $('music').hidden = !next.heos;
+  $('auxHdmi').style.display = next.name === 'AVR-X1400H' ? '' : 'none';
   $('music').style.display = next.heos ? '' : 'none';
   document.querySelectorAll('[data-action=heos]').forEach(button => { button.disabled = !main.power; button.setAttribute('aria-pressed', button.dataset.value === next.play); });
   $('zones').querySelectorAll('.row').forEach(row => { if (!next.zones.some(zone => 'zone' + zone.number === row.id)) { row.remove(); } });

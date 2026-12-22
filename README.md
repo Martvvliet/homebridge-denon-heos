@@ -257,6 +257,18 @@ npm test
 
 `npm run watch` starts Homebridge with the config in `test/hbConfig` and restarts it after every change. The tests use a simulated receiver, see [test/README.md](test/README.md).
 
+### Fake receiver
+
+To try the plugin in the Home app without a receiver, start a fake one. It needs Python 3.9 or newer and nothing else:
+
+```
+python3 test/fake-denon/fake_denon.py
+```
+
+It acts like a complete receiver on your network, and opens its front panel in your browser. What you change in HomeKit shows on the display, and the buttons and knobs of the panel change HomeKit. You can switch between 17 models from 2005 to 2020, pull out the network cable, or set a volume limit. Use the IP address that it shows in the config of the plugin, for example in `test/hbConfig/config.json`. Do not change the IP address of a receiver that you already use, because HomeKit sees its accessories as new ones then.
+
+<img src=https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Fake_Receiver.png>
+
 ## Further Reading and Thanks
 
 Thanks to [nneubauers](https://github.com/nneubauer) for making a stable version that worked with newer Denon models like my AVR x1400. Thanks to [stfnhmplr](https://github.com/stfnhmplr), as I looked a bit to his Telnet implementation of the Denon. Also thanks to Jer G who took the time to inform me on the volume control of Denon receivers and input settings with special characters.

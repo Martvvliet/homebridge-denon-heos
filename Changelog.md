@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- For developers: a fake receiver with a front panel, to try the plugin without a real one. It is not part of the npm package.
+
 Ideas for later:
 - Find the IP address of a receiver by itself.
 - Change the volume faster while the button of the remote is held.

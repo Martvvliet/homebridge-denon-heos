@@ -15,6 +15,7 @@ The expected results come from Denon's documentation and from recorded answers o
 - `heos.test.js`: HEOS in HomeKit, next to the normal control
 - `helpers/`: a simulated receiver, a simulated HEOS device, and a minimal Homebridge that uses the real HomeKit library
 - `fixtures/`: the data taken from the sources below
+- `fake-denon/fake_denon.py`: a fake receiver with a front panel in the browser, to try the plugin by hand. `npm test` does not use it. Its sources and guesses are at the top of the file, `--help` shows the options.
 
 ## Sources
 

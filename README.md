@@ -33,9 +33,7 @@ The recordings show one receiver as a TV, with a volume control and some switche
 
 You choose the inputs and their names. You can also change a name in the Home app. It is kept, until you change that name in the settings.
 
-| Turning on the TV and choosing an input | Power and inputs in one tile (older Home app) |
-| --- | --- |
-| <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Home_TV.gif" alt="Turning on the TV, choosing Apple TV as the input, and turning it off" width="300"> | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Inputs.png" alt="Power and inputs in one tile"> |
+<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Home_TV.gif" alt="Turning on the TV, choosing Apple TV as the input, and turning it off" width="300">
 
 The remote in Control Center moves through the menu of the receiver, and the volume buttons of your iPhone change the volume in steps of 0.5. The `i` button shows the info of the receiver. As the settings menu can be handier there, you can swap the two.
 

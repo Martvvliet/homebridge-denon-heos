@@ -4,9 +4,9 @@ Made by `npm run test:report`, so do not change this file by hand.
 
 | Level | Done by | Version | Date | Tests passed | Result |
 | --- | --- | --- | --- | --- | --- |
-| [1. Unit tests](#1-unit-tests) | computer | 3.0.0-beta.6 | 2026-12-23 | 440 of 440 | ✅ Passed |
-| [2. Integration tests](#2-integration-tests) | computer | 3.0.0-beta.6 | 2026-12-23 | 222 of 222 | ✅ Passed |
-| [3. Full system test](#3-full-system-test) | person | 3.0.0-beta.5 | 2026-12-23 | 1 of 62 | ⏳ Busy (1 of 62 answered) |
+| [1. Unit tests](#1-unit-tests) | computer | 3.0.0-beta.7 | 2026-12-23 | 440 of 440 | ✅ Passed |
+| [2. Integration tests](#2-integration-tests) | computer | 3.0.0-beta.7 | 2026-12-23 | 222 of 222 | ✅ Passed |
+| [3. Full system test](#3-full-system-test) | person | 3.0.0-beta.6 | 2026-12-23 | 3 of 62 | ⏳ Busy (3 of 62 answered) |
 
 No level uses a real receiver. That is a separate check before a release.
 
@@ -14,7 +14,7 @@ No level uses a real receiver. That is a separate check before a release.
 
 **What it proves:** each part of the plugin does what Denon's documents and recordings of real receivers say. The receivers are simulated, and Homebridge is reduced to its HomeKit library. The [sources](../test/README.md#sources) are listed with the tests.
 
-Version 3.0.0-beta.6, tested on 2026-12-23 with Node.js 22.24.0 and Homebridge 2.6.0.
+Version 3.0.0-beta.7, tested on 2026-12-23 with Node.js 22.24.0 and Homebridge 2.6.0.
 
 | Part | What is tested | File | Result |
 | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ Version 3.0.0-beta.6, tested on 2026-12-23 with Node.js 22.24.0 and Homebridge 2
 
 **What it proves:** the parts work together. A script does what the Home app does: it pairs with a real Homebridge that runs the plugin, and controls [fake receivers](../test/fake-denon/fake_denon.py) of 28 models. It also presses buttons on the receivers, and checks that HomeKit hears about it. [More about this test](../test/integration/README.md).
 
-Version 3.0.0-beta.6, tested on 2026-12-23 with Node.js 22.24.0 and Homebridge 2.6.0.
+Version 3.0.0-beta.7, tested on 2026-12-23 with Node.js 22.24.0 and Homebridge 2.6.0.
 
 | Receiver | is found and shown | the Home app controls the receiver | the receiver updates the Home app | zones work on their own | the remote works | HEOS plays music | a lost network connection is shown and restored | the pairing stays, and everything has the right state |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -77,7 +77,7 @@ Version 3.0.0-beta.6, tested on 2026-12-23 with Node.js 22.24.0 and Homebridge 2
 
 **What it proves:** it works for a person, in the real Home app on an iPhone. This is done by hand, and only the tester decides if a step passes. The receivers are fake ones, so this says nothing yet about a real receiver.
 
-Version 3.0.0-beta.5, tested by Mart on 2026-12-23.
+Version 3.0.0-beta.6, tested by Mart on 2026-12-23.
 
 ### Results
 
@@ -86,7 +86,7 @@ Version 3.0.0-beta.5, tested by Mart on 2026-12-23.
 | Telnet Old | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | – | ⏳ |
 | Telnet Web | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | – | ⏳ |
 | HTTP 80 | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | – | ⏳ |
-| HTTP 8080 HEOS | ⏳ | ✅ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ |
+| HTTP 8080 HEOS | ✅ | ✅ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ |
 | New HEOS | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ |
 | Telnet HEOS | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ |
 
@@ -94,10 +94,10 @@ Version 3.0.0-beta.5, tested by Mart on 2026-12-23.
 
 **Notes of the tester**
 
-- ⏳ P1 Everything is there: All six TVs are there and show Off, no "No Response". The lamps and switches still have to be confirmed.
-- ⏳ HTTP 8080 HEOS, step 1 Power from the Home app: The panel goes on with CBL/SAT and volume 30, every time. Still to confirm: what it shows when switched off, and how fast.
+- ✅ P1 Everything is there: All six TVs are there and show Off. The lamps and switches of HTTP 8080 HEOS are there too and also show Off.
+- ✅ HTTP 8080 HEOS, step 1 Power from the Home app: The panel goes on with CBL/SAT and volume 30, every time. Off works directly too.
 - ✅ HTTP 8080 HEOS, step 2 Power from the receiver: Off after 3 seconds, on again after 3 seconds.
-- ⏳ HTTP 8080 HEOS, step 3 Inputs from the Home app: All five inputs are there and each one arrives on the panel right away, but the order was Blu-ray, Game, DVD, CBL/SAT, HEOS Music. Fixed in 3.0.0-beta.6, to be tested again.
+- ⏳ HTTP 8080 HEOS, step 3 Inputs from the Home app: All five inputs are there and each one arrives on the panel right away. The order was wrong in 3.0.0-beta.5, and in 3.0.0-beta.6 CBL/SAT was still last instead of first. To be tested again.
 
 ### Test case
 
@@ -116,7 +116,7 @@ You need an iPhone with the test home, and the Mac with the front panels. [How t
 
 |  | Do this | This should happen | Result |
 | --- | --- | --- | --- |
-| P1 | **Everything is there.** Open the room or rooms with the Denon accessories in the Home app. | All six televisions are there under their own name, and so are the volume lamps, the switches, and the HEOS switches of three receivers. Nothing says "No Response". | ⏳ |
+| P1 | **Everything is there.** Open the room or rooms with the Denon accessories in the Home app. | All six televisions are there under their own name, and so are the volume lamps, the switches, and the HEOS switches of three receivers. Nothing says "No Response". | ✅ |
 | P2 | **The panels show the right receivers.** Open the six front panels in the browser of the Mac. | Each panel shows the model from the list above. | ⏳ |
 
 #### For every receiver

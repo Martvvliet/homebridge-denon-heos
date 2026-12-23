@@ -209,7 +209,7 @@
                         },
                         "identifier": {
                           "title": "Number in HomeKit",
-                          "description": "HomeKit remembers inputs by this number. The settings screen fills it in. Without it, the position in the list is used.",
+                          "description": "HomeKit remembers inputs by this number. The settings screen fills it in. Without it, the position in the list is used, starting from 0. The Home app shows number 0 as the last input.",
                           "type": "integer",
                           "minimum": 0
                         }

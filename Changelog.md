@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Ideas for later:
 - Change the volume faster while the button of the remote is held.
 
+## [3.0.0-beta.7]
+### Fixed
+- The first input of a new TV is also the first one in the Home app. Inputs that you already have keep their number, and the README tells how to change it.
+
 ## [3.0.0-beta.6]
 ### Fixed
 - The Home app shows the inputs of a TV in the order of the settings. Before, it chose its own order.

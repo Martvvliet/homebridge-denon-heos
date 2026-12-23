@@ -1,4 +1,4 @@
-{"version":"3.0.0-beta.6","date":"2026-12-23","node":"22.24.0","homebridge":"2.6.0","tests":[
+{"version":"3.0.0-beta.7","date":"2026-12-23","node":"22.24.0","homebridge":"2.6.0","tests":[
 {"file":"accessories.test.js","path":["Accessories","keep the ids of version 2.9.7"],"passed":true},
 {"file":"accessories.test.js","path":["Accessories","from the cache are used again, and removed only if they are not in the config"],"passed":true},
 {"file":"accessories.test.js","path":["Accessories","give an error while the receiver can not be reached, and work when it comes back"],"passed":true},

@@ -141,9 +141,9 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
       const main = property => () => fake.zone(1)[property];
       await turnOn();
 
-      for (const identifier of inputs.keys()) {
-        await input.set(identifier);
-        await becomes(main('input'), inputs[identifier], 'input');
+      for (const [index, inputID] of inputs.entries()) {
+        await input.set(index + 1);
+        await becomes(main('input'), inputID, 'input');
       }
       await inputSwitch.set(true);
       await becomes(main('input'), inputs[1], 'input of the switch');
@@ -180,9 +180,9 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
       await turnOn();
       await becomes(power.event, 1, 'power');
       await fake.press('input', inputs[2]);
-      await becomes(input.event, 2, 'input');
+      await becomes(input.event, 3, 'input');
       await fake.press('input', inputs[1]);
-      await becomes(input.event, 1, 'input');
+      await becomes(input.event, 2, 'input');
       await becomesOneOf(inputSwitch.event, [true, 1], 'input switch');
       await fake.press('raw', 'MV55');
       await becomes(volume.event, 55, 'volume');
@@ -229,7 +229,7 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
 
     forAll('the remote works', async ({ turnOn, fake, power, input, inputs, key }) => {
       await turnOn();
-      await input.set(0);
+      await input.set(1);
       await becomes(() => fake.zone(1).input, inputs[0]);
       const press = async (name, expected) => {
         const { id } = fake.state.notice;
@@ -254,12 +254,12 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
       await turnOn();
       await fake.press('raw', `SI${inputs[0]}`);
       /* Another input than before, so this waits until the receiver really got the command */
-      await input.set(1);
+      await input.set(2);
       await becomes(() => fake.zone(1).input, inputs[1], 'input');
 
       await music.set(true);
       await becomes(() => [fake.state.play, fake.zone(1).input], ['play', 'NET'], 'music on');
-      await becomes(input.event, inputs.indexOf('NET'), 'input NET in the Home app');
+      await becomes(input.event, inputs.indexOf('NET') + 1, 'input NET in the Home app');
       await key.set(KEYS.playPause);
       await becomes(() => fake.state.play, 'pause', 'play/pause on the remote');
       await becomesOneOf(music.event, [false, 0], 'music switch after the remote');

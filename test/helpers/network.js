@@ -13,6 +13,7 @@ const routes = new Map();		/* '192.0.2.1:23' -> local port */
 const ssdpDevices = [];			/* { address, headers } */
 const hostnames = new Map();	/* 'denon.test' -> '192.0.2.1' */
 let lastAddress = 0;
+let searches = 0;
 
 const connect = net.Socket.prototype.connect;
 net.Socket.prototype.connect = function(...args) {
@@ -36,6 +37,7 @@ syncBuiltinESMExports();
 dgram.Socket.prototype.send = function(...args) {
   const callback = args.find(arg => typeof arg === 'function');
   if (String(args[0]).startsWith('M-SEARCH')) {
+    searches++;
     for (const device of ssdpDevices) {
       const answer = Buffer.from('HTTP/1.1 200 OK\r\n' + device.headers.join('\r\n') + '\r\n\r\n');
       setImmediate(() => this.emit('message', answer,
@@ -61,4 +63,7 @@ function serve(server, address, port) {
   });
 }
 
-export { hostnames, newAddress, serve, ssdpDevices };
+/** How often something searched the network */
+const searchCount = () => searches;
+
+export { hostnames, newAddress, searchCount, serve, ssdpDevices };

@@ -60,6 +60,13 @@ export class DenonPlatform implements DynamicPlatformPlugin {
   }
 
   private start(config: DenonConfig) {
+    if (!config.receivers.size) {
+      /* Accessories of a receiver that was just removed from the settings must still go */
+      this.log.warn('There is nothing to show in HomeKit yet. Set up a receiver in the settings of this plugin.');
+      this.removeUnusedAccessories();
+      return;
+    }
+
     for (const [host, port] of config.receivers) {
       this.receivers.set(host, new Receiver(host, port, config.pollInterval, this.log));
     }

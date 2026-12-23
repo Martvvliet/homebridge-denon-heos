@@ -13,7 +13,7 @@ const READ_DELAY = 200;
  */
 export function connectHeos(receiver: Receiver, log: Log): HeosClient {
   const client = new HeosClient({
-    host: receiver.ip,
+    host: receiver.host,
     device: () => ({ serial: receiver.info.serialNumber, model: receiver.info.model }),
     log,
   });

@@ -1,0 +1,108 @@
+/*
+ * One set of accessories for each receiver, and changing older configs into that.
+ */
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { convertConfig } from '../homebridge-ui/public/convert.js';
+import FakeReceiver from './helpers/fakeReceiver.js';
+import { hostnames, serve, ssdpDevices } from './helpers/network.js';
+import { Homebridge, Service, Characteristic, eventually } from './helpers/homebridge.js';
+
+const { Active, On, Brightness } = Characteristic;
+const protocols = JSON.parse(readFileSync(new URL('fixtures/denon-protocol.json', import.meta.url), 'utf8'));
+const protocol = protocols.find(entry => entry.model === 'AVR-4520');
+
+/* What Homebridge writes to config.json */
+const converted = config => JSON.parse(JSON.stringify(convertConfig(config)));
+
+async function idsOf(config, count) {
+  const home = new Homebridge(config);
+  await home.waitForAccessories(count);
+  return home.accessories.map(accessory => `${accessory.displayName} ${accessory.UUID}`).sort();
+}
+
+const a = '192.168.1.45';
+const b = '192.168.1.46';
+const oldConfig = {
+  name: 'Denon', pollInterval: 2, heos: true,
+  devices: [
+    { name: 'TV', ip: a, port: 'auto', inputs: ['CD', { inputID: 'GAME', name: 'Game', defaultVolume: 20 }], switchInfoMenu: true },
+    { name: 'Zone', ip: a, zone: 2 },
+    { ip: b },
+  ],
+  switches: [{ name: 'Power ', ip: b, pollAllInput: true }, { name: 'Switch', ip: a, port: 8080, inputID: 'GAME', zone: 2 }, { ip: a, inputID: 'CD' }],
+  /* The second Bulb has the address in its id, so the order of the receivers matters */
+  volumeControl: [{ name: 'Bulb', ip: b }, { name: 'Bulb', ip: a, volumeLimit: 40 }, { name: 'Fan', ip: a, controlType: 'fan' }],
+  heosControl: [{ name: 'Radio', ip: a, favorite: 1 }],
+};
+
+describe('Settings for each receiver', { concurrency: true }, () => {
+  it('keep all HomeKit ids of an older config', async () => {
+    const config = converted(oldConfig);
+    assert.ok(['devices', 'switches', 'volumeControl', 'heosControl', 'heos'].every(key => !(key in config)));
+    assert.deepEqual(config.receivers.map(({ host, id, port, heos }) => ({ host, id, port, heos })),
+      [{ host: b, id: b, port: undefined, heos: true }, { host: a, id: a, port: '8080', heos: true }]);
+    assert.ok(!JSON.stringify(config).includes('"ip"'));
+    assert.deepEqual(await idsOf(config, 10), await idsOf(oldConfig, 10));
+  });
+
+  it('keep the HomeKit ids if the address becomes a hostname', async () => {
+    const config = converted(oldConfig);
+    config.receivers[0].host = 'one.invalid';
+    config.receivers[1].host = 'two.invalid';
+    assert.deepEqual(await idsOf(config, 10), await idsOf(oldConfig, 10));
+  });
+
+  it('are not changed by converting them again, and remember the first address', () => {
+    const config = converted(oldConfig);
+    assert.deepEqual(converted(config), config);
+    const fresh = converted({ receivers: [{ name: 'New', host: 'http://denon.local/index.html' }] });
+    assert.equal(fresh.receivers[0].id, 'denon.local');
+    fresh.receivers[0].host = a;
+    assert.equal(converted(fresh).receivers[0].id, 'denon.local');
+  });
+
+  it('do not lose an accessory without address', () => {
+    const { receivers } = converted({ switches: [{ name: 'Lost', inputID: 'CD' }] });
+    assert.deepEqual(receivers, [{ name: 'Denon Receiver', host: '', switches: [{ name: 'Lost', inputID: 'CD' }] }]);
+  });
+
+  it('control a receiver by hostname, and find its model', async () => {
+    const receiver = await new FakeReceiver(protocol).listenHttp(8080);
+    hostnames.set('denon.test', receiver.address);
+    const page = readFileSync(new URL('fixtures/AVR-X1600H-description.xml', import.meta.url), 'utf8');
+    await serve(createServer((_, response) => response.end(page)), receiver.address, 60006);
+    ssdpDevices.push({ address: receiver.address, headers: [`LOCATION: http://${receiver.address}:60006/upnp.xml`, 'SERVER: Denon'] });
+
+    const home = new Homebridge({ receivers: [{
+      name: 'Living Room', host: 'denon.test',
+      devices: [{ name: 'TV', inputs: [{ inputID: 'CD', name: 'CD' }] }],
+      switches: [{ name: 'Power', pollAllInput: true }, { name: 'Game', inputID: 'GAME' }],
+      volumeControl: [{ name: 'Volume', volumeLimit: 50 }],
+    }] });
+    await home.waitForAccessories(4);
+    await eventually(async () => assert.equal(await home.tv('TV').get(Active), 1), 10000);
+    await home.bulb('Volume').set(Brightness, 100);
+    assert.equal(receiver.zones['1'].volume, 50);
+    await home.device('Game', Service.Switch).set(On, true);
+    assert.equal(receiver.zones['1'].input, 'GAME');
+    const model = home.find('TV').getService(Service.AccessoryInformation).getCharacteristic(Characteristic.Model);
+    await eventually(() => assert.match(model.value, /X1600H/));
+  });
+
+  it('report what is wrong, and keep the other receivers', async () => {
+    const home = new Homebridge({ receivers: [
+      { name: 'No host', switches: [{ name: 'One', inputID: 'CD' }] },
+      { name: 'Nothing', host: b },
+      { name: 'Unknown', host: 'does-not-exist.invalid', switches: [{ name: 'Two', inputID: 'CD' }] },
+      null,
+    ] });
+    assert.deepEqual(home.accessories.map(accessory => accessory.displayName), ['Two']);
+    const warned = text => home.log.some(line => line.startsWith('warn') && line.includes(text));
+    assert.ok(warned('"No host" has no hostname'));
+    assert.ok(warned('Nothing is selected for receiver "Nothing"'));
+    await eventually(() => assert.ok(warned('Can\'t find "does-not-exist.invalid"')));
+  });
+});

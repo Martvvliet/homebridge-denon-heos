@@ -39,9 +39,9 @@ export class HttpControl implements Control {
   readonly name: string;
   private readonly address: string;
 
-  constructor(ip: string, port: number, private readonly report: ReportState) {
+  constructor(host: string, port: number, private readonly report: ReportState) {
     this.name = `HTTP on port ${port}`;
-    this.address = `http://${ip}:${port}/goform/`;
+    this.address = `http://${host}:${port}/goform/`;
   }
 
   /** False if there is no web server, or one without the status page. */

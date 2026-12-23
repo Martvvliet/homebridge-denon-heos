@@ -6,15 +6,19 @@
  */
 import net from 'node:net';
 import dgram from 'node:dgram';
+import dns from 'node:dns/promises';
+import { syncBuiltinESMExports } from 'node:module';
 
 const routes = new Map();		/* '192.0.2.1:23' -> local port */
 const ssdpDevices = [];			/* { address, headers } */
+const hostnames = new Map();	/* 'denon.test' -> '192.0.2.1' */
 let lastAddress = 0;
 
 const connect = net.Socket.prototype.connect;
 net.Socket.prototype.connect = function(...args) {
   const options = Array.isArray(args[0]) ? args[0][0] : args[0];
-  const host = options && typeof options === 'object' ? options.host : undefined;
+  const name = options && typeof options === 'object' ? options.host : undefined;
+  const host = hostnames.get(name) ?? name;
 
   if (host && host.startsWith('192.0.2.')) {
     const port = routes.get(host + ':' + options.port);
@@ -24,6 +28,10 @@ net.Socket.prototype.connect = function(...args) {
   }
   return connect.apply(this, args);
 };
+
+const lookup = dns.lookup;
+dns.lookup = (host, options) => hostnames.has(host) ? Promise.resolve({ address: hostnames.get(host), family: 4 }) : lookup(host, options);
+syncBuiltinESMExports();
 
 dgram.Socket.prototype.send = function(...args) {
   const callback = args.find(arg => typeof arg === 'function');
@@ -53,4 +61,4 @@ function serve(server, address, port) {
   });
 }
 
-export { newAddress, serve, ssdpDevices };
+export { hostnames, newAddress, serve, ssdpDevices };

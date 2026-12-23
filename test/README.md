@@ -11,6 +11,7 @@ The expected results come from Denon's documentation and from recorded answers o
 - `discovery.test.js`: choosing between HTTP and Telnet, and reading the device information
 - `robustness.test.js`: the Homebridge Verified rules, errors never stop Homebridge and HomeKit always gets an answer
 - `accessories.test.js`: saved accessories, a receiver that can't be reached, and mistakes in the config
+- `settings.test.js`: receivers with a hostname, and changing an older config without losing HomeKit accessories
 - `heosClient.test.js`: the HEOS connection, with everything it sends and receives
 - `heos.test.js`: HEOS in HomeKit, next to the normal control
 - `helpers/`: a simulated receiver, a simulated HEOS device, and a minimal Homebridge that uses the real HomeKit library

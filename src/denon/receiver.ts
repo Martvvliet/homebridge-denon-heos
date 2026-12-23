@@ -66,7 +66,7 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
   /** Set by a command: what the receiver reports until the next poll can still be the old state */
   private ignoreReports = false;
 
-  constructor(readonly ip: string, private readonly port: Port, private readonly pollInterval: number, private readonly log: Log) {
+  constructor(readonly host: string, private readonly port: Port, private readonly pollInterval: number, private readonly log: Log) {
     super();
     /* Every accessory listens */
     this.setMaxListeners(0);
@@ -91,7 +91,7 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
   }
 
   start() {
-    this.connect().catch((error: unknown) => this.log.error(`Could not start receiver ${this.ip}: ${errorMessage(error)}`));
+    this.connect().catch((error: unknown) => this.log.error(`Could not start receiver ${this.host}: ${errorMessage(error)}`));
   }
 
   stop() {
@@ -185,12 +185,12 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
       await control.poll(zone);
       this.failedPolls.set(zone, 0);
       if (failures > 1) {
-        this.log.info(`Zone ${zone} of receiver ${this.ip} can be reached again`);
+        this.log.info(`Zone ${zone} of receiver ${this.host} can be reached again`);
       }
     } catch (error) {
       /* A single failure happens now and then. Report a real problem once, not at every poll. */
       this.failedPolls.set(zone, failures + 1);
-      const message = `Can't read the state of receiver ${this.ip} zone ${zone}: ${errorMessage(error)}`;
+      const message = `Can't read the state of receiver ${this.host} zone ${zone}: ${errorMessage(error)}`;
       if (failures + 1 === 2) {
         this.log.error(`${message}. It will keep trying.`);
       } else {
@@ -227,7 +227,7 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
 
   private requireControl(): Control {
     if (!this.control) {
-      throw new Error(`No connection with receiver ${this.ip} yet`);
+      throw new Error(`No connection with receiver ${this.host} yet`);
     }
     return this.control;
   }
@@ -244,7 +244,7 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
    */
   private update(zone: Zone, state: Partial<ZoneState>) {
     Object.assign(this.states[zone], state);
-    this.log.trace(`Receiver ${this.ip} zone ${zone}: ${JSON.stringify(this.states[zone])}`);
+    this.log.trace(`Receiver ${this.host} zone ${zone}: ${JSON.stringify(this.states[zone])}`);
     this.emit('state', zone, this.states[zone]);
   }
 
@@ -259,12 +259,12 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
       }
       if (control) {
         this.control = control;
-        this.log.info(`Using ${control.name} to control receiver ${this.ip}`);
+        this.log.info(`Using ${control.name} to control receiver ${this.host}`);
         this.schedulePoll(0);
         return;
       }
       if (++attempts === 1) {
-        this.log.error(`Can't connect to receiver ${this.ip} through HTTP or Telnet. It will keep trying.`);
+        this.log.error(`Can't connect to receiver ${this.host} through HTTP or Telnet. It will keep trying.`);
       }
       await new Promise(resolve => {
         this.timer = setTimeout(resolve, DETECT_INTERVAL);
@@ -274,7 +274,7 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
 
   private async findControl(): Promise<Control | undefined> {
     const report = this.handleReport.bind(this);
-    const telnet = () => new TelnetControl(this.ip, this.pollInterval, report, () => void this.pollNow(), this.log);
+    const telnet = () => new TelnetControl(this.host, this.pollInterval, report, () => void this.pollNow(), this.log);
 
     if (this.port === 'telnet') {
       const control = telnet();
@@ -283,19 +283,19 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
     }
     if (this.port !== 'auto') {
       if (this.port !== 80 && this.port !== 8080) {
-        this.log.warn(`Port ${this.port} of receiver ${this.ip} is unusual. Most receivers use 80 or 8080.`);
+        this.log.warn(`Port ${this.port} of receiver ${this.host} is unusual. Most receivers use 80 or 8080.`);
       }
-      return new HttpControl(this.ip, this.port, report);
+      return new HttpControl(this.host, this.port, report);
     }
 
-    const candidates = [80, 8080].map(port => new HttpControl(this.ip, port, report));
+    const candidates = [80, 8080].map(port => new HttpControl(this.host, port, report));
     const supported = await Promise.all(candidates.map(control => control.isSupported()));
     const http = candidates.find((_, index) => supported[index]);
     if (http || this.stopped) {
       return http;
     }
 
-    this.log.debug(`Receiver ${this.ip} can not be controlled through HTTP. Trying Telnet.`);
+    this.log.debug(`Receiver ${this.host} can not be controlled through HTTP. Trying Telnet.`);
     const control = telnet();
     if (await control.isSupported()) {
       return control;

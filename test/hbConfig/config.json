@@ -5,18 +5,29 @@
     "port": 51826,
     "pin": "031-45-154"
   },
-  "description": "Used by npm run watch. Change the IP address to that of your receiver.",
+  "description": "Used by npm run watch. Change the host to that of your receiver.",
   "platforms": [
     {
       "platform": "DenonAVR",
       "name": "Denon AVR",
-      "devices": [
+      "receivers": [
         {
-          "name": "Denon Receiver",
-          "ip": "192.168.1.45",
-          "inputs": [
-            { "inputID": "MPLAY", "name": "Apple TV" },
-            { "inputID": "GAME", "name": "Game" }
+          "name": "Living Room",
+          "host": "192.168.1.45",
+          "devices": [
+            {
+              "name": "Denon Receiver",
+              "inputs": [
+                {
+                  "inputID": "MPLAY",
+                  "name": "Apple TV"
+                },
+                {
+                  "inputID": "GAME",
+                  "name": "Game"
+                }
+              ]
+            }
           ]
         }
       ]

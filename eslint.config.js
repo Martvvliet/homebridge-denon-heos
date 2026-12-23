@@ -36,6 +36,12 @@ export default tseslint.config(
       globals: { Buffer: 'readonly', process: 'readonly', URL: 'readonly', setImmediate: 'readonly', setTimeout: 'readonly' },
     },
   },
+  {
+    files: ['homebridge-ui/**/*.js'],
+    languageOptions: {
+      globals: { document: 'readonly', structuredClone: 'readonly', window: 'readonly' },
+    },
+  },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
 );

@@ -6,9 +6,9 @@ A fake Denon receiver, to try software without a real one. Needs only Python 3.9
     python3 fake_denon.py --list             show all models
     python3 fake_denon.py --model avr-x3900h start as another model (the panel can switch too)
 
-It answers on the IP address of this computer: HTTP, Telnet, HEOS and discovery, as far as the
-model has them. Everything works both ways: a command changes the front panel, and a button or knob
-on the panel is reported like a real receiver does it. You can also type commands, see 'help'.
+It answers on the hostname and IP address of this computer: HTTP, Telnet, HEOS and discovery, as
+far as the model has them. Everything works both ways: a command changes the front panel, and a button
+or knob on the panel is reported like a real receiver does it. You can also type commands, see 'help'.
 
 Sources: Denon's protocol documents, the HEOS CLI specification 1.14, the owner's manual of the
 AVR-X1400H and newer models, and answers of real receivers recorded by the projects denonavr and
@@ -31,6 +31,7 @@ import json
 import re
 import socket
 import struct
+import subprocess
 import sys
 import threading
 import time
@@ -660,11 +661,13 @@ class FakeDenon:
         if command == "system/heart_beat":
             return success("")
         if command == "player/get_players":
-            return success("", [{
+            player = {
                 "name": "Fake " + self.model["name"], "pid": 1, "model": f"{self.model['brand']} {self.model['name']}", "version": "1.0.0",
-                # The address that the other side used, so 127.0.0.1 works too
-                "ip": writer.get_extra_info("sockname")[0], "network": "wired", "lineout": 0, "serial": SERIAL,
-            }])
+                "network": "wired", "lineout": 0, "serial": SERIAL,
+            }
+            # Without the address if that is 127.0.0.1: a Docker container also arrives there, but used another address
+            address = writer.get_extra_info("sockname")[0]
+            return success("", [player if address.startswith("127.") else {**player, "ip": address}])
         if command.startswith(("player/", "browse/")) and args.get("pid") != "1":
             return fail(2, "ID Not Valid")
         if command == "player/get_play_state":
@@ -746,6 +749,25 @@ def own_address(towards="192.0.2.1"):
             return "127.0.0.1"
 
 
+def own_name():
+    """The hostname of this computer for other devices in the network, or "" if it has none."""
+    name = socket.gethostname()
+    if sys.platform == "darwin":
+        # The name that macOS announces itself. The other one can come from the router.
+        try:
+            local = subprocess.run(["/usr/sbin/scutil", "--get", "LocalHostName"], capture_output=True, text=True, timeout=5)
+            name = local.stdout.strip() or name
+        except (OSError, subprocess.SubprocessError):
+            pass
+    if name.partition(".")[0] in ("", "localhost"):
+        return ""
+    return name if "." in name else name + ".local"
+
+
+# Docker Desktop has its own name for the computer it runs on. Names with .local often fail in a container.
+DOCKER_NAME = "host.docker.internal" if sys.platform in ("darwin", "win32") else ""
+
+
 async def remote(denon, line):
     """What you type. Returns False to stop."""
     words = line.split()
@@ -810,6 +832,7 @@ class Panel:
     def __init__(self, denon):
         self.denon = denon
         self.queues = set()
+        self.hostname = own_name()
         self.page = PAGE.replace("/*MODELS*/", json.dumps(
             [{"key": key, "name": entry["name"], "brand": entry["brand"], "year": entry["year"]}
              for key, entry in reversed(MODELS.items())]))
@@ -824,7 +847,7 @@ class Panel:
         entry = denon.model
         return {
             "model": entry["name"].lower(), "name": entry["name"], "brand": entry["brand"], "heos": entry["heos"],
-            "address": own_address(), "plugged": denon.plugged, "reachable": denon.plugged and denon.reachable(),
+            "address": own_address(), "hostname": self.hostname, "dockerName": DOCKER_NAME, "plugged": denon.plugged, "reachable": denon.plugged and denon.reachable(),
             "problems": denon.problems, "telnet": len(denon.telnet), "heosConnections": len(denon.heos),
             "keys": entry["keys"], "led": entry["led"], "noSound": entry["no_sound"],
             "zones": [{**zone, "number": number, "name": receiver.input_name(zone["input"]),
@@ -979,9 +1002,12 @@ async def main():
     log.verbose = options.verbose
     denon = FakeDenon(MODELS[options.model], options.telnet_only)
     await denon.plug()
-    print(f"\nFake {denon.model['brand']} {denon.model['name']} on {own_address()}, in standby.", flush=True)
-
+    print(f"\nFake {denon.model['brand']} {denon.model['name']} on {own_address()}, in standby.")
     panel = Panel(denon)
+    if panel.hostname:
+        print(f"Hostname: {panel.hostname}")
+    if DOCKER_NAME:
+        print(f"From Docker on this computer: {DOCKER_NAME}")
     address = f"http://{'127.0.0.1' if options.panel_host == '0.0.0.0' else options.panel_host}:{options.panel_port}"
     try:
         panel_server = await asyncio.start_server(panel.serve, options.panel_host, options.panel_port)
@@ -1066,6 +1092,7 @@ select { max-width: 100%; }
 .problem { background: #4b2020; border: 1px solid #8a3a3a; border-radius: 6px; padding: 8px 12px; margin: 0 0 14px; }
 header { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; margin-bottom: 14px; }
 header b { font-size: 16px; }
+header span:empty { display: none; }
 #log { height: 260px; overflow: auto; font: 12px/1.5 ui-monospace, Menlo, monospace; background: #15171a; border-radius: 5px; padding: 8px 10px; }
 #log div { white-space: pre-wrap; overflow-wrap: anywhere; }
 #log .question { color: #7d828a; }
@@ -1079,7 +1106,7 @@ header b { font-size: 16px; }
 </head>
 <body>
 <main>
-<header><b id="title"></b><span id="address"></span><span id="connections"></span></header>
+<header><b id="title"></b><span id="hostname"></span><span id="address"></span><span id="docker"></span><span id="connections"></span></header>
 <div id="problems"></div>
 
 <div class="unit">
@@ -1382,6 +1409,8 @@ function update(next) {
   $('title').textContent = `Fake ${next.brand} ${next.name}`;
   document.title = $('title').textContent;
   $('address').textContent = next.reachable ? `Address: ${next.address}` : 'Not reachable on the network';
+  $('hostname').textContent = next.reachable && next.hostname ? `Hostname: ${next.hostname}` : '';
+  $('docker').textContent = next.reachable && next.dockerName ? `From Docker on this computer: ${next.dockerName}` : '';
   $('connections').textContent = `Connections: ${next.telnet} Telnet` + (next.heos ? `, ${next.heosConnections} HEOS` : '');
   $('brand').textContent = next.brand.toUpperCase();
   $('heos').textContent = next.heos ? 'HEOS' : '';
@@ -1421,7 +1450,7 @@ function update(next) {
 const events = new EventSource('/events');
 events.onopen = () => $('log').replaceChildren();
 events.onmessage = event => update(JSON.parse(event.data));
-events.onerror = () => { $('address').textContent = 'The script has stopped. Start it again and this page reconnects.'; };
+events.onerror = () => { $('hostname').textContent = $('docker').textContent = ''; $('address').textContent = 'The script has stopped. Start it again and this page reconnects.'; };
 </script>
 </body>
 </html>

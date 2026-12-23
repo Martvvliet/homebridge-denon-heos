@@ -1,5 +1,6 @@
 # homebridge-denon-heos
 
+[![Verified by Homebridge](https://img.shields.io/badge/homebridge-verified-blueviolet?color=%23491F59&style=flat)](https://github.com/homebridge/homebridge/wiki/Verified-Plugins)
 [![NPM version](https://badge.fury.io/js/homebridge-denon-heos.svg)](https://npmjs.org/package/homebridge-denon-heos)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey.svg)
 [![Downloads](https://img.shields.io/npm/dm/homebridge-denon-heos.svg)](https://npmjs.org/package/homebridge-denon-heos)
@@ -236,6 +237,10 @@ npm test
 ### Tests
 
 The plugin has unit tests, integration tests and a full system test with the Home app. The [test report](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/docs/test-report.md) shows the results of all three. How to run them is described in the [README of the tests](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/test/README.md).
+
+### Homebridge Verified
+
+Homebridge has verified this plugin. The [overview of the rules](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/docs/verified.md) shows how version 3 follows each one.
 
 ### Fake receiver
 

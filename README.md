@@ -1,235 +1,259 @@
 # homebridge-denon-heos
 
+[![Verified by Homebridge](https://img.shields.io/badge/homebridge-verified-blueviolet?color=%23491F59&style=flat)](https://github.com/homebridge/homebridge/wiki/Verified-Plugins)
 [![NPM version](https://badge.fury.io/js/homebridge-denon-heos.svg)](https://npmjs.org/package/homebridge-denon-heos)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey.svg)
 [![Downloads](https://img.shields.io/npm/dm/homebridge-denon-heos.svg)](https://npmjs.org/package/homebridge-denon-heos)
 
-## A Plugin for Homebridge to control a Denon AVR
+Control your Denon receiver with the Home app, Siri and the remote in Control Center of your iPhone, through [Homebridge](https://homebridge.io).
 
-This is a [Homebridge](https://github.com/nfarina/homebridge) plugin to control all types of [Denon AVRs](https://www.denon-hifi.nl/nl/product/homecinema/avreceiver) and possibly Marantz AVRs (some are tested with positive results). The plugin uses the HTTP commands as default. As newer Denon receiver doesn't support HTTP commands anymore, Telnet control is also possible. Since I found these less stable than the HTTP commands, I still prefer the HTTP commands. This git has been forked from [nneubauer/homebridge-denon](https://github.com/nneubauer/homebridge-denon) which was the basis for version 1 of this plugin.
+* **TV with remote**: power, inputs, volume and the remote in one tile.
+* **Switches**: for the power, or for one input each.
+* **Volume control**: a light bulb or fan that sets the volume, also with Siri.
+* **HEOS** (optional): play and pause music, or start a station from your HEOS Favorites.
+* More than one receiver, and zones 2 and 3.
 
-Note: I'm not a javascript coder at all, so be easy on code feedback ;), though please if you have feedback or ideas, let me know.
+The plugin finds out by itself if it can control your receiver through HTTP or Telnet, so it works with old and new models. Marantz receivers probably work too: some are tested with positive results.
 
+Do you have a problem or an idea? Please open an [issue](https://github.com/Martvvliet/homebridge-denon-heos/issues). The changes of each version are in the [changelog](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/Changelog.md).
 
 ## Install
 
-The plugin registers as [homebridge-denon-heos](https://www.npmjs.com/package/homebridge-denon-heos). I found that the original [homebridge-denon](https://www.npmjs.com/package/homebridge-denon) and all other plugins I tested were not working with newer Denon AVR generations (mine is X1400) or used the unstable telnet commands. I'm asking you to post an issue if you have problems or an idea about this plugin. You can install the package with the following command:
+You need Homebridge 1.8.5 or newer (Homebridge 2 is supported), and Node.js 22 (22.12 or newer), 24 or 26.
 
-```
-(sudo) npm install -g homebridge-denon-heos
-```
+1. Search for `homebridge-denon-heos` on the plugins page of the Homebridge UI, and install it. Without the UI, use `npm install -g homebridge-denon-heos`.
+2. Add your receiver in the [settings](#settings) of the plugin, and restart Homebridge.
+3. Add the TV in the Home app: choose to add an accessory, then the option for more accessories, and select the receiver. It has the same setup code as Homebridge. Every TV has to be added once like this, because HomeKit pairs each television on its own. Switches and volume controls appear by themselves, unless the plugin runs in a new child bridge. Then add that bridge once too.
 
-For a specific version number use (change the number after the `@` to the desired version):
-```
-(sudo) npm install -g homebridge-denon-heos@2.0.0
-```
-The changelog of the version can be found in the git.
+## What you get in HomeKit
 
-## Idea
+The images are from an older version of the Home app, so it can look different on your iPhone. They show one receiver that is added as two TVs, with two volume controls and some switches. A change in one of them shows up in the others right away.
 
-Since there is no HomeKit AVR accessory type, [nneubauers](https://github.com/nneubauer) idea was to create a bunch of switches. Each switch signifies an input source which I forked to a version I use now for over a year without any problems. Now with the TV accessories in Homekit, I wanted to make it possible to control my receiver with a TV accessory block and the control widget.
+### TV with remote
 
+You choose the inputs and their names. You can also change a name in the Home app. It is kept, until you change that name in the settings.
 
-### TV Accessories
-Since version 2.0, this plugin is extended with support for TV accessories. This means that you can add your receiver as a TV to your Homekit. This enables the possibility to change the input and the power state in one Homekit block. It also makes it possible to use the remote widget (or how it's called) to control the receiver and change the volume. This tv service is added to the plugin, so you can still use the switches if you want. An important note is that if you use the tv service, you have to add them manually to your Home app, after registering Homebridge. This way it is possible to have more than one accessory which has remote widget support.
+| Changing the input of the TV changes the receiver | Power and inputs in one tile |
+| --- | --- |
+| <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_TV2.gif" alt="Changing the input of the TV changes the receiver"> | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Inputs.png" alt="Power and inputs in one tile"> |
 
-You can add multiple receivers by adding more than one `Device` in your config file. Every receiver must be registered manually ones after registering Homebridge. You can choose your input settings yourself. I added a list with all possible input settings I know of in Possible_inputs.json. You can add them all, but I only added the once I use, so the list stays short. It is also possible to change the name of the input to one with a personal touch ;).
+The remote in Control Center moves through the menu of the receiver, and the volume buttons of your iPhone change the volume in steps of 0.5. The `i` button shows the info of the receiver. As the settings menu can be handier there, you can swap the two.
 
-A TV accessory has support for an info and a settings button. Normally the settings button is accessible in the Home app and the info button is accessible through the remote widget. As I don't use the info button but do use the settings button, I made it possible to switch the functionality of these buttons. This way you can have the settings menu under the `I` button in the remote widget. The volume control works in steps of 0.5. In the future, this must be updated so you can hold the button to increase the volume by more.
-
+<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Remote.png" alt="The remote in Control Center">
 
 ### Switches
-The standard switches, which are available for all different input types, are 'on' if the receiver is turned on and when the input is set to the specific switch. This allows you to create one switch for each input source and switch between input sources when the AVR is powered by just tapping the switch for that source. There is a polling loop embedded which checks every couple of seconds what input source is currently selected and will update the switches accordingly. It will push the new state of the TV to other all other accessories, so these should be updated immediately
 
-I add the option to make a general switch that polls for the state no matter the selected input. With this option, it is possible to have one main switch to turn on and off the receiver. You can still choose the default input when turning on the receiver with this switch. This functionality is configurable in the config with: `pollAllInput`.
+A switch for an input is on while the receiver is on and uses that input. Turn it on to start the receiver with that input, and turn it off to turn off the receiver. A power switch is on with any input. It can also select an input when you turn it on.
+
+| Switches for inputs, and one for the power | The switch for iMac is on | The switch for Apple TV is on |
+| --- | --- | --- |
+| <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Switches.gif" alt="Changing the input with switches"> | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Switches.png" alt="The switch for iMac is on"> | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Switches_2.png" alt="The switch for Apple TV is on"> |
 
 ### Volume control
-With volume control, you can set the volume level of your receiver. It adds a lightbulb which stands for the absolute volume level of your receiver. The volume limit is used as security. If you accidentally say to Siri: `Set receiver volume to 100`, your eardrums will at least survive. 
 
-### Demo images
-<img src=https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_TV2.gif> <img src=https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Switches.gif>
+The Home app does not show the volume of a TV, so the plugin can add a light bulb for it: the brightness is the volume, and turning it off mutes the receiver. You can set a highest volume. If you accidentally say to Siri `Set receiver volume to 100`, your eardrums will at least survive.
 
-Both: Two times the same receiver as tv. Four separate switches added which also control a predefined input. The volume is set through a default volume level of each input.
-Left: By switching the input of the TV accessory, the input of the receiver is changed. This is directly updated in the other accessories.
-Right: The seperate switches stand for an input. Setting these switches will change the input of the receiver. One switch is a general power switch. Turning off a switch will turn off the receiver
+| A volume above the limit goes back to the limit | Tapping the bulb mutes the receiver |
+| --- | --- |
+| <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Volume.gif" alt="A volume above the limit goes back to the limit"> | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Mute.gif" alt="Tapping the bulb mutes the receiver"> |
 
-<img src=https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Volume.gif> <img src=https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Mute.gif>
+## Settings
 
-Both: Two times the same receiver as tv. Four separate switches added which also control a predefined input. The volume is set through a default volume level of each input.
-Left: Changing the volume bulb will change the volume of the receiver. If you set a volume level higher than the maximum level, it will set the maximum volume level of that volume bulb.
-Right: When pressing a volume bulb, the volume of the receiver will be muted.
+You set up everything in the Homebridge UI. You add a receiver once, and then tick what you want to see in HomeKit.
 
-<img src=https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Inputs.png> <img src=https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Remote.png>
+**1. Open the settings.** Go to the plugins page and choose the button with the sliders.
 
-Left: The receiver added as tv. This enables the possibility to control the input and the power state in one tv block.
-Right: When the receiver is added as tv, the receiver can be controlled with the remote. The volume buttons can be used to control the volumes. The info button can be configured as info menu and settings menu.
+<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Settings_1_Plugin.png" alt="The plugin on the plugins page of Homebridge" width="500">
 
-<img src=https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Switches.png> <img src=https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Switches_2.png>
+**2. Choose your receiver.** Select `Add receiver`. The receivers on your network are in the list. If yours is not there, type its hostname or IP address. In Docker the receivers are often not found by themselves, but typing the address works.
 
-Left: A sample dedicated switch is added. This switch can be used to turn on the receiver and set it to the correct input.
-Right: When settings the second dedicated switch, the input switches to Apple TV. The other switches are updated, and thus, turned off.
+<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Settings_2_Receiver.png" alt="Choosing a receiver from the list, or typing its address" width="500">
 
+**3. Tick `TV with remote` and your inputs.** The plugin reads the inputs with their names from the receiver, so it has to be connected to the network. Untick what you do not use, and give the others any name you like. With a start volume, the volume is set when you select that input. If the receiver does not answer, or is too old to tell its inputs, you choose from a standard list.
 
+<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Settings_3_TV.png" alt="The TV with its inputs, names and start volume" width="600">
 
-## Config
+**4. Add what else you like.** This can be a volume control with a highest volume, a power switch, switches for inputs, or [HEOS](#heos) music with your own HEOS Favorites.
 
-See sample-config.json for a complete sample JSON file. It is possible to add switches and tv services at the same time in one platform. The `"pollInterval"` is an optional value. Default is 3 seconds. If you want a lower or higher polling interval, set this value to a time in seconds. The following examples are given:
+<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Settings_4_More.png" alt="Volume control, power switch, input switches and HEOS" width="600">
 
-### TV Accessories
-TV accessories are added as devices. The `"switchInfoMenu"` can be set to true if you want to switch the settings and info button functionality. Default is false. The inputs are automatically ordered alphabetically in homekit, so the order in the JSON doesn't matter. Check the `InputsSample.json` for the correct inputs ID's. When the `"defaultInputID"` is set, it will automatically select that input when starting up the receiver. After that input is set, the default volume wil be triggered too. `"zone"` can be set if you want to control the second or the third zone. Default is `1`. The available inputs for zone 2 are different than for zone 1. `"port"` is optional and its standard value is `"auto"`. You can set `"defaultVolume"` if you want the plugin to set a volume when changing to that input. If the plugin is not working, you can try to set it to `8080` for newer receivers, `80` for older ones and `"telnet"`for brand spanking new ones (first try auto as this automatically chooses the right ones). The found port used when on auto, is visible in the Homebridge log as: `port`.
+**5. Save and restart Homebridge.** After saving, Homebridge can ask if you want to use a child bridge, which runs the plugin separately from your other plugins. Both ways work.
+
+A hostname, like `denon-avr-x1400h.local`, keeps working if your router gives the receiver another IP address. If Homebridge runs in Docker, names that end with `.local` often do not work. Use the name from your router or the IP address then.
+
+## JSON config
+
+You only need this part if you write the config yourself. This is the config of the screenshots above. There is a bigger example, with a second receiver and another zone, in [sample-config.json](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/sample-config.json).
 
 ```json
 {
     "platforms": [{
         "platform": "DenonAVR",
-        "pollInterval": 3,
-        "devices": [{
-            "name": "Denon Receiver",
-            "ip": "192.168.1.45",
-            "switchInfoMenu": true,
-            "defaultInputID": "MPLAY",
-			"zone": 1,
-            "port": 8080,
-            "inputs": [{
-                "inputID": "MPLAY",
-                "name": "Apple TV",
-		"defaultVolume": 32
-            },
-            {
-                "inputID": "GAME",
-                "name": "iMac"
-            },
-            {
-                "inputID": "TV",
-                "name": "TV"
-            },
-            {
-                "inputID": "AUX1",
-                "name": "AUX"
-            }]
+        "name": "Denon AVR",
+        "receivers": [{
+            "name": "Living Room",
+            "host": "denon-avr-x1400h.local",
+            "devices": [{
+                "name": "Living Room",
+                "inputs": [
+                    { "inputID": "GAME", "name": "iMac", "identifier": 1 },
+                    { "inputID": "MPLAY", "name": "Apple TV", "identifier": 2, "defaultVolume": 32 },
+                    { "inputID": "TV", "name": "TV", "identifier": 3 },
+                    { "inputID": "NET", "name": "HEOS Music", "identifier": 4 }
+                ]
+            }],
+            "volumeControl": [{ "name": "Living Room Volume", "volumeLimit": 60 }],
+            "switches": [
+                { "name": "Living Room Power", "pollAllInput": true },
+                { "name": "AVR on iMac", "inputID": "GAME", "defaultVolume": 35 }
+            ],
+            "heos": true,
+            "heosControl": [
+                { "name": "HEOS Music" },
+                { "name": "Radio 1", "favorite": 1 }
+            ]
         }]
     }]
 }
 ```
+
+* `"pollInterval"`: optional, the time between two updates in seconds. It is 3 by default.
+* `"debugToInfo"` and `"debugTrace"`: optional, to look for a problem. The first shows the debug messages in the normal log, the second adds every step of the plugin to them.
+
+### Receivers
+* `"host"`: the hostname or IP address.
+* `"port"`: optional, `"auto"` by default. Automatic is right for most receivers, and the Homebridge log shows what it chose. You can also set `80` (HTTP, before 2016), `8080` (HTTP, from 2016) or `"telnet"`.
+* `"heos"`: see [HEOS](#heos).
+* `"id"`: the first address of the receiver. It is part of the id of the accessories in HomeKit, so they keep their rooms and automations if `"host"` changes. The settings screen fills it in. If you change `"host"` in the JSON config yourself and there is no `"id"` yet, add it with the old address.
+
+What a receiver shows in HomeKit is in the lists `"devices"`, `"volumeControl"`, `"switches"` and `"heosControl"`. Leave out what you do not want. Set `"zone"` to 2 or 3 for another zone. The available inputs for those zones can be different from the ones for zone 1.
+
+### TVs
+TVs are in `"devices"`.
+* `"inputs"`: the inputs, in the order in which the Home app shows them. See [input codes](#input-codes) for the `"inputID"`.
+* `"defaultVolume"` of an input: the volume that is set when you select that input.
+* `"defaultInputID"`: the input that is selected when you turn on the receiver with this TV, with its default volume.
+* `"switchInfoMenu"`: set it to true to swap the info and settings buttons.
+* `"identifier"` of an input: the number by which scenes in HomeKit remember it. The settings screen gives every input a fixed one. Without it, the number is the position in the list, starting from 0, so then do not change the order. The Home app shows the input with number 0 as the last one. To change that, give that input an `"identifier"` that no other input has, and select the input again in your scenes.
 
 ### Switches
-Set `"pollAllInput"` to true if you want a main switch to turn off the receiver no matter the selected input. Default is false. `"zone"` can be set if you want to control the second or the third zone. Default is `1`. The available inputs for zone 2 are different than for zone 1. `"port"` is optional and its standard value is `"auto"`. You can set `"defaultVolume"` if you want the plugin to set a volume when changing to that input. If the plugin is not working, you can try to set it to `8080` for newer receivers, `80` for older ones and `"telnet"`for brand spanking new ones (first try auto as this automatically chooses the right ones). The found port used when on auto, is visible in the Homebridge log as: `port`.
-```json
-{
-    "platforms": [{
-        "platform": "DenonAVR",
-        "pollInterval": 3,
-        "switches": [{
-            "name": "AVR on Apple TV",
-            "ip": "192.168.1.45",
-            "port": 8080,
-            "inputID": "MPLAY",
-            "pollAllInput": false
-        },
-        {
-            "name": "AVR on iMac",
-            "ip": "192.168.1.45",
-            "inputID": "GAME",
-	    "defaultVolume": 35
-        },
-        {
-            "name": "AVR Zone 2",
-            "ip": "192.168.1.45",
-	    "zone": 2,
-            "inputID": "TUNER"
-        }]
-    }]
-}
-```
+* `"inputID"`: the input of this switch.
+* `"pollAllInput"`: set it to true for a power switch, which is on with any input. The `"inputID"` is then optional.
+* `"defaultVolume"`: the volume that is set when you turn on this switch, if it has an `"inputID"`.
 
 ### Volume control
-Volume control accessories are added as volumeControl. The `"volumeLimit"` is the maximum volume you can set with this control. `"zone"` can be set if you want to control the second or the third zone. Default is `1`. `"controlType"` can be used to change the volume control from a bulb to a fan or a speaker. This can be handy if you don't want to mute your receiver when you say to Siri "Turn on all lights". The speaker type is not yet supported in the Home app, but it is supported in 3rd party home applications like Home+. `"port"` is optional and its standard value is `"auto"`. If the plugin is not working, you can try to set it to `8080` for newer receivers, `80` for older ones and `"telnet"`for brand spanking new ones (first try auto as this automatically chooses the right ones). The found port used when on auto, is visible in the Homebridge log as: `port`.
-```json
-{
-    "platforms": [{
-        "platform": "DenonAVR",
-        "pollInterval": 3,
-        "volumeControl": [{
-            "name": "Receiver Volume",
-            "ip": "192.168.1.45",
-            "volumeLimit": 60,
-	    "zone": 1,
-            "controlType": "bulb"
-            "port": 8080
-        }]
-    }]
-}
-```
+* `"volumeLimit"`: the highest volume you can set with this control.
+* `"controlType"`: `"bulb"` (default), `"fan"` or `"speaker"`. With a fan, "Turn on all lights" does not change the sound of your receiver. The Home app does not support the speaker, but other apps like Home+ do.
 
-### Choosing the correct inputIDs
-If you are not sure what the name of the inputID is that you are using, you can use the following links to check what the current source inputID is. You need to change the IP address to your receivers IP and then paste it in your browser. `http://192.168.1.45:8080/goform/formMainZone_MainZoneXmlStatusLite.xml` or `http://192.168.1.45:80/goform/formMainZone_MainZoneXmlStatusLite.xml` in case of older AVR's. The result will look like the following:
-```xml
-<item>
-  <Power>
-    <value>ON</value>
-  </Power>
-  <InputFuncSelect>
-    <value>SAT/CBL</value>
-  </InputFuncSelect>
-  <VolumeDisplay>
-    <value>Absolute</value>
-  </VolumeDisplay>
-  <MasterVolume>
-    <value>-50.0</value>
-  </MasterVolume>
-  <Mute>
-    <value>off</value>
-  </Mute>
-</item>
-```
-You can see that it is currently on `SAT/CBL`. This means that you need as input (`"name"` is something you can change to something personal): 
+### HEOS
+Receivers with HEOS can use it next to the normal control. This is optional and off by default. Set `"heos"` to true to use it:
+* Changes of the volume, mute and music show up in HomeKit right away instead of at the next poll.
+* Play/pause, next and previous on the remote control HEOS music while the input is `NET`. On other inputs, and without HEOS connection, the receiver gets its normal commands.
 
-```json
-{
-    "inputID": "SAT/CBL",
-    "name": "Satellite/Cable"
-}
-```
-For the second and the third zone, you can use the following link: `http://192.168.1.45:8080/goform/formZone2_Zone2XmlStatusLite.xml` or `http://192.168.1.45:80/goform/formZone2_Zone2XmlStatusLite.xml`. Change zone2 to zone3 if you want to search for the inputs of zone 3.
+With `"heosControl"` you can add switches for HEOS music, also without `"heos"`. A switch without `"favorite"` plays and pauses the music. A switch with `"favorite"` starts that station from your HEOS Favorites (1 is the first one) and goes off again after a second, like a button. Playing favorites only works if you are signed in to your HEOS account in the HEOS app.
+
+### Configs from before version 3
+In older configs, `"devices"`, `"switches"` and `"volumeControl"` are not in a receiver, and every accessory has its own `"ip"`. These configs keep working. If you open the settings screen and press Save, they are changed into the new form. HomeKit keeps all accessories, with their rooms and automations. An older version of the plugin can not read the new form, so make a backup of your config if you may want to go back.
+
+### Input codes
+The settings screen knows the codes of your receiver. If you write the config yourself, select the input on the receiver and open one of these pages in your browser, with the IP address of your receiver:
+
+* From 2016: `http://192.168.1.45:8080/goform/formMainZone_MainZoneXmlStatusLite.xml`
+* Before 2016: `http://192.168.1.45/goform/formMainZone_MainZoneXmlStatusLite.xml`
+* Zone 2: the same, with `formZone2_Zone2XmlStatusLite.xml` at the end. Use 3 instead of 2 for zone 3.
+
+The code is the value of `InputFuncSelect`, for example `SAT/CBL`. Receivers that only work with Telnet do not have these pages. There is also a list with common codes in [InputsSample.json](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/InputsSample.json).
+
+## FAQ
+**I updated from version 2. Do I have to set up everything again?**
+No. Your config keeps working. If you open the settings and press Save, it is changed into the new form, and HomeKit keeps your accessories. See [configs from before version 3](#configs-from-before-version-3).
+
+**Where is the TV in the Home app?**
+It does not appear by itself. Every TV has to be added once, see step 3 of [Install](#install).
+
+**The settings do not find my receiver. What can I do?**
+Check if the receiver is on and connected to the same network as Homebridge. Then type its hostname or IP address yourself. In Docker, this is often the only way, and the IP address is the safest choice there.
+
+**My receiver does not turn on from the Home app. Why?**
+Many receivers switch off their network in standby. Look in the menu of the receiver for a setting like `Network Control`, and set it to `Always On`.
+
+**My receiver got another IP address. What now?**
+Change the address in the settings of the plugin. The accessories stay in HomeKit, with their rooms and automations. With a hostname, you do not have to do this.
+
+**Can I change a name later?**
+In the Home app, always. If you change the name of a TV, switch or volume control in the settings, HomeKit sees it as a new accessory, so you lose its room and automations. The names of the inputs can be changed in both places.
+
+**The remote in Control Center does not find my receiver. What can I do?**
+If you have more than one home in the Home app, your iPhone can think that you are in another one. Open the Home app, tap the three dots at the top, and choose the home with your receiver. If the Home Settings have an option to switch homes automatically, turn it off. Then open the remote again, and choose the receiver at the top.
+
+**The Home app does not show it when I change something on the receiver. Why?**
+Close the Home app completely and open it again. In our test, the iPhone sometimes closed its connection with the switches and volume controls while the Home app was open, and then it does not get changes until it connects again. This was in a home without a home hub (an Apple TV or HomePod). The plugin itself reads the receiver every few seconds.
+
+**Can I hold the volume button in the remote?**
+No. HomeKit tells the plugin about a long press in the same way as a short one, so both give one step. Use a volume control accessory for bigger changes.
 
 ## Possible errors
-The following errors can be expected:
-* `Some manual port number are not equal in the config file with receiver: xx.xx.xx.xx.`
-If you have multiple switches and/or tv accessories with the same IP but with different manual port settings, you get this error. Only set one port on one receiver.
+The following messages can appear in the log:
+* `Some manual port numbers are not equal in the config of receiver xx.xx.xx.xx.`
+If the config has the same receiver more than once with different ports, you get this error. A receiver has only one port, so set the same one everywhere or leave it on automatic.
 
-* `Current port xx with ip: xx.xx.xx.xx, is not suitable. Use 80 or 8080 manually instead.`
-The non-Heos receivers use `80` as the port and the Heos receivers use `8080` as the port. If you set a different port, you get this error.
+* `Can't connect to receiver xx.xx.xx.xx through HTTP or Telnet. It will keep trying.`
+The receiver does not answer. Check if it is connected to the network and if the hostname or IP address is right. The plugin starts working by itself when the receiver can be reached. To check the address, open `http://xx.xx.xx.xx/goform/formMainZone_MainZoneXmlStatusLite.xml` or `http://xx.xx.xx.xx:8080/goform/formMainZone_MainZoneXmlStatusLite.xml` in your browser.
 
-* `Can't connect to receiver with ip: xx.xx.xx.xx and port: xx`
-If this happens sometimes, it is not an issue. If this happens more often and you notice unresponsiveness in your home app, it is an issue. This might be due to a wrong IP or a wrong manual port number. It is also possible that the receiver is not accessible in the network. You can try to manually access your receiver with the following command in your browser: `http://xx.xx.xx.xx:xx/goform/formMainZone_MainZoneXmlStatusLite.xml`. The xx.xx.xx.xx is your IP and the xx is the manual port. If your network connection is the issue, try setting a static IP for your receiver and if you use wifi, try a LAN cable.
+* `Can't find "xx" in the network`
+Homebridge can not find the hostname of the receiver. Check the name, or use the IP address.
 
-* `Can not access receiver with IP: xx.xx.xx.xx. Might be due to a wrong port. Try 80 or 8080 manually in the config file.`
-The software might not be able to extract the correct port from the available receivers. Make sure to connect the receivers to the network when (re)starting Homebridge. If this doesn't fix the problem, try to set a manual port. `80` is for non-Heos models and `8080` is for Heos models.
+* `Can't read the state of receiver xx.xx.xx.xx`
+The connection with the receiver is lost, or it has a wrong manual port. The receiver is shown as off until it answers again. If your receiver switches off its network in standby, look for a setting like `Network Control` and set it to `Always On`.
 
-* `Receiver with ip: xx.xx.xx.xx is disabled. Can't connect through HTTP or Telnet.`
-The specified receiver is not found in the network with the auto-discover function. This means that the auto port set will not work and the device information can not be set in Homebridge. If you can control your device, you can ignore this warning. If the plugin is not working. You can try to set a manual port or set it to telnet and check if the plugin is working in the home app. Otherwise, try checking the network connection of the receiver.
+* `xx.xx.xx.xx refused the request (403)`
+The receiver does not allow control through this port. Try `8080` for HEOS models, `80` for older ones, or `telnet`.
 
-* `Can't connect to receiver with IP: xx.xx.xx.xx` 
-The plugin can't connect to the receiver over Telnet. This might be due to a faulty network connection or something in the router. You can test this to open a manual Telnet connection with the receiver on port 23. Please Google if you don't know how this is possible.
+* `No Telnet connection with receiver xx.xx.xx.xx. Command xx is not sent`
+You used an accessory while the plugin was reconnecting. HomeKit shows an error, and the command is not sent later.
 
-* `Can't login at receiver with IP: xx.xx.xx.xx` 
-The plugin can't connect to the receiver over Telnet. This might be due to a faulty network connection or something in the router. You can test this to open a manual Telnet connection with the receiver on port 23. Please Google if you don't know how this is possible.
+* `Can't connect to HEOS on xx.xx.xx.xx`
+HEOS is on in the config, but the receiver does not answer on port 1255. Check if your receiver has HEOS. Everything else keeps working.
 
+* `HEOS on xx.xx.xx.xx does not tell which player is this receiver`
+There are more HEOS devices in your network, and the plugin can not see which one is your receiver. It then controls none of them, so it never changes the music in another room.
 
+* Homebridge 2 warns about characters in a name
+HomeKit does not accept every character in a name, such as emoji, or a bracket at the end. The plugin cleans the names of new accessories, but leaves saved switches and volume controls as they are. Do not rename an existing switch or volume control in the config only for this, because HomeKit sees it as a new accessory then.
 
-## Further Reading and Thanks
+## Development
 
-Thanks to [nneubauers](https://github.com/nneubauer) for making a stable version that worked with newer Denon models like my AVR x1400. Thanks to [stfnhmplr](https://github.com/stfnhmplr), as I looked a bit to his Telnet implementation of the Denon. Also thanks to Jer G who took the time to inform me on the volume control of Denon receivers and input settings with special characters.
+The plugin is written in TypeScript and follows the [Homebridge plugin template](https://github.com/homebridge/homebridge-plugin-template). The code is in `src`, the build ends up in `dist`. How it works is described, with diagrams, in the [architecture documentation](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/docs/architecture.md).
 
-## Future work
+```
+npm install
+npm run build
+npm run lint
+npm test
+```
 
-* Improve volume control for the remote widget.
-* Add option for auto-discovery IP address.
-* ~~Add support for multi-zone.~~
-* ~~Add default volume levels for specific inputs.~~
-* ~~Add default inputID.~~
-* ~~Improve updating state of the multiple switches when changing one.~~
-* ~~Improve polling code for more efficiency.~~
-* ~~Add volume control with a Light Bulb for Siri volume control.~~
-* ~~Add support for Telnet communication.~~
-* ~~Auto discovery of communication method.~~
+`npm run watch` starts Homebridge with the config in `test/hbConfig` and restarts it after every change.
+
+### Tests
+
+The plugin has unit tests, integration tests and a full system test with the Home app. The [test report](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/docs/test-report.md) shows the results of all three. How to run them is described in the [README of the tests](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/test/README.md).
+
+### Homebridge Verified
+
+Homebridge has verified this plugin. The [overview of the rules](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/docs/verified.md) shows how version 3 follows each one.
+
+### Fake receiver
+
+To try the plugin in the Home app without a receiver, start a fake one. It needs Python 3.9 or newer and nothing else:
+
+```
+python3 test/fake-denon/fake_denon.py
+```
+
+It acts like a complete receiver on your network, and opens its front panel in your browser. What you change in HomeKit shows on the display, and the buttons and knobs of the panel change HomeKit. You can switch between 28 models from 2005 to 2026, pull out the network cable, or set a volume limit. Add it as another receiver, with the IP address that it shows, for example in `test/hbConfig/config.json`.
+
+<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Fake_Receiver.png" alt="The front panel of the fake receiver">
+
+## Thanks
+
+Version 1 of this plugin was a fork of [homebridge-denon](https://github.com/nneubauer/homebridge-denon). Thanks to its maker [Nicolas Neubauer](https://github.com/nneubauer), who also had the idea to use switches for the inputs. Thanks to [stfnhmplr](https://github.com/stfnhmplr), as I looked a bit at their Telnet implementation of the Denon. Also thanks to Jer G, who took the time to inform me on the volume control of Denon receivers and input settings with special characters.

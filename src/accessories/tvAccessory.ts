@@ -1,7 +1,7 @@
 import type { PlatformAccessory, Service } from 'homebridge';
 
 import type { InputConfig, TvConfig } from '../config.js';
-import type { RemoteKey } from '../denon/commands.js';
+import { findInput, type RemoteKey } from '../denon/commands.js';
 import type { ZoneState } from '../denon/control.js';
 import type { Receiver } from '../denon/receiver.js';
 import type { DenonPlatform } from '../platform.js';
@@ -56,8 +56,7 @@ export class TvAccessory extends DenonAccessory {
   /** The number of the current input. An input that is not in the list gets a number that no input has. */
   private activeIdentifier(state: Readonly<ZoneState>): number {
     const { inputs } = this.config;
-    const active = inputs.find(input => input.inputID === state.input);
-    return active?.identifier ?? Math.max(-1, ...inputs.map(input => input.identifier)) + 1;
+    return findInput(inputs, state.input)?.identifier ?? Math.max(-1, ...inputs.map(input => input.identifier)) + 1;
   }
 
   private createTv(): Service {
@@ -143,7 +142,7 @@ export class TvAccessory extends DenonAccessory {
     await this.receiver.setPower(this.zone, on);
     const { defaultInputID, inputs } = this.config;
     if (on && !wasOn && defaultInputID) {
-      const defaultVolume = inputs.find(input => input.inputID === defaultInputID)?.defaultVolume ?? 0;
+      const defaultVolume = findInput(inputs, defaultInputID)?.defaultVolume ?? 0;
       this.receiver.scheduleDefaultInput(this.zone, defaultInputID, defaultVolume);
     }
   }

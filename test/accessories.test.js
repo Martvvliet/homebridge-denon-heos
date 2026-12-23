@@ -76,6 +76,27 @@ describe('Accessories', { concurrency: true }, () => {
     }, 10000);
   });
 
+  for (const port of ['80', 'telnet']) {
+    it(`show the input GAME if the receiver calls it GAME1, through ${port}`, async () => {
+      const receiver = new FakeReceiver(protocol);
+      await (port === '80' ? receiver.listenHttp(80) : receiver.listenTelnet());
+      const ip = receiver.address;
+      const both = ['CD', 'GAME', 'GAME1'];
+      const home = new Homebridge({
+        devices: [{ name: 'Old', ip, port, inputs: ['CD', 'GAME', 'DVD'] }, { name: 'Both', ip, port, inputs: both }],
+        switches: [{ name: 'Game', ip, port, inputID: 'GAME' }, { name: 'Game 2', ip, port, inputID: 'GAME2' }],
+      });
+      await home.waitForAccessories(4);
+      receiver.zones['1'].input = 'GAME1';
+      const shown = () => Promise.all([...['Old', 'Both'].map(name => home.tv(name).get(ActiveIdentifier)),
+        ...['Game', 'Game 2'].map(name => home.device(name, Service.Switch).get(On))]);
+      await eventually(async () => assert.deepEqual(await shown(), [1, 2, true, false]), 15000);
+      /* Older receivers call it GAME */
+      receiver.zones['1'].input = 'GAME';
+      await eventually(async () => assert.deepEqual(await shown(), [1, 1, true, false]), 15000);
+    });
+  }
+
   it('switch off without selecting an input or a volume', async () => {
     const receiver = await new FakeReceiver(protocol).listenHttp(80);
     const home = new Homebridge({ switches: [{ name: 'Game', ip: receiver.address, inputID: 'GAME', defaultVolume: 30 }] });

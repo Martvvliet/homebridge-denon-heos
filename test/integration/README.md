@@ -52,5 +52,5 @@ In the Home app, add the bridge once, and then each of the six televisions: Home
 
 - It shows that the plugin works with the fake receivers, not with a real one. What those are based on, and what is a guess, is at the top of `fake_denon.py`.
 - It does not show how things look in the Home app, or what Siri and automations do.
-- Models from 2022 use the input code `GAME1` here. With `GAME`, the receiver changes its input but the Home app does not show it.
+- Models from 2022 accept the input code `GAME`, but report `GAME1`. New HEOS is set up with `GAME1`, the other models with `GAME`, as in an older config.
 - `receivers.js` describes all receivers and what is set up for them. Add special cases there.

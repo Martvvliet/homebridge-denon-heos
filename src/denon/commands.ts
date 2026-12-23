@@ -67,3 +67,12 @@ export function inputCode(input: unknown): string | undefined {
   const code = String(input).replace(/\s/g, '');
   return code.toLowerCase() === 'internetradio' ? 'IRADIO' : code || undefined;
 }
+
+/**
+ * Find the input that the receiver reports. Models from 2022 on accept GAME, but report it as
+ * GAME1. An input that is set up as GAME1 itself goes first.
+ */
+export function findInput<T extends { inputID: string }>(inputs: readonly T[], reported: string | undefined): T | undefined {
+  return inputs.find(input => input.inputID === reported)
+    ?? (reported === 'GAME1' ? inputs.find(input => input.inputID === 'GAME') : undefined);
+}

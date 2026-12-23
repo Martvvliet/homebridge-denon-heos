@@ -197,6 +197,13 @@ function inputsOf(receiver, zone) {
   return [...standard(COMMON_INPUTS, false), ...standard(OTHER_INPUTS, true)];
 }
 
+/** The code that this receiver uses for a saved input. Models from 2022 on call GAME "GAME1", but still accept GAME. */
+function codeOnReceiver(options, { inputID }) {
+  const code = String(inputID).replace(/\s/g, '');
+  const offers = wanted => options.some(option => option.inputID === wanted);
+  return code === 'GAME' && !offers('GAME') && offers('GAME1') ? 'GAME1' : code;
+}
+
 const inputLabel = ({ inputID, name }) => name.replace(/\s/g, '').toUpperCase() === inputID ? name : `${name} (${inputID})`;
 
 /** Two accessories of a list with the same name would be one accessory in HomeKit. */
@@ -299,6 +306,7 @@ function inputList(receiver, entry, redraw) {
   if (inputs.length) {
     entry.inputs = inputs;
   }
+  const options = inputsOf(receiver, zoneOf(entry));
   const change = list => {
     set(entry, 'inputs', list);
     redraw();
@@ -310,7 +318,7 @@ function inputList(receiver, entry, redraw) {
   const remove = source => {
     keepNumbers();
     /* With its name and number, for when it is ticked again */
-    removed.set(entry, { ...removed.get(entry), [source.inputID]: source });
+    removed.set(entry, { ...removed.get(entry), [codeOnReceiver(options, source)]: source });
     change(inputs.filter(other => other !== source));
   };
   const add = source => {
@@ -322,8 +330,10 @@ function inputList(receiver, entry, redraw) {
   };
 
   const matched = new Set();
-  const rows = inputsOf(receiver, zoneOf(entry)).map(option => {
-    const source = inputs.find(other => !matched.has(other) && String(other.inputID).replace(/\s/g, '') === option.inputID);
+  const rows = options.map(option => {
+    const free = inputs.filter(other => !matched.has(other));
+    const source = free.find(other => String(other.inputID).replace(/\s/g, '') === option.inputID)
+      ?? free.find(other => codeOnReceiver(options, other) === option.inputID);
     matched.add(source);
     return { shown: !option.hidden || !!source, row: h('div', { className: 'row-fields' },
       checkbox(inputLabel(option), !!source, on => on ? add({ inputID: option.inputID, name: option.name }) : remove(source)),

@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Ideas for later:
 - Change the volume faster while the button of the remote is held.
 
+## [3.0.0-beta.5]
+### Fixed
+- The settings screen stayed empty with the error `undefined is not an object (evaluating 'element.nodeName.toLowerCase')` in browsers with an extension that watches changes of a page.
+
 ## [3.0.0-beta.4]
 ### Added
 - The settings screen finds the receivers on your network, and reads the model, zones, inputs with their names and HEOS Favorites from the one you choose.

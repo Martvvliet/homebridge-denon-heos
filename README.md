@@ -22,7 +22,7 @@ You need Homebridge 1.8.5 or newer (Homebridge 2 is supported), and Node.js 22 (
 
 1. Search for `homebridge-denon-heos` on the plugins page of the Homebridge UI, and install it. Without the UI, use `npm install -g homebridge-denon-heos`.
 2. Add your receiver in the [settings](#settings) of the plugin, and restart Homebridge.
-3. Add the TV in the Home app: choose to add an accessory, then the option for more accessories, and select the receiver. It has the same setup code as Homebridge. Every TV has to be added once like this, because HomeKit pairs each television on its own. Switches and volume controls appear by themselves.
+3. Add the TV in the Home app: choose to add an accessory, then the option for more accessories, and select the receiver. It has the same setup code as Homebridge. Every TV has to be added once like this, because HomeKit pairs each television on its own. Switches and volume controls appear by themselves, unless the plugin runs in a new child bridge. Then add that bridge once too.
 
 ## What you get in HomeKit
 
@@ -44,9 +44,9 @@ The remote in Control Center moves through the menu of the receiver, and the vol
 
 A switch for an input is on while the receiver is on and uses that input. Turn it on to start the receiver with that input, and turn it off to turn off the receiver. A power switch is on with any input. It can also select an input when you turn it on.
 
-| Switches for inputs, and one for the power | With the switch for Apple TV on, the other one goes off |
-| --- | --- |
-| <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Switches.gif" alt="Switches for inputs, and one for the power"> | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Switches.png" alt="The switch for iMac is on"> <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Switches_2.png" alt="The switch for Apple TV is on"> |
+| Switches for inputs, and one for the power | The switch for iMac is on | The switch for Apple TV is on |
+| --- | --- | --- |
+| <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Switches.gif" alt="Changing the input with switches"> | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Switches.png" alt="The switch for iMac is on"> | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Switches_2.png" alt="The switch for Apple TV is on"> |
 
 ### Volume control
 
@@ -58,39 +58,58 @@ The Home app does not show the volume of a TV, so the plugin can add a light bul
 
 ## Settings
 
-The easiest way is the settings screen of the plugin in the Homebridge UI. Choose your receiver from the ones on your network, or type its hostname or IP address, and tick what you want to see in HomeKit.
+You set up everything in the Homebridge UI. You add a receiver once, and then tick what you want to see in HomeKit.
 
-The screen reads the inputs with their names, the zones and the HEOS Favorites from the receiver, so it has to be connected to the network. If it does not answer, or is too old to tell its inputs, you choose from a standard list. In Docker the receivers are often not found by themselves, but typing the address works.
+**1. Open the settings.** Go to the plugins page and choose the button with the sliders.
 
-<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Settings.png" alt="The settings screen">
+<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Settings_1_Plugin.png" alt="The plugin on the plugins page of Homebridge" width="500">
+
+**2. Choose your receiver.** Select `Add receiver`. The receivers on your network are in the list. If yours is not there, type its hostname or IP address. In Docker the receivers are often not found by themselves, but typing the address works.
+
+<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Settings_2_Receiver.png" alt="Choosing a receiver from the list, or typing its address" width="500">
+
+**3. Tick `TV with remote` and your inputs.** The plugin reads the inputs with their names from the receiver, so it has to be connected to the network. Untick what you do not use, and give the others any name you like. With a start volume, the volume is set when you select that input. If the receiver does not answer, or is too old to tell its inputs, you choose from a standard list.
+
+<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Settings_3_TV.png" alt="The TV with its inputs, names and start volume" width="600">
+
+**4. Add what else you like.** This can be a volume control with a highest volume, a power switch, switches for inputs, or [HEOS](#heos) music with your own HEOS Favorites.
+
+<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Settings_4_More.png" alt="Volume control, power switch, input switches and HEOS" width="600">
+
+**5. Save and restart Homebridge.** After saving, Homebridge can ask if you want to use a child bridge, which runs the plugin separately from your other plugins. Both ways work.
 
 A hostname, like `denon-avr-x1400h.local`, keeps working if your router gives the receiver another IP address. If Homebridge runs in Docker, names that end with `.local` often do not work. Use the name from your router or the IP address then.
 
 ## JSON config
 
-You only need this part if you write the config yourself. See [sample-config.json](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/sample-config.json) for a complete example.
+You only need this part if you write the config yourself. This is the config of the screenshots above. There is a bigger example, with a second receiver and another zone, in [sample-config.json](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/sample-config.json).
 
 ```json
 {
     "platforms": [{
         "platform": "DenonAVR",
-        "pollInterval": 3,
+        "name": "Denon AVR",
         "receivers": [{
             "name": "Living Room",
             "host": "denon-avr-x1400h.local",
             "devices": [{
-                "name": "Denon Receiver",
-                "defaultInputID": "MPLAY",
+                "name": "Living Room",
                 "inputs": [
-                    { "inputID": "MPLAY", "name": "Apple TV", "defaultVolume": 32 },
-                    { "inputID": "GAME", "name": "iMac" }
+                    { "inputID": "GAME", "name": "iMac", "identifier": 1 },
+                    { "inputID": "MPLAY", "name": "Apple TV", "identifier": 2, "defaultVolume": 32 },
+                    { "inputID": "TV", "name": "TV", "identifier": 3 },
+                    { "inputID": "NET", "name": "HEOS Music", "identifier": 4 }
                 ]
             }],
-            "volumeControl": [{ "name": "Receiver Volume", "volumeLimit": 60 }],
+            "volumeControl": [{ "name": "Living Room Volume", "volumeLimit": 60 }],
             "switches": [
-                { "name": "Receiver Power", "pollAllInput": true },
-                { "name": "AVR on iMac", "inputID": "GAME", "defaultVolume": 35 },
-                { "name": "AVR Zone 2", "inputID": "TUNER", "zone": 2 }
+                { "name": "Living Room Power", "pollAllInput": true },
+                { "name": "AVR on iMac", "inputID": "GAME", "defaultVolume": 35 }
+            ],
+            "heos": true,
+            "heosControl": [
+                { "name": "HEOS Music" },
+                { "name": "Radio 1", "favorite": 1 }
             ]
         }]
     }]
@@ -131,17 +150,6 @@ Receivers with HEOS can use it next to the normal control. This is optional and 
 * Play/pause, next and previous on the remote control HEOS music while the input is `NET`. On other inputs, and without HEOS connection, the receiver gets its normal commands.
 
 With `"heosControl"` you can add switches for HEOS music, also without `"heos"`. A switch without `"favorite"` plays and pauses the music. A switch with `"favorite"` starts that station from your HEOS Favorites (1 is the first one) and goes off again after a second, like a button. Playing favorites only works if you are signed in to your HEOS account in the HEOS app.
-```json
-"receivers": [{
-    "name": "Living Room",
-    "host": "denon-avr-x1400h.local",
-    "heos": true,
-    "heosControl": [
-        { "name": "HEOS Music" },
-        { "name": "Radio", "favorite": 1 }
-    ]
-}]
-```
 
 ### Configs from before version 3
 In older configs, `"devices"`, `"switches"` and `"volumeControl"` are not in a receiver, and every accessory has its own `"ip"`. These configs keep working. If you open the settings screen and press Save, they are changed into the new form. HomeKit keeps all accessories, with their rooms and automations. An older version of the plugin can not read the new form, so make a backup of your config if you may want to go back.
@@ -156,6 +164,24 @@ The settings screen knows the codes of your receiver. If you write the config yo
 The code is the value of `InputFuncSelect`, for example `SAT/CBL`. Receivers that only work with Telnet do not have these pages. There is also a list with common codes in [InputsSample.json](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/InputsSample.json).
 
 ## FAQ
+**I updated from version 2. Do I have to set up everything again?**
+No. Your config keeps working. If you open the settings and press Save, it is changed into the new form, and HomeKit keeps your accessories. See [configs from before version 3](#configs-from-before-version-3).
+
+**Where is the TV in the Home app?**
+It does not appear by itself. Every TV has to be added once, see step 3 of [Install](#install).
+
+**The settings do not find my receiver. What can I do?**
+Check if the receiver is on and connected to the same network as Homebridge. Then type its hostname or IP address yourself. In Docker, this is often the only way, and the IP address is the safest choice there.
+
+**My receiver does not turn on from the Home app. Why?**
+Many receivers switch off their network in standby. Look in the menu of the receiver for a setting like `Network Control`, and set it to `Always On`.
+
+**My receiver got another IP address. What now?**
+Change the address in the settings of the plugin. The accessories stay in HomeKit, with their rooms and automations. With a hostname, you do not have to do this.
+
+**Can I change a name later?**
+In the Home app, always. If you change the name of a TV, switch or volume control in the settings, HomeKit sees it as a new accessory, so you lose its room and automations. The names of the inputs can be changed in both places.
+
 **The remote in Control Center does not find my receiver. What can I do?**
 If you have more than one home in the Home app, your iPhone can think that you are in another one. Open the Home app, tap the three dots at the top, and choose the home with your receiver. If the Home Settings have an option to switch homes automatically, turn it off. Then open the remote again, and choose the receiver at the top.
 

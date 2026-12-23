@@ -1,91 +1,133 @@
 {
-  "mdns": {
-    "interface": "0.0.0.0"
-  },
   "bridge": {
-    "name": "HomeBridge Test",
+    "name": "Homebridge",
     "username": "CC:22:3D:E3:CE:51",
     "port": 51829,
     "pin": "031-45-154"
   },
-  "description": "This is an example configuration file for homebridge denon client",
-  "hint": "Always paste into jsonlint.com validation page before starting your homebridge, saves a lot of frustration",
   "platforms": [
     {
       "platform": "DenonAVR",
+      "name": "Denon AVR",
+      "pollInterval": 3,
       "receivers": [
         {
           "name": "Living Room",
           "host": "denon-avr-x1400h.local",
           "devices": [
             {
-              "name": "Denon Receiver",
+              "name": "Living Room",
+              "defaultInputID": "MPLAY",
               "switchInfoMenu": true,
               "inputs": [
                 {
-                  "inputID": "MPLAY",
-                  "name": "Apple TV"
+                  "inputID": "GAME",
+                  "name": "iMac",
+                  "identifier": 1
                 },
                 {
-                  "inputID": "GAME",
-                  "name": "iMac"
+                  "inputID": "MPLAY",
+                  "name": "Apple TV",
+                  "identifier": 2,
+                  "defaultVolume": 32
                 },
                 {
                   "inputID": "TV",
-                  "name": "TV"
+                  "name": "TV",
+                  "identifier": 3
                 },
                 {
-                  "inputID": "AUX1",
-                  "name": "AUX"
+                  "inputID": "NET",
+                  "name": "HEOS Music",
+                  "identifier": 4
                 },
                 {
                   "inputID": "SAT/CBL",
-                  "name": "Satellite/Cable"
+                  "name": "Satellite/Cable",
+                  "identifier": 5
                 }
               ]
             },
             {
-              "name": "Same Receiver other settings",
-              "switchInfoMenu": false,
+              "name": "Garden",
+              "zone": 2,
               "inputs": [
                 {
-                  "inputID": "AUX1",
-                  "name": "AUX"
+                  "inputID": "NET",
+                  "name": "HEOS Music",
+                  "identifier": 1
                 },
                 {
-                  "inputID": "GAME",
-                  "name": "iMac"
-                },
-                {
-                  "inputID": "TV",
-                  "name": "TV"
-                },
-                {
-                  "inputID": "MPLAY",
-                  "name": "Apple TV"
-                },
-                {
-                  "inputID": "SAT/CBL",
-                  "name": "Satellite/Cable"
+                  "inputID": "TUNER",
+                  "name": "Radio",
+                  "identifier": 2
                 }
               ]
             }
           ],
           "volumeControl": [
             {
-              "name": "Receiver Volume",
+              "name": "Living Room Volume",
               "volumeLimit": 60
+            },
+            {
+              "name": "Garden Volume",
+              "zone": 2,
+              "controlType": "fan",
+              "volumeLimit": 50
             }
           ],
           "switches": [
             {
-              "name": "AVR on Apple TV",
-              "inputID": "MPLAY",
-              "pollAllInput": false
+              "name": "Living Room Power",
+              "pollAllInput": true
             },
             {
               "name": "AVR on iMac",
-              "inputID": "GAME"
+              "inputID": "GAME",
+              "defaultVolume": 35
+            },
+            {
+              "name": "AVR on Apple TV",
+              "inputID": "MPLAY"
+            }
+          ],
+          "heos": true,
+          "heosControl": [
+            {
+              "name": "HEOS Music"
+            },
+            {
+              "name": "Radio 1",
+              "favorite": 1
+            }
+          ]
+        },
+        {
+          "name": "Bedroom",
+          "host": "192.168.1.46",
+          "port": "telnet",
+          "devices": [
+            {
+              "name": "Bedroom",
+              "inputs": [
+                {
+                  "inputID": "DVD",
+                  "name": "DVD",
+                  "identifier": 1
+                },
+                {
+                  "inputID": "TUNER",
+                  "name": "Radio",
+                  "identifier": 2
+                }
+              ]
+            }
+          ],
+          "volumeControl": [
+            {
+              "name": "Bedroom Volume",
+              "volumeLimit": 50
             }
           ]
         }

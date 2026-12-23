@@ -2,7 +2,7 @@
   "name": "homebridge-denon-heos",
   "displayName": "Denon AVR",
   "type": "module",
-  "version": "3.0.0-beta.3",
+  "version": "3.0.0-beta.4",
   "description": "Homebridge plugin for Denon and Marantz receivers: power, inputs, volume, zones and the Apple TV remote, through HTTP or Telnet, with optional HEOS music control.",
   "author": "Nicolas Neubauer, Mart van Vliet",
   "license": "MIT",
@@ -46,6 +46,7 @@
     "test": "npm run build && node --test --test-force-exit \"test/*.test.js\""
   },
   "dependencies": {
+    "@homebridge/plugin-ui-utils": "^2.3.1",
     "node-ssdp": "^6.0.0"
   },
   "devDependencies": {

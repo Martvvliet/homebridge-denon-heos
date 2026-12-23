@@ -39,7 +39,7 @@ export default tseslint.config(
   {
     files: ['homebridge-ui/**/*.js'],
     languageOptions: {
-      globals: { document: 'readonly', structuredClone: 'readonly', window: 'readonly' },
+      globals: { console: 'readonly', document: 'readonly', structuredClone: 'readonly', window: 'readonly' },
     },
   },
   eslint.configs.recommended,

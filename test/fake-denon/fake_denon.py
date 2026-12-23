@@ -23,7 +23,8 @@ ha_denonavr_plus (AVC-X3900H). Not everything is documented. These points are gu
     Only the AVC-X3900H is confirmed by a recording.
   - Every model has the front panel of the AVR-X1400H. The biggest models hide the buttons behind a door.
   - Every model says "Denon" or "Marantz" when a program searches the network for it.
-AppCommand.xml, the other HTTP interface of newer models, is not simulated.
+AppCommand.xml, the other HTTP interface of newer models, only reports the names and use of the inputs.
+The owner of this receiver renamed the Media Player to Apple TV, and does not use AUX2 and PHONO.
 """
 import argparse
 import asyncio
@@ -115,6 +116,15 @@ WEB = {"none": {}, "undefined": {80: "undefined"}, "full": {80: "full", 8080: "d
        "lite": {80: "forbidden", 8080: "lite", 60006: "description"}}
 DESCRIPTION = {"full": (8080, "/description.xml"), "lite": (60006, "/upnp/desc/aios_device/aios_device.xml")}
 
+# What the owner changed in the menu of the receiver: a new name, and inputs that are not used
+RENAMED = {"MPLAY": "Apple TV"}
+HIDDEN = {"AUX2", "PHONO"}
+# The names that Deviceinfo.xml and the status pages use, from recordings of real receivers
+SOURCE_NAMES = {"SAT/CBL": "CBL/SAT", "BD": "Blu-ray", "TV": "TV AUDIO", "MPLAY": "Media Player", "NET": "NETWORK", "BT": "Bluetooth",
+                "USB/IPOD": "iPod/USB", "IRADIO": "Internet Radio", "SERVER": "Media Server", "FAVORITES": "Favorites", "FLICKR": "Flickr",
+                "PANDORA": "Pandora", "SIRIUSXM": "SiriusXM", "LASTFM": "Last.fm", "SPOTIFY": "SpotifyConnect", "HDRADIO": "HD Radio"}
+FAVORITES = ["Radio 1", "Jazz FM", "Morning Playlist"]
+
 MENU_KEYS = {
     "MNCUP": "Cursor Up", "MNCDN": "Cursor Down", "MNCLT": "Cursor Left", "MNCRT": "Cursor Right",
     "MNENT": "Enter", "MNRTN": "Back", "MNOPT": "Option", "MNINF": "Info", "MNMEN ON": "Setup", "MNMEN OFF": "Setup Off",
@@ -194,6 +204,8 @@ class Receiver:
     def input_name(self, code):
         if code in ("GAME1", "GAME2"):
             return f"Game {code[-1]}" if "GAME2" in self.model["inputs"] else "Game"
+        if code in RENAMED:
+            return RENAMED[code]
         return "HEOS Music" if code == "NET" and self.model["heos"] else NAMES.get(code, code)
 
     def notify(self, text):
@@ -561,6 +573,13 @@ class FakeDenon:
                 return 200, self.description_xml()
             return 404, "Not found"
 
+        if form == "Deviceinfo.xml" and self.model["year"] >= 2012:
+            return 200, self.device_info_xml()
+        if form == "AppCommand.xml" and style == "lite":
+            return 200, self.app_command_xml()
+        if form == ("formMainZone_MainZoneXmlStatus.xml" if self.model["year"] >= 2012 else "formMainZone_MainZoneXml.xml") and style == "full":
+            return 200, receiver.status_xml(1).replace("</item>", self.input_lists_xml() + "</item>")
+
         match = re.fullmatch(r"form(?:MainZone_MainZone|Zone([23])_Zone\1)XmlStatus(Lite)?\.xml", form)
         if match:
             if style == "lite" and not match[2]:
@@ -588,6 +607,40 @@ class FakeDenon:
                 self.run_command(command, "http")
                 return 200, receiver.status_xml(int(zone))
         return 404, "Not found"
+
+    def sources(self):
+        """Every input as the receiver itself calls it, and with the name that the owner gave it."""
+        old = self.model["year"] < 2012
+        return [(code, code if old else SOURCE_NAMES.get(code, code), self.receiver.input_name(code))
+                for code in self.model["inputs"] if not (self.model["heos"] and code in ("USB", "IRADIO"))]
+
+    def device_info_xml(self):
+        zones = ""
+        for number in range(self.model["zones"]):
+            sources = [("SOURCE", "SOURCE", "SOURCE")] * (number > 0) + self.sources()
+            zones += (f"<DeviceZoneCapabilities>\n<Zone>\n<No>{number}</No>\n</Zone>\n<InputSource>\n<Control>1</Control>\n<List>\n"
+                      + "".join(f"<Source>\n<FuncName>{name}</FuncName>\n<DefaultName>{NAMES.get(code, name)}</DefaultName>\n</Source>\n"
+                                for code, name, _ in sources)
+                      + "</List>\n</InputSource>\n</DeviceZoneCapabilities>\n")
+        star = "" if self.model["heos"] else "*"
+        return (f'<?xml version="1.0" encoding="utf-8" ?>\n<Device_Info>\n<ModelName>{star}{self.model["name"]}</ModelName>\n'
+                f"<DeviceZones>{self.model['zones']}</DeviceZones>\n{zones}</Device_Info>\n")
+
+    def app_command_xml(self):
+        """Always answers GetRenameSource and GetDeletedSource, other commands are not simulated."""
+        renames = "".join(f"<list><name>{name}</name><rename>{new:<16}</rename></list>\n" for _, name, new in self.sources())
+        deletes = "".join(f"<list><name>{name}</name><FuncName>{name}</FuncName><use>{int(code not in HIDDEN)}</use></list>\n"
+                          for code, name, _ in self.sources())
+        return ('<?xml version="1.0" encoding="utf-8" ?>\n<rx>\n'
+                f"<cmd>\n<functionrename>\n{renames}</functionrename>\n</cmd>\n"
+                f"<cmd>\n<functiondelete>\n{deletes}</functiondelete>\n</cmd>\n</rx>\n")
+
+    def input_lists_xml(self):
+        sources = self.sources()
+        names = "".join(f"<value>{name}</value>" for _, name, _ in sources)
+        renames = "".join(f"<value><value>{new:<12}</value></value>" for _, _, new in sources)
+        deletes = "".join(f"<value>{'DEL' if code in HIDDEN else 'USE'}</value>" for code, _, _ in sources)
+        return f"<InputFuncList>{names}</InputFuncList><RenameSource>{renames}</RenameSource><SourceDelete>{deletes}</SourceDelete>"
 
     def description_xml(self):
         brand = self.model["brand"]
@@ -668,7 +721,7 @@ class FakeDenon:
             # Without the address if that is 127.0.0.1: a Docker container also arrives there, but used another address
             address = writer.get_extra_info("sockname")[0]
             return success("", [player if address.startswith("127.") else {**player, "ip": address}])
-        if command.startswith(("player/", "browse/")) and args.get("pid") != "1":
+        if command.startswith(("player/", "browse/")) and command != "browse/browse" and args.get("pid") != "1":
             return fail(2, "ID Not Valid")
         if command == "player/get_play_state":
             return success(f"pid=1&state={self.receiver.play_state}")
@@ -679,6 +732,10 @@ class FakeDenon:
             return self.receiver.set_play_state(args["state"])
         if command in ("player/play_next", "player/play_previous"):
             return success()
+        if command == "browse/browse" and args.get("sid") == "1028":
+            return success(f"sid=1028&returned={len(FAVORITES)}&count={len(FAVORITES)}", [
+                {"container": "no", "mid": f"favorite{index}", "type": "station", "playable": "yes", "name": name, "image_url": ""}
+                for index, name in enumerate(FAVORITES)])
         if command == "browse/play_preset":
             if args.get("preset") not in ("1", "2", "3"):
                 return fail(9, "Out of range")      # it has three favorites

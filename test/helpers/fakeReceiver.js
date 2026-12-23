@@ -28,6 +28,8 @@ class FakeReceiver {
     this.undocumented = [];
     this.sockets = new Set();
     this.httpRequests = [];
+    /* Recorded pages of a real receiver, by name */
+    this.pages = {};
   }
 
   sent(command) {
@@ -214,6 +216,9 @@ class FakeReceiver {
       }
       if (style === 'undefined') {
         return answer(200, undefinedForm(form));
+      }
+      if (this.pages[form]) {
+        return answer(200, this.pages[form]);
       }
       if ((match = /^form(?:MainZone_MainZone|Zone([23])_Zone\1)XmlStatus(Lite)?\.xml$/.exec(form))) {
         if (!match[2] && port === 8080) {

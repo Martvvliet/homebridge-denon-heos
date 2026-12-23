@@ -27,35 +27,33 @@ You need Homebridge 1.8.5 or newer (Homebridge 2 is supported), and Node.js 22 (
 
 ## What you get in HomeKit
 
-The images are from an older version of the Home app, so it can look different on your iPhone. They show one receiver that is added as two TVs, with two volume controls and some switches. A change in one of them shows up in the others right away.
+The recordings show one receiver as a TV, with a volume control and some switches. A change in one of them shows up in the others right away.
 
 ### TV with remote
 
 You choose the inputs and their names. You can also change a name in the Home app. It is kept, until you change that name in the settings.
 
-| Changing the input of the TV changes the receiver | Power and inputs in one tile |
-| --- | --- |
-| <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_TV2.gif" alt="Changing the input of the TV changes the receiver"> | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Inputs.png" alt="Power and inputs in one tile"> |
+<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Home_TV.gif" alt="Turning on the TV, choosing Apple TV as the input, and turning it off" width="300">
 
 The remote in Control Center moves through the menu of the receiver, and the volume buttons of your iPhone change the volume in steps of 0.5. The `i` button shows the info of the receiver. As the settings menu can be handier there, you can swap the two.
 
-<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Remote.png" alt="The remote in Control Center">
+<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Home_Remote.gif" alt="Choosing the receiver in the remote of Control Center, and changing the volume" width="300">
 
 ### Switches
 
 A switch for an input is on while the receiver is on and uses that input. Turn it on to start the receiver with that input, and turn it off to turn off the receiver. A power switch is on with any input. It can also select an input when you turn it on.
 
-| Switches for inputs, and one for the power | The switch for iMac is on | The switch for Apple TV is on |
-| --- | --- | --- |
-| <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Switches.gif" alt="Changing the input with switches"> | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Switches.png" alt="The switch for iMac is on"> | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Switches_2.png" alt="The switch for Apple TV is on"> |
+| One switch for each input: Apple TV and AUX | A switch for the power, and one for Apple TV |
+| --- | --- |
+| <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Home_Input_Switches.gif" alt="Turning on the AUX switch turns off the Apple TV switch" width="300"> | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Home_Power_Switch.gif" alt="The Apple TV switch also turns on the power switch" width="300"> |
 
 ### Volume control
 
 The Home app does not show the volume of a TV, so the plugin can add a light bulb for it: the brightness is the volume, and turning it off mutes the receiver. You can set a highest volume. If you accidentally say to Siri `Set receiver volume to 100`, your eardrums will at least survive.
 
-| A volume above the limit goes back to the limit | Tapping the bulb mutes the receiver |
+| A volume above the limit of 60% goes back to 60% | Tapping the volume control mutes the receiver |
 | --- | --- |
-| <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Volume.gif" alt="A volume above the limit goes back to the limit"> | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Sample_Mute.gif" alt="Tapping the bulb mutes the receiver"> |
+| <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Home_Volume.gif" alt="A volume of 89% goes back to the limit of 60%" width="300"> | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Home_Mute.gif" alt="Tapping the volume control mutes the receiver, and tapping it again turns the sound on" width="300"> |
 
 ## Settings
 

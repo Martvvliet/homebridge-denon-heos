@@ -1,0 +1,12 @@
+{
+  "name": "homebridge-denon-heos-system-test",
+  "description": "Tests the plugin in a real Homebridge, from HomeKit to the receiver and back.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "home": "node home.js"
+  },
+  "dependencies": {
+    "hap-controller": "0.10.2"
+  }
+}

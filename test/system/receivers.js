@@ -1,0 +1,68 @@
+/*
+ * The receivers of the system test, and what the plugin has to do with them in HomeKit.
+ *
+ * The ones with a `home` are the test home: one receiver for every way in which the plugin has to
+ * work. They run in Docker, to try with the Home app. The automatic test also uses all other models.
+ */
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+export const FAKE_DENON = fileURLToPath(new URL('../fake-denon/fake_denon.py', import.meta.url));
+
+const HOME = [
+  { model: 'avr-4806', home: 'Telnet Old', host: 'denon-telnet-old', control: 'Telnet' },
+  { model: 'avr-4810', home: 'Telnet Web', host: 'denon-telnet-web', control: 'Telnet' },
+  { model: 'avr-x4100w', home: 'HTTP 80', host: 'denon-http-80', control: 'HTTP on port 80' },
+  { model: 'avr-x1400h', home: 'HTTP 8080 HEOS', host: 'denon-http-8080', control: 'HTTP on port 8080' },
+  { model: 'avr-x4800h', home: 'New HEOS', host: 'denon-new', control: 'HTTP on port 8080' },
+  { model: 'avr-x3900h', home: 'Telnet HEOS', host: 'denon-telnet-heos', control: 'Telnet', telnetOnly: true },
+];
+
+/** Every model of the fake receiver, with the properties that the plugin should find out by itself */
+export function readModels(python = 'python3') {
+  return JSON.parse(execFileSync(python, [FAKE_DENON, '--list-json'], { encoding: 'utf8' }));
+}
+
+const CONTROL = { lite: 'HTTP on port 8080', full: 'HTTP on port 80', undefined: 'Telnet', none: 'Telnet' };
+
+function complete(entry, models) {
+  const model = models[entry.model];
+  return { name: entry.home ?? model.name, control: CONTROL[model.web], telnetOnly: false, ...entry, features: model };
+}
+
+export function homeReceivers(models) {
+  return HOME.map((entry, index) => ({ ...complete(entry, models), panelPort: 8101 + index }));
+}
+
+/** The test home, and all models that are not in it. Each one gets its own address on this computer. */
+export function allReceivers(models) {
+  const inHome = new Set(HOME.filter(entry => !entry.telnetOnly).map(entry => entry.model));
+  const others = Object.keys(models).filter(model => !inHome.has(model)).map(model => ({ model }));
+  return [...HOME, ...others].map((entry, index) => ({ ...complete(entry, models), host: `127.0.0.${11 + index}` }));
+}
+
+/** Four inputs that the model has. The first one is what it starts with. */
+function chooseInputs({ inputs }) {
+  const wanted = ['SAT/CBL', 'DVD', 'BD', 'GAME', 'GAME1', 'NET', 'CD', 'TUNER'];
+  return wanted.filter(code => inputs.includes(code)).slice(0, 5);
+}
+
+/** What to select for a receiver in the settings of the plugin: everything that the model supports. */
+export function receiverConfig({ name, host, features }, volumeType = 'bulb') {
+  const inputs = chooseInputs(features);
+  const zones = Array.from({ length: features.zones }, (_, index) => index + 1);
+  const label = zone => zone === 1 ? name : `${name} Zone ${zone}`;
+  return {
+    name,
+    host,
+    heos: features.heos,
+    devices: [{ name, inputs: inputs.map(inputID => ({ inputID, name: features.names[inputID] ?? inputID })) }],
+    volumeControl: zones.filter(zone => zone === 1 || features.zone_volume)
+      .map(zone => ({ name: `${label(zone)} Volume`, zone, controlType: zone === 1 ? volumeType : 'bulb', volumeLimit: 80 })),
+    switches: [
+      { name: `${name} ${inputs[1].replace('/', ' ')}`, zone: 1, inputID: inputs[1] },
+      ...zones.slice(1).map(zone => ({ name: `${label(zone)} Power`, zone, pollAllInput: true })),
+    ],
+    heosControl: features.heos ? [{ name: `${name} Music` }, { name: `${name} Favorite 1`, favorite: 1 }] : [],
+  };
+}

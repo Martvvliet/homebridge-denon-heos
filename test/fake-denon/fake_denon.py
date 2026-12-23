@@ -36,6 +36,7 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
 import webbrowser
 from collections import deque
 from urllib.parse import unquote
@@ -137,7 +138,12 @@ SOUND_MODES = {"STEREO", "DIRECT", "PURE DIRECT", "MOVIE", "MUSIC", "GAME", "AUT
 QUICK_SELECT = {"1": "SAT/CBL", "2": "BD", "3": "MPLAY", "4": "NET"}
 
 SERIAL = "FAKE0001"
-UUID = "uuid:fa4ede40-0000-1000-8000-000000000001"
+
+
+def device_uuid():
+    """Every serial number gives another device in the network."""
+    return "uuid:" + str(uuid.uuid5(uuid.NAMESPACE_DNS, SERIAL + ".fake-denon"))
+
 
 HELP = """
   on / off              vol 45 (or 45.5)       up / down
@@ -437,7 +443,7 @@ class FakeDenon:
         for port, name, handler in services:
             try:
                 # All addresses: macOS then allows ports below 1024 without sudo
-                self.servers.append(await asyncio.start_server(self.tracked(handler), "0.0.0.0", port))
+                self.servers.append(await asyncio.start_server(self.tracked(handler), listen_address or "0.0.0.0", port))
                 log("start", f"{name} on port {port}")
             except PermissionError:
                 self.problem(f"{name}: port {port} needs more rights, start this script with sudo")
@@ -654,7 +660,7 @@ class FakeDenon:
 <manufacturer>{brand}</manufacturer>
 <modelName>{name}</modelName>
 <serialNumber>{SERIAL}</serialNumber>
-<UDN>{UUID}</UDN>
+<UDN>{device_uuid()}</UDN>
 <deviceList>
 <device>
 <deviceType>urn:schemas-denon-com:device:ACT-Denon:1</deviceType>
@@ -720,7 +726,7 @@ class FakeDenon:
             }
             # Without the address if that is 127.0.0.1: a Docker container also arrives there, but used another address
             address = writer.get_extra_info("sockname")[0]
-            return success("", [player if address.startswith("127.") else {**player, "ip": address}])
+            return success("", [player if address.startswith("127.") and not listen_address else {**player, "ip": address}])
         if command.startswith(("player/", "browse/")) and command != "browse/browse" and args.get("pid") != "1":
             return fail(2, "ID Not Valid")
         if command == "player/get_play_state":
@@ -754,7 +760,7 @@ class FakeDenon:
                 sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
             sock.bind(("", 1900))
             joined = 0
-            for address in {own_address(), "127.0.0.1"}:
+            for address in {own_address(), listen_address or "127.0.0.1"}:
                 try:
                     sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP,
                                     struct.pack("4s4s", socket.inet_aton("239.255.255.250"), socket.inet_aton(address)))
@@ -791,13 +797,18 @@ class Discovery(asyncio.DatagramProtocol):
                 answer = ("HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=180\r\nEXT:\r\n"
                           f"LOCATION: http://{own_address(address[0])}:{port}{path}\r\n"
                           f"SERVER: LINUX UPnP/1.0 {self.denon.model['brand']}-Heos/149200\r\n"
-                          f"ST: {kind}\r\nUSN: {UUID}::{kind}\r\n\r\n")
+                          f"ST: {kind}\r\nUSN: {device_uuid()}::{kind}\r\n\r\n")
                 self.transport.sendto(answer.encode(), address)
         log("search", f"from {address[0]} for {wanted[1]}", "question")
 
 
+listen_address = ""     # only this address of the computer, so several receivers can run on one computer
+
+
 def own_address(towards="192.0.2.1"):
     """The address of this computer on the network that leads to the other address. Sends nothing."""
+    if listen_address:
+        return listen_address
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         try:
             sock.connect((towards, 9))
@@ -1036,19 +1047,27 @@ class Panel:
 
 
 async def main():
+    global SERIAL, listen_address
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--model", type=str.lower, choices=MODELS, default="avr-x1400h", metavar="NAME",
                         help="for example avr-x3900h, see --list (default: avr-x1400h)")
     parser.add_argument("--list", action="store_true", help="show all models and stop")
+    parser.add_argument("--list-json", action="store_true", help="show what every model has, for other programs, and stop")
     parser.add_argument("--telnet-only", action="store_true",
                         help="refuse the web pages, like some newer models do, so only Telnet and HEOS are left")
     parser.add_argument("--panel-port", type=int, default=8090, help="port of the front panel (default: 8090)")
     parser.add_argument("--panel-host", default="127.0.0.1",
                         help="use 0.0.0.0 to open the front panel from another device in your network")
+    parser.add_argument("--address", default="", help="listen on this address of the computer only, to run several receivers at once")
+    parser.add_argument("--serial", default=SERIAL, help=f"serial number, different for every receiver (default: {SERIAL})")
     parser.add_argument("--no-browser", action="store_true", help="do not open the front panel by itself")
     parser.add_argument("--verbose", action="store_true", help="also show every question about the state here")
     options = parser.parse_args()
 
+    if options.list_json:
+        print(json.dumps({key: {**entry, "names": {code: Receiver(entry).input_name(code) for code in entry["inputs"]}}
+                          for key, entry in MODELS.items()}))
+        return
     if options.list:
         control = {"lite": "HTTP 8080, Telnet, HEOS", "full": "HTTP 80, Telnet",
                    "undefined": "Telnet (web server without status page)", "none": "Telnet"}
@@ -1057,6 +1076,7 @@ async def main():
         return
 
     log.verbose = options.verbose
+    SERIAL, listen_address = options.serial, options.address
     denon = FakeDenon(MODELS[options.model], options.telnet_only)
     await denon.plug()
     print(f"\nFake {denon.model['brand']} {denon.model['name']} on {own_address()}, in standby.")

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [3.0.0-beta.8]
 ### Fixed
 - An input or switch that is set up as `GAME` also works with receivers from 2022 on. These call it `GAME1`, so HomeKit did not show it as selected.
+- The plugin no longer searches the network when no receiver is set up, or when nothing is selected for it. Accessories of a removed receiver still disappear from HomeKit.
+
+### Changed
+- The README describes version 3, without the outdated parts.
+- The license has only the name of Mart van Vliet.
 
 ## [3.0.0-beta.7]
 ### Fixed

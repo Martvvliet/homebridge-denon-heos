@@ -19,7 +19,10 @@ interface AccessoryConfig {
   name: string;
   /** The name exactly as the user wrote it, also with spaces around it. It is part of the id in HomeKit. */
   idName: string;
-  ip: string;
+  /** Hostname or IP address */
+  host: string;
+  /** The address in the id in HomeKit. It stays the same if the receiver gets another host. */
+  idAddress: string;
   zone: Zone;
 }
 
@@ -51,17 +54,20 @@ export interface HeosConfig extends AccessoryConfig {
 export interface DenonConfig {
   /** In milliseconds */
   pollInterval: number;
-  /** One entry for every receiver, by IP address */
+  /** One entry for every receiver, by host */
   receivers: Map<string, Port>;
   devices: TvConfig[];
   switches: SwitchConfig[];
   volumeControls: VolumeConfig[];
   heosControls: HeosConfig[];
-  /** Receivers that also get a HEOS connection */
+  /** Hosts of the receivers that also get a HEOS connection */
   heosReceivers: Set<string>;
 }
 
 type Entry = Record<string, unknown>;
+
+/** The lists of accessories, of a receiver or of the whole platform */
+const LISTS = ['devices', 'switches', 'volumeControl', 'heosControl'];
 
 const DEFAULT_POLL_INTERVAL = 3;
 /** For a limit that can't be read, as it protects ears and speakers */
@@ -107,17 +113,46 @@ function parseInputs(value: unknown): InputConfig[] {
 }
 
 /** The port can be set at every accessory, but a receiver has only one. */
-function addReceiver(receivers: Map<string, Port>, ip: string, port: Port, log: Log) {
-  const known = receivers.get(ip) ?? 'auto';
+function addReceiver(receivers: Map<string, Port>, host: string, port: Port, log: Log) {
+  const known = receivers.get(host) ?? 'auto';
   if (known !== 'auto' && port !== 'auto' && known !== port) {
-    log.error(`Some manual port numbers are not equal in the config of receiver ${ip}. Port ${known} is used.`);
+    log.error(`Some manual port numbers are not equal in the config of receiver ${host}. Port ${known} is used.`);
   }
-  receivers.set(ip, known === 'auto' ? port : known);
+  receivers.set(host, known === 'auto' ? port : known);
+}
+
+/** Only the hostname or IP address, also if somebody pasted the address of a web page. */
+function parseHost(value: unknown): string | undefined {
+  return text(value)?.replace(/^https?:\/\//i, '').replace(/[/?#].*$/, '') || undefined;
+}
+
+/** The accessories of one receiver. Before version 3, there was one set for all receivers. */
+interface Section {
+  entries: Entry;
+  /** Undefined if every accessory has its own address, like before version 3 */
+  receiver?: { host: string; idAddress: string; port: Port; heos: boolean };
+}
+
+function parseReceivers(value: unknown, log: Log): Section[] {
+  const sections: Section[] = [];
+  for (const entry of Array.isArray(value) ? value.filter(isEntry) : []) {
+    const name = text(entry.name) ?? 'Denon Receiver';
+    const host = parseHost(entry.host);
+    if (!host) {
+      log.warn(`Receiver "${name}" has no hostname or IP address. It will be ignored.`);
+      continue;
+    }
+    if (!LISTS.some(key => Array.isArray(entry[key]) && entry[key].length)) {
+      log.warn(`Nothing is selected for receiver "${name}". Choose what you want in HomeKit in the settings of this plugin.`);
+    }
+    sections.push({ entries: entry, receiver: { host, idAddress: text(entry.id) ?? host, port: parsePort(entry.port), heos: flag(entry.heos) } });
+  }
+  return sections;
 }
 
 /** False if the user did not set up anything yet. */
 export function isConfigured(config: PlatformConfig | undefined): config is PlatformConfig {
-  return !!config && [config.devices, config.switches, config.volumeControl, config.heosControl].some(list => Array.isArray(list));
+  return !!config && ['receivers', ...LISTS].some(key => Array.isArray(config[key]));
 }
 
 /**
@@ -126,24 +161,27 @@ export function isConfigured(config: PlatformConfig | undefined): config is Plat
  */
 export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
   const receivers = new Map<string, Port>();
+  const sections: Section[] = [{ entries: config }, ...parseReceivers(config.receivers, log)];
 
   const read = <T>(key: string, label: string, defaultName: string, parse: (entry: Entry, base: AccessoryConfig) => T | undefined): T[] => {
-    const list: unknown = config[key];
     const result: T[] = [];
-    for (const item of Array.isArray(list) ? list : []) {
-      const entry = isEntry(item) ? item : {};
-      const name = text(entry.name) ?? defaultName;
-      const idName = entry.name ? String(entry.name) : defaultName;
-      const ip = text(entry.ip);
-      if (!ip) {
-        log.warn(`${label} "${name}" has no IP address. It will be ignored.`);
-        continue;
-      }
-      const zone = Number(entry.zone ?? 1);
-      const parsed = parse(entry, { name, idName, ip, zone: isZone(zone) ? zone : 1 });
-      if (parsed) {
-        addReceiver(receivers, ip, parsePort(entry.port), log);
-        result.push(parsed);
+    for (const { entries, receiver } of sections) {
+      const list = entries[key];
+      for (const item of Array.isArray(list) ? list : []) {
+        const entry = isEntry(item) ? item : {};
+        const name = text(entry.name) ?? defaultName;
+        const idName = entry.name ? String(entry.name) : defaultName;
+        const host = receiver?.host ?? text(entry.ip);
+        if (!host) {
+          log.warn(`${label} "${name}" has no IP address. It will be ignored.`);
+          continue;
+        }
+        const zone = Number(entry.zone ?? 1);
+        const parsed = parse(entry, { name, idName, host, idAddress: receiver?.idAddress ?? host, zone: isZone(zone) ? zone : 1 });
+        if (parsed) {
+          addReceiver(receivers, host, receiver?.port ?? parsePort(entry.port), log);
+          result.push(parsed);
+        }
       }
     }
     return result;
@@ -188,7 +226,10 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
     }
     return { ...base, zone: 1, favorite };
   });
-  const heosReceivers = new Set(flag(config.heos) ? receivers.keys() : heosControls.map(entry => entry.ip));
+  const heosReceivers = new Set(flag(config.heos) ? receivers.keys() : [
+    ...heosControls.map(entry => entry.host),
+    ...sections.flatMap(({ receiver }) => receiver?.heos ? [receiver.host] : []),
+  ]);
 
   const pollInterval = Number(config.pollInterval);
   return {

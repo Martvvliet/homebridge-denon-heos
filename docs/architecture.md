@@ -25,7 +25,7 @@ flowchart TB
       vol["VolumeAccessory"]
       heosacc["HeosAccessory"]
     end
-    acc <-->|"commands down, state up"| receiver["Receiver<br/>one for each IP address"]
+    acc <-->|"commands down, state up"| receiver["Receiver<br/>one for each host"]
     receiver <--> control{{"Control<br/>HTTP or Telnet"}}
     control --- http["HttpControl"]
     control --- telnet["TelnetControl"]
@@ -64,6 +64,15 @@ Several accessories can belong to the same receiver, such as a TV, three switche
 | `heos/heosClient.ts` | The HEOS connection: commands, events and reconnecting. Uses nothing from Homebridge |
 | `heos/connectHeos.ts` | Connects a `HeosClient` to a `Receiver` |
 
+## Settings
+
+`homebridge-ui/public` is the settings screen in the Homebridge UI. It is plain JavaScript without a build step.
+
+- `settings.js` draws the screen, and gives every change to Homebridge. Homebridge writes it when the user presses Save.
+- `convert.js` changes a config from before version 3, with an `ip` for every accessory, into `receivers`. `test/settings.test.js` checks that all ids stay the same.
+
+`config.ts` reads both forms, so nobody has to open the settings screen after an update. `config.schema.json` describes only the new form.
+
 ## Starting
 
 ```mermaid
@@ -77,7 +86,7 @@ sequenceDiagram
   H->>P: configureAccessory, for each saved accessory
   H->>P: didFinishLaunching
   P->>P: check the config
-  P->>R: create one for each IP address
+  P->>R: create one for each host
   P->>H: restore or add switches and volume controls
   P->>H: remove saved accessories that are not in the config
   par
@@ -178,7 +187,7 @@ flowchart TB
 
 ## HEOS
 
-HEOS is used for a receiver if `heos` is on in the config, or if the receiver is in the `heosControl` list. It does three things:
+HEOS is used for a receiver if `heos` is on for it in the config, or if it has HEOS switches (`heosControl`). It does three things:
 
 ```mermaid
 flowchart LR
@@ -204,11 +213,12 @@ HomeKit recognises an accessory by its id. **A different id is a new accessory t
 
 | Accessory | Text for the id |
 | --- | --- |
-| TV | IP address + name + `tvService` |
-| Switch | name + IP address + `[object Undefined]switch` |
-| Volume control | name + type + `volumeControl`, and the IP address if an earlier volume control on another receiver has the same name and type |
-| HEOS switch | name + IP address + `heosControl` |
+| TV | receiver id + name + `tvService` |
+| Switch | name + receiver id + `[object Undefined]switch` |
+| Volume control | name + type + `volumeControl`, and the receiver id if an earlier volume control on another receiver has the same name and type |
+| HEOS switch | name + receiver id + `heosControl` |
 
+- The receiver id is the first address of the receiver. It is `id` in the config, or `host` if there is no `id`. The settings screen writes `id` before the user can change `host`. In a config from before version 3, it is the `ip` of the accessory.
 - `[object Undefined]` comes from a mistake in an old version. It has to stay.
 - For TVs, switches and volume controls, the name is used exactly as written in the config, including spaces around it (`idName`).
 - The inputs of a TV are numbered by their position in the config, starting from 0. Scenes store that number, so moving inputs in the list changes what a scene selects.
@@ -236,7 +246,7 @@ HomeKit waits 9 seconds for an answer. An HTTP command therefore gets at most 4 
 | To change | Start in |
 | --- | --- |
 | A new remote key or command | `denon/commands.ts`, then the accessory that uses it |
-| A new option | `config.ts`, `config.schema.json` and the README |
+| A new option | `config.ts`, `homebridge-ui/public/settings.js`, `config.schema.json` and the README |
 | A new kind of accessory | A class that extends `DenonAccessory`, and `platform.ts` |
 | Another way to control a receiver | A class that implements `Control`, and `findControl` in `receiver.ts` |
 

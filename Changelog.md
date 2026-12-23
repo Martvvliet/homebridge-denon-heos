@@ -5,12 +5,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-### Added
-- For developers: a fake receiver with a front panel, to try the plugin without a real one. It is not part of the npm package.
-
 Ideas for later:
 - Find the IP address of a receiver by itself.
 - Change the volume faster while the button of the remote is held.
+
+## [3.0.0-beta.3]
+### Added
+- A new settings screen. Add a receiver once and tick what you want to see in HomeKit, instead of repeating the IP address for every accessory.
+- A receiver can have a hostname instead of an IP address. HomeKit keeps the accessories if you change the address of a receiver.
+- The model of a receiver with a hostname is found too.
+- For developers: a fake receiver with a front panel, to try the plugin without a real one. It is not part of the npm package.
+
+### Changed
+- In the config, accessories now belong to a receiver in `receivers`. Older configs keep working, and the settings screen changes them when you press Save. Version 3.0.0-beta.2 and older can not read the new form.
 
 ## [3.0.0-beta.2]
 Existing configs and accessories keep working. The major version changed because older versions of Node.js and Homebridge are not supported anymore.

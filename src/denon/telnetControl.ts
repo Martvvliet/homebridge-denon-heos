@@ -24,13 +24,13 @@ export class TelnetControl implements Control {
   private reportsMainZone = false;
 
   constructor(
-    private readonly ip: string,
+    private readonly host: string,
     private readonly pollInterval: number,
     private readonly report: ReportState,
     private readonly onConnect: () => void,
     private readonly log: Log,
   ) {
-    this.connection = new TelnetConnection(ip, PORT);
+    this.connection = new TelnetConnection(host, PORT);
     this.connection.on('line', line => this.handleLine(line));
   }
 
@@ -45,17 +45,17 @@ export class TelnetControl implements Control {
 
   start() {
     this.connection.on('connect', () => {
-      this.log.info(`Telnet connection made with receiver ${this.ip}`);
+      this.log.info(`Telnet connection made with receiver ${this.host}`);
       this.onConnect();
     });
     this.connection.on('disconnect', lost => {
-      this.log.warn(`Lost the Telnet connection with receiver ${this.ip}. Trying to reconnect.`);
+      this.log.warn(`Lost the Telnet connection with receiver ${this.host}. Trying to reconnect.`);
       if (lost.length) {
-        this.log.error(`Not sent to receiver ${this.ip}: ${lost.join(', ')}`);
+        this.log.error(`Not sent to receiver ${this.host}: ${lost.join(', ')}`);
       }
     });
     this.connection.on('unreachable', error => {
-      this.log.debug(`Telnet connection attempt with ${this.ip} failed: ${errorMessage(error)}`);
+      this.log.debug(`Telnet connection attempt with ${this.host} failed: ${errorMessage(error)}`);
     });
     this.connection.connect();
   }
@@ -88,7 +88,7 @@ export class TelnetControl implements Control {
 
   async send(command: string): Promise<void> {
     if (!this.connection.send(command)) {
-      throw new Error(`No Telnet connection with receiver ${this.ip}. Command ${command} is not sent`);
+      throw new Error(`No Telnet connection with receiver ${this.host}. Command ${command} is not sent`);
     }
   }
 

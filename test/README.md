@@ -20,12 +20,15 @@ The expected results come from Denon's documentation and from recorded answers o
 - `robustness.test.js`: the Homebridge Verified rules, errors never stop Homebridge and HomeKit always gets an answer
 - `accessories.test.js`: saved accessories, a receiver that can't be reached, and mistakes in the config
 - `settings.test.js`: receivers with a hostname, and changing an older config without losing HomeKit accessories
+- `receiverOptions.test.js`: what the settings screen reads from a receiver
 - `heosClient.test.js`: the HEOS connection, with everything it sends and receives
 - `heos.test.js`: HEOS in HomeKit, next to the normal control
 - `helpers/`: a simulated receiver, a simulated HEOS device, and a minimal Homebridge that uses the real HomeKit library
 - `fixtures/`: the data taken from the sources below
-- `integration/`: the [integration test](integration/README.md), with a real Homebridge and a HomeKit controller. Run it with `npm run test:integration`.
+- `integration/`: the [integration test](integration/README.md)
 - `system/testcase.js` and `results/system.json`: the full system test that a person does in the Home app, and its results
+- `report.js`, `reporter.js`, `coverage.js` and `charts.js`: they make the test report, with its coverage and graphs
+- `docker.js`: runs the integration test and the report in Docker on macOS and Windows
 - `fake-denon/fake_denon.py`: a fake receiver with a front panel in the browser, to try the plugin by hand. `npm test` does not use it. Its sources and guesses are at the top of the file, `--help` shows the options.
 
 ## Sources

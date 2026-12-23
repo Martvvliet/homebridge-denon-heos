@@ -4,7 +4,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { ssdpDevices } from './helpers/network.js';
+import { searchCount, ssdpDevices } from './helpers/network.js';
 import FakeReceiver from './helpers/fakeReceiver.js';
 import { Homebridge, Service, Characteristic, eventually, sleep } from './helpers/homebridge.js';
 import protocols from './fixtures/denon-protocol.json' with { type: 'json' };
@@ -119,5 +119,28 @@ describe('Robustness', { concurrency: true }, () => {
 
     await eventually(() => home.speaker('TV').set(Volume, 25), 6000);
     await eventually(() => assert.equal(receiver.zones['1'].volume, 25));
+  });
+});
+
+/* Not at the same time as the other tests, as those search the network too */
+describe('Without a receiver', () => {
+  const entry = { name: 'Old switch', ip: '192.0.2.250', inputID: 'CD' };
+
+  it('the plugin leaves the network alone, and removes the accessories of the last receiver', async () => {
+    const before = searchCount();
+    const saved = new Homebridge({ switches: [entry] }).accessories;
+    assert.equal(saved.length, 1);
+    await eventually(() => assert.ok(searchCount() > before));
+    await sleep(500);
+
+    const searches = searchCount();
+    for (const config of [{ receivers: [] }, { receivers: [{ name: 'No address' }] }, { receivers: [{ name: 'Nothing', host: entry.ip }] }]) {
+      const home = new Homebridge(config, saved);
+      assert.deepEqual(home.removed, saved);
+      assert.equal(home.accessories.length, 0);
+      assert.ok(home.log.some(line => line.startsWith('warn') && line.includes('nothing to show in HomeKit')));
+    }
+    await sleep(500);
+    assert.equal(searchCount(), searches);
   });
 });

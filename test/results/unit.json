@@ -1,8 +1,10 @@
-{"version":"3.0.0-beta.7","date":"2026-12-23","node":"22.24.0","homebridge":"2.6.0","tests":[
+{"version":"3.0.0-beta.8","date":"2026-12-23","node":"22.24.0","homebridge":"2.6.0","tests":[
 {"file":"accessories.test.js","path":["Accessories","keep the ids of version 2.9.7"],"passed":true},
 {"file":"accessories.test.js","path":["Accessories","from the cache are used again, and removed only if they are not in the config"],"passed":true},
 {"file":"accessories.test.js","path":["Accessories","give an error while the receiver can not be reached, and work when it comes back"],"passed":true},
 {"file":"accessories.test.js","path":["Accessories","show zone 3 if zone 2 is not used"],"passed":true},
+{"file":"accessories.test.js","path":["Accessories","show the input GAME if the receiver calls it GAME1, through 80"],"passed":true},
+{"file":"accessories.test.js","path":["Accessories","show the input GAME if the receiver calls it GAME1, through telnet"],"passed":true},
 {"file":"accessories.test.js","path":["Accessories","switch off without selecting an input or a volume"],"passed":true},
 {"file":"accessories.test.js","path":["Accessories","send only power off if the zone is already off"],"passed":true},
 {"file":"accessories.test.js","path":["Accessories","respect a volume limit of 0, and use 60 if it can not be read"],"passed":true},
@@ -217,6 +219,7 @@
 {"file":"robustness.test.js","path":["Robustness","http: chooses the default input after switching on, without making HomeKit wait"],"passed":true},
 {"file":"robustness.test.js","path":["Robustness","telnet: chooses the default input after switching on, without making HomeKit wait"],"passed":true},
 {"file":"robustness.test.js","path":["Robustness","Telnet: reports an error for commands without a connection, and works again after it"],"passed":true},
+{"file":"robustness.test.js","path":["Without a receiver","the plugin leaves the network alone, and removes the accessories of the last receiver"],"passed":true},
 {"file":"settings.test.js","path":["Settings for each receiver","keep all HomeKit ids of an older config"],"passed":true},
 {"file":"settings.test.js","path":["Settings for each receiver","keep the HomeKit ids if the address becomes a hostname"],"passed":true},
 {"file":"settings.test.js","path":["Settings for each receiver","are not changed by converting them again, and remember the first address"],"passed":true},

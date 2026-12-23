@@ -3,8 +3,8 @@
 <text x="28" y="36" fill="#efefef" font-size="18" font-weight="600" text-anchor="start">All tests with fake receivers have passed</text>
 <text x="28" y="58" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="start">The physical system test, with a real receiver, is still to be done</text>
 <text x="28" y="98" fill="#efefef" font-size="13" font-weight="600" text-anchor="start">Unit tests</text>
-<text x="28" y="138" fill="#efefef" font-size="36" font-weight="600" text-anchor="start">440</text>
-<text x="206" y="138" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="end">of 440</text>
+<text x="28" y="138" fill="#efefef" font-size="36" font-weight="600" text-anchor="start">443</text>
+<text x="206" y="138" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="end">of 443</text>
 <rect x="28" y="150" width="178" height="8" rx="4" fill="#2c2c2c"/>
 <rect x="28" y="150" width="178" height="8" rx="4" fill="#0aac23"/>
 <text x="28" y="176" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="start">parts of the plugin</text>
@@ -24,6 +24,6 @@
 <text x="646" y="138" fill="#efefef" font-size="36" font-weight="600" text-anchor="start">97%</text>
 
 <rect x="646" y="150" width="178" height="8" rx="4" fill="#2c2c2c"/>
-<rect x="646" y="150" width="173.69189396849788" height="8" rx="4" fill="#338ced"/>
+<rect x="646" y="150" width="173.71821305841925" height="8" rx="4" fill="#338ced"/>
 <text x="646" y="176" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="start">unit and integration together</text>
 </svg>

@@ -33,9 +33,9 @@
 <circle cx="725.6" cy="178" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
 <text x="852" y="182" fill="#191919" font-size="13" font-weight="600" text-anchor="end">93%</text>
 <text x="224" y="206" fill="#191919" font-size="13" font-weight="400" text-anchor="end">platform.ts</text>
-<line x1="709.4117647058824" x2="734.7058823529412" y1="202" y2="202" stroke="#e3e3e3" stroke-width="4"/>
-<circle cx="734.7058823529412" cy="202" r="8" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<circle cx="709.4117647058824" cy="202" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<line x1="698.8625592417062" x2="735.5450236966824" y1="202" y2="202" stroke="#e3e3e3" stroke-width="4"/>
+<circle cx="735.5450236966824" cy="202" r="8" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="698.8625592417062" cy="202" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
 <text x="852" y="206" fill="#191919" font-size="13" font-weight="600" text-anchor="end">97%</text>
 <text x="224" y="230" fill="#191919" font-size="13" font-weight="400" text-anchor="end">settings.ts</text>
 <line x1="760" x2="760" y1="226" y2="226" stroke="#e3e3e3" stroke-width="4"/>
@@ -63,9 +63,9 @@
 <circle cx="760" cy="334" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
 <text x="852" y="338" fill="#191919" font-size="13" font-weight="600" text-anchor="end">100%</text>
 <text x="224" y="362" fill="#191919" font-size="13" font-weight="400" text-anchor="end">accessories/tvAccessory.ts</text>
-<line x1="743.6708860759494" x2="753.4683544303798" y1="358" y2="358" stroke="#e3e3e3" stroke-width="4"/>
-<circle cx="753.4683544303798" cy="358" r="8" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<circle cx="743.6708860759494" cy="358" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<line x1="743.5668789808917" x2="753.4267515923568" y1="358" y2="358" stroke="#e3e3e3" stroke-width="4"/>
+<circle cx="753.4267515923568" cy="358" r="8" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="743.5668789808917" cy="358" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
 <text x="852" y="362" fill="#191919" font-size="13" font-weight="600" text-anchor="end">98%</text>
 <text x="224" y="386" fill="#191919" font-size="13" font-weight="400" text-anchor="end">accessories/volumeAccessory.ts</text>
 <line x1="750.6181818181818" x2="760" y1="382" y2="382" stroke="#e3e3e3" stroke-width="4"/>

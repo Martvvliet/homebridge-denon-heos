@@ -15,7 +15,7 @@ Control your Denon receiver with the Home app, Siri and the remote in Control Ce
 
 The plugin finds out by itself if it can control your receiver through HTTP or Telnet, so it works with old and new models. Marantz receivers probably work too: some are tested with positive results.
 
-Do you have a problem or an idea? Please open an [issue](https://github.com/Martvvliet/homebridge-denon-heos/issues). The changes of each version are in the [changelog](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/Changelog.md).
+Do you have a problem or an idea? Please open an [issue](https://github.com/Martvvliet/homebridge-denon-heos/issues). The changes of each version are in the [changelog](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/Changelog.md).
 
 ## Install
 
@@ -61,19 +61,19 @@ You set up everything in the Homebridge UI. You add a receiver once, and then ti
 
 **1. Open the settings.** Go to the plugins page and choose the button with the sliders.
 
-<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Settings_1_Plugin.png" alt="The plugin on the plugins page of Homebridge" width="500">
+<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Settings_1_Plugin.png" alt="The plugin on the plugins page of Homebridge" width="500">
 
 **2. Choose your receiver.** Select `Add receiver`. The receivers on your network are in the list. If yours is not there, type its hostname or IP address. In Docker the receivers are often not found by themselves, but typing the address works.
 
-<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Settings_2_Receiver.png" alt="Choosing a receiver from the list, or typing its address" width="500">
+<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Settings_2_Receiver.png" alt="Choosing a receiver from the list, or typing its address" width="500">
 
 **3. Tick `TV with remote` and your inputs.** The plugin reads the inputs with their names from the receiver, so it has to be connected to the network. Untick what you do not use, and give the others any name you like. With a start volume, the volume is set when you select that input. If the receiver does not answer, or is too old to tell its inputs, you choose from a standard list.
 
-<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Settings_3_TV.png" alt="The TV with its inputs, names and start volume" width="600">
+<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Settings_3_TV.png" alt="The TV with its inputs, names and start volume" width="600">
 
 **4. Add what else you like.** This can be a volume control with a highest volume, a power switch, switches for inputs, or [HEOS](#heos) music with your own HEOS Favorites.
 
-<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Settings_4_More.png" alt="Volume control, power switch, input switches and HEOS" width="600">
+<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Settings_4_More.png" alt="Volume control, power switch, input switches and HEOS" width="600">
 
 **5. Save and restart Homebridge.** After saving, Homebridge can ask if you want to use a child bridge, which runs the plugin separately from your other plugins. Both ways work.
 
@@ -81,7 +81,7 @@ A hostname, like `denon-avr-x1400h.local`, keeps working if your router gives th
 
 ## JSON config
 
-You only need this part if you write the config yourself. This is the config of the screenshots above. There is a bigger example, with a second receiver and another zone, in [sample-config.json](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/sample-config.json).
+You only need this part if you write the config yourself. This is the config of the screenshots above. There is a bigger example, with a second receiver and another zone, in [sample-config.json](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/sample-config.json).
 
 ```json
 {
@@ -160,7 +160,7 @@ The settings screen knows the codes of your receiver. If you write the config yo
 * Before 2016: `http://192.168.1.45/goform/formMainZone_MainZoneXmlStatusLite.xml`
 * Zone 2: the same, with `formZone2_Zone2XmlStatusLite.xml` at the end. Use 3 instead of 2 for zone 3.
 
-The code is the value of `InputFuncSelect`, for example `SAT/CBL`. Receivers that only work with Telnet do not have these pages. There is also a list with common codes in [InputsSample.json](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/InputsSample.json).
+The code is the value of `InputFuncSelect`, for example `SAT/CBL`. Receivers that only work with Telnet do not have these pages. There is also a list with common codes in [InputsSample.json](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/InputsSample.json).
 
 ## FAQ
 **I updated from version 2. Do I have to set up everything again?**
@@ -221,7 +221,7 @@ HomeKit does not accept every character in a name, such as emoji, or a bracket a
 
 ## Development
 
-The plugin is written in TypeScript and follows the [Homebridge plugin template](https://github.com/homebridge/homebridge-plugin-template). The code is in `src`, the build ends up in `dist`. How it works is described, with diagrams, in the [architecture documentation](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/docs/architecture.md).
+The plugin is written in TypeScript and follows the [Homebridge plugin template](https://github.com/homebridge/homebridge-plugin-template). The code is in `src`, the build ends up in `dist`. How it works is described, with diagrams, in the [architecture documentation](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/docs/architecture.md).
 
 ```
 npm install
@@ -234,11 +234,11 @@ npm test
 
 ### Tests
 
-The plugin has unit tests, integration tests and a full system test with the Home app. The [test report](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/docs/test-report.md) shows the results of all three. How to run them is described in the [README of the tests](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/test/README.md).
+The plugin has unit tests, integration tests and a full system test with the Home app. The [test report](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/docs/test-report.md) shows the results of all three. How to run them is described in the [README of the tests](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/test/README.md).
 
 ### Homebridge Verified
 
-Homebridge has verified this plugin. The [overview of the rules](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/docs/verified.md) shows how version 3 follows each one.
+Homebridge has verified this plugin. The [overview of the rules](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/docs/verified.md) shows how version 3 follows each one.
 
 ### Fake receiver
 
@@ -250,7 +250,7 @@ python3 test/fake-denon/fake_denon.py
 
 It acts like a complete receiver on your network, and opens its front panel in your browser. What you change in HomeKit shows on the display, and the buttons and knobs of the panel change HomeKit. You can switch between 28 models from 2005 to 2026, pull out the network cable, or set a volume limit. Add it as another receiver, with the IP address that it shows, for example in `test/hbConfig/config.json`.
 
-<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Fake_Receiver.png" alt="The front panel of the fake receiver">
+<img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Fake_Receiver.png" alt="The front panel of the fake receiver">
 
 ## Thanks
 

@@ -39,7 +39,7 @@ jobs:
           npm list --outdated
           npm run build
 
-  system:
+  integration:
     runs-on: ubuntu-latest
 
     steps:
@@ -56,5 +56,5 @@ jobs:
       - name: Allow the fake receivers to use the ports of a real one
         run: sudo sysctl net.ipv4.ip_unprivileged_port_start=0
 
-      - name: Test the whole system
-        run: npm run test:system
+      - name: Test how all parts work together
+        run: npm run test:integration

@@ -1,5 +1,13 @@
 # Tests
 
+There are three levels. The [test report](../docs/test-report.md) shows the results of all of them.
+
+1. Unit tests, `npm test`: each part of the plugin by itself. The rest of this page is about these.
+2. [Integration tests](integration/README.md), `npm run test:integration`: the plugin in a real Homebridge, from HomeKit to a fake receiver and back.
+3. The [full system test](../docs/test-report.md#3-full-system-test): a person with the Home app.
+
+`npm run test:report` runs the first two and writes the report. After a change in `results/system.json`, `npm run test:report -- --render` is enough. An answer there looks like `"HTTP 80": { "1": { "result": "pass", "note": "optional" } }`, with `pass` or `fail`.
+
 Run with `npm install` and `npm test` (Node.js 22.20 or newer). It takes about a minute. No receiver is needed and nothing is sent to your network.
 
 The expected results come from Denon's documentation and from recorded answers of real receivers, not from the plugin's code. So a failing test can be a real mistake in the plugin.
@@ -16,7 +24,8 @@ The expected results come from Denon's documentation and from recorded answers o
 - `heos.test.js`: HEOS in HomeKit, next to the normal control
 - `helpers/`: a simulated receiver, a simulated HEOS device, and a minimal Homebridge that uses the real HomeKit library
 - `fixtures/`: the data taken from the sources below
-- `system/`: a [test of the whole system](system/README.md), with a real Homebridge and a HomeKit controller. Run it with `npm run test:system`.
+- `integration/`: the [integration test](integration/README.md), with a real Homebridge and a HomeKit controller. Run it with `npm run test:integration`.
+- `system/testcase.js` and `results/system.json`: the full system test that a person does in the Home app, and its results
 - `fake-denon/fake_denon.py`: a fake receiver with a front panel in the browser, to try the plugin by hand. `npm test` does not use it. Its sources and guesses are at the top of the file, `--help` shows the options.
 
 ## Sources

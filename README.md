@@ -225,6 +225,10 @@ npm test
 
 `npm run watch` starts Homebridge with the config in `test/hbConfig` and restarts it after every change. The tests use a simulated receiver, see [test/README.md](test/README.md).
 
+### Tests
+
+The plugin has unit tests, integration tests and a full system test with the Home app. The [test report](https://github.com/Martvvliet/homebridge-denon-heos/blob/master/docs/test-report.md) shows the results of all three. How to run them is described in `test/README.md`.
+
 ### Fake receiver
 
 To try the plugin in the Home app without a receiver, start a fake one. It needs Python 3.9 or newer and nothing else:

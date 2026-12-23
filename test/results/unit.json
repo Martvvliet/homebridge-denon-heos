@@ -1,4 +1,4 @@
-{"version":"3.0.0-beta.5","date":"2026-12-23","node":"22.24.0","homebridge":"2.6.0","tests":[
+{"version":"3.0.0-beta.6","date":"2026-12-23","node":"22.24.0","homebridge":"2.6.0","tests":[
 {"file":"accessories.test.js","path":["Accessories","keep the ids of version 2.9.7"],"passed":true},
 {"file":"accessories.test.js","path":["Accessories","from the cache are used again, and removed only if they are not in the config"],"passed":true},
 {"file":"accessories.test.js","path":["Accessories","give an error while the receiver can not be reached, and work when it comes back"],"passed":true},
@@ -15,6 +15,7 @@
 {"file":"accessories.test.js","path":["Accessories","do not select the default input if another accessory switched the receiver off"],"passed":true},
 {"file":"accessories.test.js","path":["Accessories","from the cache keep their model if the receiver is not found"],"passed":true},
 {"file":"accessories.test.js","path":["Accessories","keep the names of a television that are changed in the Home app, until the config changes"],"passed":true},
+{"file":"accessories.test.js","path":["Accessories","show the inputs of a TV in the order of the config"],"passed":true},
 {"file":"accessories.test.js","path":["Accessories","get a name that HomeKit accepts"],"passed":true},
 {"file":"discovery.test.js","path":["Discovery","uses port 80 if its status page works"],"passed":true},
 {"file":"discovery.test.js","path":["Discovery","uses port 8080 if port 80 is forbidden (2016 and later)"],"passed":true},

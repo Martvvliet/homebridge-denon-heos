@@ -47,7 +47,7 @@ export const STEPS = [
   {
     id: '3', title: 'Inputs from the Home app',
     action: 'Open the TV, look at the list of inputs, and choose each one.',
-    expected: ({ inputs }) => `The list has exactly: ${inputs.join(', ')}. The panel shows each input that you choose.`,
+    expected: ({ inputs }) => `The list has exactly, in this order: ${inputs.join(', ')}. The panel shows each input that you choose.`,
   },
   {
     id: '4', title: 'Input from the receiver',

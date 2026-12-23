@@ -218,6 +218,17 @@ describe('Accessories', { concurrency: true }, () => {
     assert.deepEqual((await start('Vinyl')).shown, ['Living Room', 'Vinyl', 'Game']);
   });
 
+  it('show the inputs of a TV in the order of the config', async () => {
+    const home = new Homebridge({ devices: [{ name: 'Ordered', ip, inputs: ['CD', { inputID: 'GAME', identifier: 7 }, 'DVD'] }] });
+    await home.waitForAccessories(1);
+    const tv = home.find('Ordered').getService(Service.Television);
+    const identifiers = home.find('Ordered').services.filter(service => service.testCharacteristic(Characteristic.Identifier))
+      .map(service => service.getCharacteristic(Characteristic.Identifier).value);
+    assert.equal(identifiers[1], 7);
+    const expected = identifiers.flatMap((identifier, index) => [...(index ? [0, 0] : []), 1, 4, identifier, 0, 0, 0]);
+    assert.deepEqual([...Buffer.from(tv.getCharacteristic(Characteristic.DisplayOrder).value, 'base64')], expected);
+  });
+
   it('get a name that HomeKit accepts', () => {
     const shown = name => {
       const [accessory] = new Homebridge({ switches: [{ name, ip, inputID: 'CD' }] }).accessories;

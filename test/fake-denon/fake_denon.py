@@ -17,6 +17,7 @@ ha_denonavr_plus (AVC-X3900H). Not everything is documented. These points are gu
   - Commands also work in standby.
   - A volume above the limit that is set in the receiver becomes that limit.
   - Starting HEOS music selects the input NET, but does not switch the receiver on.
+  - HEOS music stops when all zones are off.
   - The HEOS volume is the same number as the volume of the receiver.
   - Which texts the display shows. Its layout and indicators do come from the manual.
   - The AVR-X1800H and the models of 2026 use the same input codes as Denon's document of 2022.
@@ -262,6 +263,8 @@ class Receiver:
         if (main["volume"], main["mute"]) != volume:
             level = 0 if main["volume"] == self.no_sound else int(main["volume"])
             self.on_heos("player_volume_changed", f"pid=1&level={level}&mute={'on' if main['mute'] else 'off'}")
+        if self.play_state == "play" and not self.system_on() and lines and lines[-1] == "PWSTANDBY":
+            self.set_play_state("stop")
         self.unreported = self.unreported or json.dumps([self.zones, self.play_state]) != before
         return lines
 

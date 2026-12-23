@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 748" width="880" height="748" role="img" aria-label="The tests use 97% of the plugin's code. Share of the lines in each file that ran during the tests" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect width="880" height="748" rx="8" fill="#191919"/>
+<text x="28" y="36" fill="#efefef" font-size="18" font-weight="600" text-anchor="start">The tests use 97% of the plugin's code</text>
+<text x="28" y="58" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="start">Share of the lines in each file that ran during the tests</text>
+<circle cx="33" cy="82" r="5" fill="#338ced"/>
+<text x="44" y="86" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="start">Unit tests</text>
+<circle cx="143" cy="82" r="5" fill="#e76624"/>
+<text x="154" y="86" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="start">Integration tests</text>
+<text x="852" y="108" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="end">Together</text>
+<line x1="244" x2="244" y1="116" y2="712" stroke="#383838"/>
+<text x="244" y="730" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">0%</text>
+<line x1="373" x2="373" y1="116" y2="712" stroke="#383838"/>
+<text x="373" y="730" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">25%</text>
+<line x1="502" x2="502" y1="116" y2="712" stroke="#383838"/>
+<text x="502" y="730" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">50%</text>
+<line x1="631" x2="631" y1="116" y2="712" stroke="#383838"/>
+<text x="631" y="730" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">75%</text>
+<line x1="760" x2="760" y1="116" y2="712" stroke="#383838"/>
+<text x="760" y="730" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">100%</text>
+<text x="224" y="134" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">config.ts</text>
+<line x1="716.656" x2="755.8720000000001" y1="130" y2="130" stroke="#383838" stroke-width="4"/>
+<circle cx="755.8720000000001" cy="130" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="716.656" cy="130" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="134" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">99%</text>
+<text x="224" y="158" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">index.ts</text>
+<line x1="760" x2="760" y1="154" y2="154" stroke="#383838" stroke-width="4"/>
+<circle cx="760" cy="154" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="760" cy="154" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="158" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">100%</text>
+<text x="224" y="182" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">log.ts</text>
+<line x1="725.6" x2="725.6" y1="178" y2="178" stroke="#383838" stroke-width="4"/>
+<circle cx="725.6" cy="178" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="725.6" cy="178" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="182" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">93%</text>
+<text x="224" y="206" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">platform.ts</text>
+<line x1="709.4117647058824" x2="734.7058823529412" y1="202" y2="202" stroke="#383838" stroke-width="4"/>
+<circle cx="734.7058823529412" cy="202" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="709.4117647058824" cy="202" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="206" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">97%</text>
+<text x="224" y="230" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">settings.ts</text>
+<line x1="760" x2="760" y1="226" y2="226" stroke="#383838" stroke-width="4"/>
+<circle cx="760" cy="226" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="760" cy="226" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="230" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">100%</text>
+<text x="224" y="266" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">accessories/denonAccessory.ts</text>
+<line x1="760" x2="760" y1="262" y2="262" stroke="#383838" stroke-width="4"/>
+<circle cx="760" cy="262" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="760" cy="262" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="266" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">100%</text>
+<text x="224" y="290" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">accessories/heosAccessory.ts</text>
+<line x1="760" x2="760" y1="286" y2="286" stroke="#383838" stroke-width="4"/>
+<circle cx="760" cy="286" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="760" cy="286" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="290" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">100%</text>
+<text x="224" y="314" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">accessories/names.ts</text>
+<line x1="585.6756756756756" x2="711.1891891891892" y1="310" y2="310" stroke="#383838" stroke-width="4"/>
+<circle cx="711.1891891891892" cy="310" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="585.6756756756756" cy="310" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="314" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">90%</text>
+<text x="224" y="338" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">accessories/switchAccessory.ts</text>
+<line x1="760" x2="760" y1="334" y2="334" stroke="#383838" stroke-width="4"/>
+<circle cx="760" cy="334" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="760" cy="334" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="338" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">100%</text>
+<text x="224" y="362" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">accessories/tvAccessory.ts</text>
+<line x1="743.6708860759494" x2="753.4683544303798" y1="358" y2="358" stroke="#383838" stroke-width="4"/>
+<circle cx="753.4683544303798" cy="358" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="743.6708860759494" cy="358" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="362" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">98%</text>
+<text x="224" y="386" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">accessories/volumeAccessory.ts</text>
+<line x1="750.6181818181818" x2="760" y1="382" y2="382" stroke="#383838" stroke-width="4"/>
+<circle cx="750.6181818181818" cy="382" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="760" cy="382" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="386" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">100%</text>
+<text x="224" y="422" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">denon/commands.ts</text>
+<line x1="760" x2="760" y1="418" y2="418" stroke="#383838" stroke-width="4"/>
+<circle cx="760" cy="418" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="760" cy="418" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="422" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">100%</text>
+<text x="224" y="446" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">denon/discovery.ts</text>
+<line x1="726.7096774193549" x2="743.3548387096774" y1="442" y2="442" stroke="#383838" stroke-width="4"/>
+<circle cx="743.3548387096774" cy="442" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="726.7096774193549" cy="442" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="446" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">96%</text>
+<text x="224" y="470" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">denon/httpClient.ts</text>
+<line x1="709.4117647058824" x2="709.4117647058824" y1="466" y2="466" stroke="#383838" stroke-width="4"/>
+<circle cx="709.4117647058824" cy="466" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="709.4117647058824" cy="466" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="470" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">90%</text>
+<text x="224" y="494" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">denon/httpControl.ts</text>
+<line x1="746.24" x2="746.24" y1="490" y2="490" stroke="#383838" stroke-width="4"/>
+<circle cx="746.24" cy="490" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="746.24" cy="490" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="494" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">100%</text>
+<text x="224" y="518" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">denon/receiver.ts</text>
+<line x1="692.275" x2="735.8125" y1="514" y2="514" stroke="#383838" stroke-width="4"/>
+<circle cx="735.8125" cy="514" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="692.275" cy="514" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="518" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">96%</text>
+<text x="224" y="542" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">denon/receiverOptions.ts</text>
+<line x1="244" x2="747.1535269709543" y1="538" y2="538" stroke="#383838" stroke-width="4"/>
+<circle cx="747.1535269709543" cy="538" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="244" cy="538" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="542" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">97%</text>
+<text x="224" y="566" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">denon/telnetConnection.ts</text>
+<line x1="744.4812030075188" x2="752.2406015037593" y1="562" y2="562" stroke="#383838" stroke-width="4"/>
+<circle cx="744.4812030075188" cy="562" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="752.2406015037593" cy="562" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="566" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">98%</text>
+<text x="224" y="590" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">denon/telnetControl.ts</text>
+<line x1="752" x2="752" y1="586" y2="586" stroke="#383838" stroke-width="4"/>
+<circle cx="752" cy="586" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="752" cy="586" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="590" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">98%</text>
+<text x="224" y="614" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">denon/xml.ts</text>
+<line x1="760" x2="760" y1="610" y2="610" stroke="#383838" stroke-width="4"/>
+<circle cx="760" cy="610" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="760" cy="610" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="614" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">100%</text>
+<text x="224" y="650" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">heos/connectHeos.ts</text>
+<line x1="734.829268292683" x2="760" y1="646" y2="646" stroke="#383838" stroke-width="4"/>
+<circle cx="760" cy="646" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="734.829268292683" cy="646" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="650" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">100%</text>
+<text x="224" y="674" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">heos/favorites.ts</text>
+<line x1="244" x2="736.5454545454545" y1="670" y2="670" stroke="#383838" stroke-width="4"/>
+<circle cx="736.5454545454545" cy="670" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="244" cy="670" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="674" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">95%</text>
+<text x="224" y="698" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">heos/heosClient.ts</text>
+<line x1="676.5617021276596" x2="743.5319148936171" y1="694" y2="694" stroke="#383838" stroke-width="4"/>
+<circle cx="743.5319148936171" cy="694" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="676.5617021276596" cy="694" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<text x="852" y="698" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">96%</text>
+</svg>

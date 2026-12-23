@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Ideas for later:
 - Change the volume faster while the button of the remote is held.
 
+## [3.0.0-beta.6]
+### Fixed
+- The Home app shows the inputs of a TV in the order of the settings. Before, it chose its own order.
+
+### Added
+- For developers: integration tests with a real Homebridge, a full system test for the Home app, and a test report.
+
 ## [3.0.0-beta.5]
 ### Fixed
 - The settings screen stayed empty with the error `undefined is not an object (evaluating 'element.nodeName.toLowerCase')` in browsers with an extension that watches changes of a page.

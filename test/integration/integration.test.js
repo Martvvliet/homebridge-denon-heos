@@ -127,6 +127,9 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
       const sources = tv.services(name, 'InputSource');
       assert.deepEqual(sources.map(source => HomeKitDevice.value(source, 'ConfiguredName')), config.devices[0].inputs.map(input => input.name));
       assert.equal(sources.length, inputs.length);
+      const order = Buffer.from(await tv.item(name, 'Television', 'DisplayOrder').get(), 'base64');
+      const identifiers = Array.from({ length: (order.length + 2) / 8 }, (_, index) => order.readUInt32LE(index * 8 + 2));
+      assert.deepEqual(identifiers, sources.map(source => HomeKitDevice.value(source, 'Identifier')), 'order of the inputs');
       for (const { name: accessory } of [...config.volumeControl, ...config.switches, ...config.heosControl]) {
         assert.ok(homes.bridge.accessory(accessory));
       }

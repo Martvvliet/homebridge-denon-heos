@@ -8,6 +8,17 @@ import type { DenonPlatform } from '../platform.js';
 import { DenonAccessory } from './denonAccessory.js';
 import { homeKitName, type NameStore } from './names.js';
 
+/** The order of the inputs, as in the settings. Without it, the Home app chooses one itself. */
+function displayOrder(inputs: InputConfig[]): string {
+  /* A list in the TLV8 format of HomeKit: every number is item 1, with an empty item 0 between them */
+  const items = inputs.map(({ identifier }) => {
+    const item = Buffer.from([1, 4, 0, 0, 0, 0]);
+    item.writeUInt32LE(identifier, 2);
+    return item;
+  });
+  return Buffer.concat(items.flatMap((item, index) => index ? [Buffer.from([0, 0]), item] : [item])).toString('base64');
+}
+
 /** The receiver as a television, with its inputs, its volume and the remote in Control Center. */
 export class TvAccessory extends DenonAccessory {
   private readonly tv: Service;
@@ -26,6 +37,7 @@ export class TvAccessory extends DenonAccessory {
     for (const input of config.inputs) {
       this.addInput(input);
     }
+    this.tv.setCharacteristic(platform.Characteristic.DisplayOrder, displayOrder(config.inputs));
     this.updateState(this.state);
   }
 

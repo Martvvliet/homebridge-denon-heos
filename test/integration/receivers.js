@@ -56,7 +56,7 @@ export function receiverConfig({ name, host, features }, volumeType = 'bulb') {
     name,
     host,
     heos: features.heos,
-    devices: [{ name, inputs: inputs.map(inputID => ({ inputID, name: features.names[inputID] ?? inputID })) }],
+    devices: [{ name, inputs: inputs.map((inputID, index) => ({ inputID, name: features.names[inputID] ?? inputID, identifier: index + 1 })) }],
     volumeControl: zones.filter(zone => zone === 1 || features.zone_volume)
       .map(zone => ({ name: `${label(zone)} Volume`, zone, controlType: zone === 1 ? volumeType : 'bulb', volumeLimit: 80 })),
     switches: [

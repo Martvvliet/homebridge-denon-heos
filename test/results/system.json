@@ -1,23 +1,25 @@
 {
-  "version": "3.0.0-beta.5",
+  "version": "3.0.0-beta.6",
   "date": "2026-12-23",
   "tester": "Mart",
   "general": {
     "P1": {
-      "note": "All six TVs are there and show Off, no \"No Response\". The lamps and switches still have to be confirmed."
+      "result": "pass",
+      "note": "All six TVs are there and show Off. The lamps and switches of HTTP 8080 HEOS are there too and also show Off."
     }
   },
   "receivers": {
     "HTTP 8080 HEOS": {
       "1": {
-        "note": "The panel goes on with CBL/SAT and volume 30, every time. Still to confirm: what it shows when switched off, and how fast."
+        "result": "pass",
+        "note": "The panel goes on with CBL/SAT and volume 30, every time. Off works directly too."
       },
       "2": {
         "result": "pass",
         "note": "Off after 3 seconds, on again after 3 seconds."
       },
       "3": {
-        "note": "All five inputs are there and each one arrives on the panel right away, but the order was Blu-ray, Game, DVD, CBL/SAT, HEOS Music. Fixed in 3.0.0-beta.6, to be tested again."
+        "note": "All five inputs are there and each one arrives on the panel right away. The order was wrong in 3.0.0-beta.5, and in 3.0.0-beta.6 CBL/SAT was still last instead of first. To be tested again."
       }
     }
   }

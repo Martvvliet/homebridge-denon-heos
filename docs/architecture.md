@@ -225,7 +225,7 @@ HomeKit recognises an accessory by its id. **A different id is a new accessory t
 - The receiver id is the first address of the receiver. It is `id` in the config, or `host` if there is no `id`. The settings screen writes `id` before the user can change `host`. In a config from before version 3, it is the `ip` of the accessory.
 - `[object Undefined]` comes from a mistake in an old version. It has to stay.
 - For TVs, switches and volume controls, the name is used exactly as written in the config, including spaces around it (`idName`).
-- The inputs of a TV are numbered by their `identifier`, or else by their position in the config, starting from 0. Scenes store that number. The settings screen writes the `identifier` before it changes the list, so adding or removing an input does not change what a scene selects.
+- The inputs of a TV are numbered by their `identifier`, or else by their position in the config, starting from 0. Scenes store that number. The settings screen writes the `identifier` before it changes the list, so adding or removing an input does not change what a scene selects. It gives new inputs a number from 1, because the Home app shows number 0 as the last input, whatever `DisplayOrder` says. Existing inputs keep their 0.
 
 `test/accessories.test.js` fails if an id of a TV, switch, bulb or fan changes.
 

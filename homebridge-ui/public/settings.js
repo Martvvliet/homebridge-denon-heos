@@ -316,8 +316,9 @@ function inputList(receiver, entry, redraw) {
   const add = source => {
     keepNumbers();
     const before = removed.get(entry) ?? {};
+    /* New numbers start at 1, because the Home app shows an input with number 0 as the last one */
     const numbers = [...inputs, ...Object.values(before)].map(({ identifier }) => Number(identifier) || 0);
-    change([...inputs, before[source.inputID] ?? { ...source, identifier: Math.max(-1, ...numbers) + 1 }]);
+    change([...inputs, before[source.inputID] ?? { ...source, identifier: Math.max(0, ...numbers) + 1 }]);
   };
 
   const matched = new Set();
@@ -347,7 +348,7 @@ function newTelevision(receiver) {
   const entry = inFreeZone(receiver, listOf(receiver, 'devices'), receiver.name || DEFAULT_NAME);
   const inputs = tellsInputs(receiver)
     ? inputsOf(receiver, zoneOf(entry)).filter(({ inputID, hidden }) => !hidden && !NOT_PRESELECTED.includes(inputID)) : [];
-  return { ...entry, inputs: inputs.map(({ inputID, name }, identifier) => ({ inputID, name, identifier })) };
+  return { ...entry, inputs: inputs.map(({ inputID, name }, index) => ({ inputID, name, identifier: index + 1 })) };
 }
 
 function heosChoice(receiver, redraw) {

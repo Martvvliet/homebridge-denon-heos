@@ -17,7 +17,7 @@ Ideas for later:
 - The Home app shows the inputs of a TV in the order of the settings. Before, it chose its own order.
 
 ### Added
-- For developers: integration tests with a real Homebridge, a full system test for the Home app, and a test report.
+- For developers: integration tests with a real Homebridge, a full system test for the Home app, and a test report with coverage and graphs.
 
 ## [3.0.0-beta.5]
 ### Fixed

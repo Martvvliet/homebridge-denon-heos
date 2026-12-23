@@ -32,7 +32,8 @@ export class Homebridge {
     this.ports.clear();
     this.process = spawn(process.execPath, [join(REPOSITORY, 'node_modules/homebridge/bin/homebridge.js'),
       '--user-storage-path', this.folder, '--plugin-path', REPOSITORY, '--strict-plugin-resolution', '--no-qrcode', '--no-timestamp'],
-    { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' } });
+    { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0',
+      ...(process.env.COVERAGE_FOLDER && { NODE_V8_COVERAGE: process.env.COVERAGE_FOLDER }) } });
     let rest = '';
     const read = data => {
       this.log += data;

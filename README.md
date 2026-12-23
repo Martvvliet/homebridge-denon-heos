@@ -37,7 +37,7 @@ Since version 2.0, this plugin is extended with support for TV accessories. This
 
 You can add multiple receivers by adding more than one receiver in the settings. Every receiver must be registered manually ones after registering Homebridge. You can choose your input settings yourself. I added a list with all possible input settings I know of in `InputsSample.json`. You can add them all, but I only added the once I use, so the list stays short. It is also possible to change the name of the input to one with a personal touch ;). You can do that in the config or in the Home app. A name from the Home app is kept, until you change that name in the config.
 
-A TV accessory has support for an info and a settings button. Normally the settings button is accessible in the Home app and the info button is accessible through the remote widget. As I don't use the info button but do use the settings button, I made it possible to switch the functionality of these buttons. This way you can have the settings menu under the `I` button in the remote widget. The volume control works in steps of 0.5. In the future, this must be updated so you can hold the button to increase the volume by more.
+A TV accessory has support for an info and a settings button. Normally the settings button is accessible in the Home app and the info button is accessible through the remote widget. As I don't use the info button but do use the settings button, I made it possible to switch the functionality of these buttons. This way you can have the settings menu under the `I` button in the remote widget. The volume control works in steps of 0.5. Holding the button also gives one step, because HomeKit does not tell the plugin about it.
 
 
 ### Switches
@@ -182,6 +182,16 @@ You can see that it is currently on `SAT/CBL`. This means that you need as input
 }
 ```
 For the second and the third zone, you can use the following link: `http://192.168.1.45:8080/goform/formZone2_Zone2XmlStatusLite.xml` or `http://192.168.1.45:80/goform/formZone2_Zone2XmlStatusLite.xml`. Change zone2 to zone3 if you want to search for the inputs of zone 3.
+
+## FAQ
+**The remote in Control Center does not find my receiver. What can I do?**
+If you have more than one home in the Home app, your iPhone can think that you are in another one. Open the Home app, tap the three dots at the top, and choose the home with your receiver. If the Home Settings have an option to switch homes automatically, turn it off. Then open the remote again, and choose the receiver at the top.
+
+**The Home app does not show it when I change something on the receiver. Why?**
+Close the Home app completely and open it again. In our test, the iPhone sometimes closed its connection with the switches and volume controls while the Home app was open, and then it does not get changes until it connects again. This was in a home without a home hub (an Apple TV or HomePod). The plugin itself reads the receiver every few seconds.
+
+**Can I hold the volume button in the remote?**
+No. HomeKit tells the plugin about a long press in the same way as a short one, so both give one step. Use a volume control accessory for bigger changes.
 
 ## Possible errors
 The following messages can appear in the log:

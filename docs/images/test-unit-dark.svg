@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 354" width="880" height="354" role="img" aria-label="440 unit tests. Number of tests for each part of the plugin" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect width="880" height="354" rx="8" fill="#191919"/>
+<text x="28" y="36" fill="#efefef" font-size="18" font-weight="600" text-anchor="start">440 unit tests</text>
+<text x="28" y="58" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="start">Number of tests for each part of the plugin</text>
+<text x="178" y="92" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">Telnet control</text>
+<path fill="#338ced" d="M190 78h608a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-608z"/>
+<text x="810" y="92" fill="#efefef" font-size="13" font-weight="600" text-anchor="start">215</text>
+<text x="178" y="122" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">HTTP control</text>
+<path fill="#338ced" d="M190 108h391.66511627906976a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-391.66511627906976z"/>
+<text x="593.6651162790697" y="122" fill="#efefef" font-size="13" font-weight="600" text-anchor="start">139</text>
+<text x="178" y="152" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">HEOS connection</text>
+<path fill="#338ced" d="M190 138h78.54883720930232a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-78.54883720930232z"/>
+<text x="280.5488372093023" y="152" fill="#efefef" font-size="13" font-weight="600" text-anchor="start">29</text>
+<text x="178" y="182" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">Accessories</text>
+<path fill="#338ced" d="M190 168h47.23720930232558a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-47.23720930232558z"/>
+<text x="249.2372093023256" y="182" fill="#efefef" font-size="13" font-weight="600" text-anchor="start">18</text>
+<text x="178" y="212" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">HEOS in HomeKit</text>
+<path fill="#338ced" d="M190 198h33.0046511627907a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-33.0046511627907z"/>
+<text x="235.0046511627907" y="212" fill="#efefef" font-size="13" font-weight="600" text-anchor="start">13</text>
+<text x="178" y="242" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">Robustness</text>
+<path fill="#338ced" d="M190 228h15.925581395348836a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-15.925581395348836z"/>
+<text x="217.92558139534884" y="242" fill="#efefef" font-size="13" font-weight="600" text-anchor="start">7</text>
+<text x="178" y="272" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">Settings</text>
+<path fill="#338ced" d="M190 258h15.925581395348836a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-15.925581395348836z"/>
+<text x="217.92558139534884" y="272" fill="#efefef" font-size="13" font-weight="600" text-anchor="start">7</text>
+<text x="178" y="302" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">Finding the control</text>
+<path fill="#338ced" d="M190 288h13.079069767441862a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-13.079069767441862z"/>
+<text x="215.07906976744187" y="302" fill="#efefef" font-size="13" font-weight="600" text-anchor="start">6</text>
+<text x="178" y="332" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">Options of a receiver</text>
+<path fill="#338ced" d="M190 318h13.079069767441862a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-13.079069767441862z"/>
+<text x="215.07906976744187" y="332" fill="#efefef" font-size="13" font-weight="600" text-anchor="start">6</text>
+</svg>

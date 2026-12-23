@@ -56,6 +56,7 @@
     "@homebridge/hap-nodejs": "^2.4.0",
     "@types/node": "^26.6.12",
     "@types/node-ssdp": "^4.0.4",
+    "c8": "^12.0.0",
     "eslint": "^10.17.0",
     "homebridge": "^2.5.1",
     "nodemon": "^3.1.14",

@@ -4,10 +4,13 @@
  *     npm run test:report                run the unit and integration tests, and write the report
  *     npm run test:report -- --render    only write the report again, after a change in test/results/system.json
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { barChart, coverageChart, modelsChart, overviewChart, percent } from './charts.js';
+import { Coverage } from './coverage.js';
 import { REPOSITORY, run, runInDocker } from './docker.js';
+import { allReceivers, readModels } from './integration/receivers.js';
 import { CLOSING, PREPARATION, readReceivers, STEPS } from './system/testcase.js';
 
 const RESULTS = join(REPOSITORY, 'test/results');
@@ -47,8 +50,16 @@ function runTests() {
   if (build) {
     return build;
   }
+  const coverage = new Coverage();
+  process.env.NODE_V8_COVERAGE = coverage.folderOf('unit');
   const unit = save('unit', process.execPath, options => ['--test', '--test-force-exit', ...options, 'test/*.test.js']);
-  return save('integration', process.execPath, options => ['test/integration/run.js', ...options]) || unit;
+  delete process.env.NODE_V8_COVERAGE;
+  /* Only Homebridge itself is measured here, not the test */
+  process.env.COVERAGE_FOLDER = coverage.folderOf('integration');
+  const integration = save('integration', process.execPath, options => ['test/integration/run.js', ...options]);
+  writeFileSync(join(RESULTS, 'coverage.json'), `${JSON.stringify({ ...about, files: coverage.read() }, null, 1)}\n`);
+  coverage.remove();
+  return integration || unit;
 }
 
 /* ---- Write the report ---- */
@@ -72,6 +83,39 @@ function environment({ version, date, node, homebridge }) {
   return `Version ${version}, tested on ${date} with Node.js ${node} and Homebridge ${homebridge}.`;
 }
 
+/** Writes a graph for both themes, and returns the Markdown that shows the right one */
+function image(name, charts, description) {
+  mkdirSync(join(REPOSITORY, 'docs/images'), { recursive: true });
+  for (const [theme, svg] of Object.entries(charts)) {
+    writeFileSync(join(REPOSITORY, `docs/images/${name}-${theme}.svg`), svg);
+  }
+  return `<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/${name}-dark.svg">
+  <img alt="${description}" src="images/${name}-light.svg" width="880">
+</picture>`;
+}
+
+const lines = (files, key) => files.reduce((sum, entry) => sum + (entry[key] ?? 0), 0);
+
+function coverageSection({ files }) {
+  const share = (entry, key) => `${percent(entry[key] ?? 0, entry.lines)}%`;
+  const total = Object.fromEntries(['lines', 'unit', 'integration', 'together'].map(key => [key, lines(files, key)]));
+  const row = (name, entry) => [name, entry.lines, share(entry, 'unit'), share(entry, 'integration'), share(entry, 'together')];
+  return `## Test coverage
+
+**What it shows:** which part of the plugin's code runs during the tests. It does not say that the code is right, that is what the tests are for. The settings screen in \`homebridge-ui\` is not measured, and the full system test is done by hand. The integration tests don't open that screen, so they don't use the two files that only work for it: \`receiverOptions.ts\` and \`favorites.ts\`.
+
+${image('test-coverage', coverageChart(files), 'Coverage of each file by the unit and integration tests. The numbers are in the table below.')}
+
+<details>
+<summary>The numbers of each file</summary>
+
+${table(['File', 'Lines', 'Unit tests', 'Integration tests', 'Together'],
+    [...files.map(entry => row(`[${entry.file.replace('src/', '')}](../${entry.file})`, entry)), row('**All files**', total)])}
+
+</details>`;
+}
+
 function unitSection(unit) {
   const rows = [...group(unit.tests, test => test.file)].map(([file, tests]) => {
     const [name, about] = UNIT_TESTS[file] ?? [file, ''];
@@ -83,8 +127,18 @@ function unitSection(unit) {
 
 ${environment(unit)}
 
+${image('test-unit', barChart(`${unit.tests.length} unit tests`, 'Number of tests for each part of the plugin',
+    rows.map(([name, , file]) => [name, unit.tests.filter(test => file.startsWith(`[${test.file}]`)).length]).sort(([, one], [, two]) => two - one)),
+  'Number of unit tests for each part. The numbers are in the table below.')}
+
 ${table(['Part', 'What is tested', 'File', 'Result'], rows)}
 ${failures(unit.tests)}`;
+}
+
+/** Every model once, as some are used twice */
+function modelsOf(python) {
+  const byName = Map.groupBy(allReceivers(readModels(python)), ({ features }) => features.name);
+  return [...byName].map(([name, [{ features, control }]]) => ({ name, year: Number(features.year), control }));
 }
 
 function integrationSection(integration, receivers) {
@@ -105,6 +159,9 @@ function integrationSection(integration, receivers) {
 **What it proves:** the parts work together. A script does what the Home app does: it pairs with a real Homebridge that runs the plugin, and controls [fake receivers](../test/fake-denon/fake_denon.py) of ${byReceiver.length - 1} models. It also presses buttons on the receivers, and checks that HomeKit hears about it. [More about this test](../test/integration/README.md).
 
 ${environment(integration)}
+
+${image('test-models', modelsChart(modelsOf(process.env.PYTHON), ['Telnet', 'HTTP on port 80', 'HTTP on port 8080']),
+    'The tested models by year and by the way the plugin controls them')}
 
 ${table(['Receiver', ...checks], byReceiver.map(([name, tests]) => [models[name] ? `${name} (${models[name]})` : name, ...checks.map(check => mark(tests, check))]))}
 
@@ -149,7 +206,7 @@ function systemSection(system, receivers, items) {
 
   return `## 3. Full system test
 
-**What it proves:** it works for a person, in the real Home app on an iPhone. This is done by hand, and only the tester decides if a step passes. The receivers are fake ones, so this says nothing yet about a real receiver.
+**What it proves:** it works for a person, in the real Home app on an iPhone. This is done by hand, and only the tester decides if a step passes. All receivers in this test are fake ones that run on a computer, so it says nothing yet about a real receiver. That is what the [physical system test](#4-physical-system-test) is for.
 
 ${system.date ? `Version ${system.version}, tested by ${system.tester} on ${system.date}.` : 'Nobody has done this test yet.'}
 
@@ -163,7 +220,7 @@ ${table(['Receiver', ...STEPS.map(step => `${step.id}. ${step.title}`)], receive
 ${notes.length ? `**Notes of the tester**\n\n${notes.join('\n')}\n` : ''}
 ### Test case
 
-You need an iPhone with the test home, and the Mac with the front panels. [How to set up the test home](../test/integration/README.md#the-test-home).
+You need an iPhone with the test home, and the Mac with the front panels. Close the Home app completely and open it again before you start, and after every restart of Homebridge. If it has more than one home, choose the test home and turn off switching homes automatically. [How to set up the test home](../test/integration/README.md#the-test-home).
 
 ${table(['Receiver', 'Like', 'Control', 'Front panel'], receivers.map(({ name, features, control, panel }) =>
     [name, `${features.brand} ${features.name} (${features.year})`, control, panel]))}
@@ -183,27 +240,53 @@ ${general(CLOSING)}
 `;
 }
 
+const PHYSICAL_SECTION = `## 4. Physical system test
+
+⏳ **Still to be done.** Nobody has tested this version with a real Denon receiver yet.
+
+**What it will prove:** the plugin works with real hardware. The fake receivers follow Denon's documents and recordings of real receivers, but some of their behavior is a guess. The [fake receiver](../test/fake-denon/fake_denon.py) lists those guesses at the top.
+
+**How to do it:** connect a real receiver, and do steps 1 to 10 of the [test case](#test-case) with its own buttons in place of the front panel. Pay extra attention to these points:
+
+- Switching the main zone on while zone 2 or 3 is already on.
+- Starting HEOS music while the receiver is off, and what the Music switch shows after the receiver goes off.
+- Control after a night in standby, and after the receiver was without power.
+`;
+
 function render() {
-  const [unit, integration, system] = ['unit.json', 'integration.json', 'system.json'].map(read);
+  const [unit, integration, system, coverage] = ['unit.json', 'integration.json', 'system.json', 'coverage.json'].map(read);
   const receivers = readReceivers(process.env.PYTHON);
   const items = systemItems(system, receivers);
+  const passedItems = items.filter(({ answer }) => answer?.result === 'pass').length;
+  const levels = [
+    { name: 'Unit tests', about: 'parts of the plugin', ...count(unit.tests) },
+    { name: 'Integration tests', about: 'together with Homebridge', ...count(integration.tests) },
+    { name: 'Full system test', about: 'by hand, in the Home app', passed: passedItems, total: items.length },
+    { name: 'Code used by the tests', about: 'unit and integration together', passed: lines(coverage.files, 'together'), total: lines(coverage.files, 'lines'), isShare: true },
+  ];
   const summary = ({ tests }) => `${count(tests).passed} of ${count(tests).total}`;
   const report = `# Test report
 
 Made by \`npm run test:report\`, so do not change this file by hand.
 
+${image('test-overview', overviewChart(levels), 'Passed tests of each level, and the coverage. The numbers are in the table below.')}
+
 ${table(['Level', 'Done by', 'Version', 'Date', 'Tests passed', 'Result'], [
     ['[1. Unit tests](#1-unit-tests)', 'computer', unit.version, unit.date, summary(unit), verdict(unit.tests)],
     ['[2. Integration tests](#2-integration-tests)', 'computer', integration.version, integration.date, summary(integration), verdict(integration.tests)],
     ['[3. Full system test](#3-full-system-test)', 'person', system.version ?? '–', system.date ?? '–',
-      `${items.filter(({ answer }) => answer?.result === 'pass').length} of ${items.length}`, systemVerdict(items)],
+      `${passedItems} of ${items.length}`, systemVerdict(items)],
+    ['[4. Physical system test](#4-physical-system-test)', 'person', '–', '–', '–', '⏳ Still to be done'],
   ])}
 
-No level uses a real receiver. That is a separate check before a release.
+**Levels 1 to 3 only use fake receivers.** The physical system test, with a real Denon receiver, is still to be done.
+
+${coverageSection(coverage)}
 
 ${unitSection(unit)}
 ${integrationSection(integration, receivers)}
-${systemSection(system, receivers, items)}`;
+${systemSection(system, receivers, items)}
+${PHYSICAL_SECTION}`;
   writeFileSync(join(REPOSITORY, 'docs/test-report.md'), report.replace(/\n{3,}/g, '\n\n'));
 }
 

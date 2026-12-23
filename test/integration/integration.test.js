@@ -189,6 +189,15 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
       await becomes(level.event, 55, 'volume accessory');
       await fake.press('volume', -4);
       await becomes(volume.event, 53, 'volume knob');
+      /* Above the limit in the settings, and then the knob: the lamp must not keep the old value */
+      for (const value of [100, 83, 86, 100]) {
+        await level.set(value);
+      }
+      await becomes(() => fake.zone(1).volume, 80, 'volume limit');
+      await becomes(level.event, 80, 'volume limit in the Home app');
+      await fake.press('raw', 'MV30');
+      await becomes(level.event, 30, 'volume accessory after the limit');
+      await becomes(level.get, 30, 'volume accessory after the limit');
       await fake.press('mute');
       await becomesOneOf(mute.event, [true, 1], 'mute');
       await becomesOneOf(sound.event, kind.silent, 'silence of the volume accessory');
@@ -205,6 +214,22 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
       for (const zone of zones) {
         await zoneSwitch(zone).set(true);
         await becomes(() => fake.zone(zone).power, true, `zone ${zone} on`);
+      }
+      /* The same at the receiver */
+      for (const zone of zones) {
+        await fake.press('power', undefined, zone);
+        await becomesOneOf(zoneSwitch(zone).event, [false, 0], `zone ${zone} off at the receiver`);
+        await fake.press('power', undefined, zone);
+        await becomesOneOf(zoneSwitch(zone).event, [true, 1], `zone ${zone} on at the receiver`);
+        if (features.zone_volume) {
+          const lamp = characteristic => inBridge(`${name} Zone ${zone} Volume`, 'Lightbulb', characteristic).event;
+          await fake.press('raw', `Z${zone}42`);
+          await becomes(lamp('Brightness'), 42, `volume of zone ${zone} at the receiver`);
+          await fake.press('mute', undefined, zone);
+          await becomesOneOf(lamp('On'), [false, 0], `mute of zone ${zone} at the receiver`);
+          await fake.press('mute', undefined, zone);
+          await becomesOneOf(lamp('On'), [true, 1], `sound of zone ${zone} at the receiver`);
+        }
       }
       const before = fake.zone(1).volume;
       if (features.zone_volume) {
@@ -270,8 +295,9 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
       await inBridge(`${name} Favorite 1`, 'Switch', 'On').set(true);
       await becomes(() => fake.state.play, 'play', 'favorite');
       await becomesOneOf(inBridge(`${name} Favorite 1`, 'Switch', 'On').event, [false, 0], 'favorite is a button');
-      await music.set(false);
       await power.set(0);
+      await becomes(() => fake.state.play, 'stop', 'HEOS after the receiver goes off');
+      await becomesOneOf(music.event, [false, 0], 'music switch after the receiver goes off');
     }, ({ features }) => features.heos);
 
     test('the receivers understood every command', () => {

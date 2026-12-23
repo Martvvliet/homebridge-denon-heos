@@ -61,14 +61,18 @@ Several accessories can belong to the same receiver, such as a TV, three switche
 | `denon/telnetControl.ts`, `denon/telnetConnection.ts` | Control through Telnet, with a queue and automatic reconnection |
 | `denon/commands.ts` | Denon's command codes, the same for HTTP and Telnet |
 | `denon/discovery.ts` | Searches the network for the model, serial number and firmware |
+| `denon/receiverOptions.ts` | For the settings screen: finds receivers, and reads the model, zones, inputs and HEOS Favorites of one |
+| `heos/favorites.ts` | Reads the names of the HEOS Favorites for the settings screen |
 | `heos/heosClient.ts` | The HEOS connection: commands, events and reconnecting. Uses nothing from Homebridge |
 | `heos/connectHeos.ts` | Connects a `HeosClient` to a `Receiver` |
 
 ## Settings
 
-`homebridge-ui/public` is the settings screen in the Homebridge UI. It is plain JavaScript without a build step.
+`homebridge-ui/public` is the settings screen in the Homebridge UI. It is plain JavaScript without a build step. It uses the [custom settings screen of Homebridge](https://github.com/homebridge/plugin-ui-utils), which needs `customUi` and all options in `config.schema.json`.
 
 - `settings.js` draws the screen, and gives every change to Homebridge. Homebridge writes it when the user presses Save.
+- `homebridge-ui/server.js` runs on the Homebridge computer while the screen is open. It answers two questions of the screen: which receivers are on the network (`/receivers`), and what does this one have (`/options`). It only reads, and only on the local network.
+- What a receiver tells depends on its age. From 2012 it has a list of zones and inputs (`Deviceinfo.xml`), and from 2016 the names and hidden inputs are in `AppCommand.xml`. In 2010 and later the status page of the main zone has them. Older models tell nothing, and the screen offers a standard list. Nothing is required, so every setting can also be typed.
 - `convert.js` changes a config from before version 3, with an `ip` for every accessory, into `receivers`. `test/settings.test.js` checks that all ids stay the same.
 
 `config.ts` reads both forms, so nobody has to open the settings screen after an update. `config.schema.json` describes only the new form.
@@ -221,7 +225,7 @@ HomeKit recognises an accessory by its id. **A different id is a new accessory t
 - The receiver id is the first address of the receiver. It is `id` in the config, or `host` if there is no `id`. The settings screen writes `id` before the user can change `host`. In a config from before version 3, it is the `ip` of the accessory.
 - `[object Undefined]` comes from a mistake in an old version. It has to stay.
 - For TVs, switches and volume controls, the name is used exactly as written in the config, including spaces around it (`idName`).
-- The inputs of a TV are numbered by their position in the config, starting from 0. Scenes store that number, so moving inputs in the list changes what a scene selects.
+- The inputs of a TV are numbered by their `identifier`, or else by their position in the config, starting from 0. Scenes store that number. The settings screen writes the `identifier` before it changes the list, so adding or removing an input does not change what a scene selects.
 
 `test/accessories.test.js` fails if an id of a TV, switch, bulb or fan changes.
 

@@ -206,6 +206,12 @@
                           "type": "integer",
                           "maximum": 100,
                           "minimum": 0
+                        },
+                        "identifier": {
+                          "title": "Number in HomeKit",
+                          "description": "HomeKit remembers inputs by this number. The settings screen fills it in. Without it, the position in the list is used.",
+                          "type": "integer",
+                          "minimum": 0
                         }
                       },
                       "required": [

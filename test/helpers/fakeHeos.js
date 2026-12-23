@@ -20,6 +20,8 @@ export default class FakeHeos {
       this.state[pid] = { play: 'stop', volume: 30, mute: 'off' };
     }
     this.favorites = 3;
+    /* 4.4.4: the stations of the HEOS Favorites, music source 1028. Undefined without a HEOS account. */
+    this.stations = undefined;
     /* 2.1.3: stations such as TuneIn support Play and Stop, but not Pause */
     this.canPause = true;
     /* 2.1.1: after waking up, the first get_players can miss players */
@@ -105,6 +107,14 @@ export default class FakeHeos {
     }
 
     const player = this.state[args.pid];
+    if (command === 'browse/browse' && args.sid === '1028') {
+      if (!this.stations) {
+        return fail(8, 'User not logged in');
+      }
+      this.write(socket, { command, result: 'success', message: 'command under process' });
+      return this.write(socket, { command, result: 'success', message: `sid=1028&returned=${this.stations.length}&count=${this.stations.length}` },
+        this.stations.map((name, index) => ({ container: 'no', mid: `s${index}`, type: 'station', playable: 'yes', name, image_url: '' })));
+    }
     if (/^(player|browse)\//.test(command) && !player) {
       return fail(2, 'ID Not Valid');
     }

@@ -1,32 +1,57 @@
 /*
- * The settings screen: add a receiver once, then choose what it shows in HomeKit.
+ * The settings screen: add a receiver once, then choose what it shows in HomeKit. The receiver
+ * itself tells which inputs and zones it has. Without an answer, everything can still be filled in.
  */
 import { convertConfig } from './convert.js';
 
 const homebridge = window.homebridge;
 
-const INPUTS = {
-  'SAT/CBL': 'Cable or satellite', 'CBL/SAT': 'Cable or satellite (other models)', 'MPLAY': 'Media Player', 'BD': 'Blu-ray', 'DVD': 'DVD',
-  'GAME': 'Game', 'GAME1': 'Game 1 (models from 2022)', 'GAME2': 'Game 2', 'TV': 'TV Audio', 'AUX1': 'AUX 1', 'CD': 'CD', 'TUNER': 'Tuner',
-  'NET': 'Network and HEOS', 'NET/USB': 'Network and USB', 'USB/IPOD': 'USB', 'SPOTIFY': 'Spotify', 'IRADIO': 'Internet radio', 'SERVER': 'Media server',
-  'FAVORITES': 'Favorites', 'NETWORK': 'Network', 'IPOD': 'iPod', 'DOCK': 'Dock', 'RHAPSODY': 'Rhapsody', 'PANDORA': 'Pandora', 'LASTFM': 'Last.fm',
-  'IRP': 'Internet radio (IRP)',
+/** Offered if a receiver does not tell its inputs. These are on most receivers. */
+const COMMON_INPUTS = {
+  'SAT/CBL': 'CBL/SAT', 'MPLAY': 'Media Player', 'BD': 'Blu-ray', 'DVD': 'DVD', 'GAME': 'Game', 'TV': 'TV Audio', 'AUX1': 'AUX1', 'CD': 'CD',
+  'TUNER': 'Tuner', 'NET': 'Network',
 };
+const OTHER_INPUTS = {
+  'GAME1': 'Game 1', 'GAME2': 'Game 2', 'AUX2': 'AUX2', 'V.AUX': 'V.AUX', 'PHONO': 'Phono', 'BT': 'Bluetooth', 'NET/USB': 'Network and USB',
+  'USB/IPOD': 'iPod and USB', 'DVR': 'DVR', 'DOCK': 'Dock', 'IPOD': 'iPod', 'HDRADIO': 'HD Radio', 'IRADIO': 'Internet Radio',
+  'SERVER': 'Media Server', 'FAVORITES': 'Favorites', 'SPOTIFY': 'Spotify', 'PANDORA': 'Pandora', 'LASTFM': 'Last.fm', 'RHAPSODY': 'Rhapsody',
+  'IRP': 'Internet Radio (IRP)',
+};
+/** Sources within the network input, so a new TV starts without them. 'SOURCE' lets a zone follow the main zone. */
+const NOT_PRESELECTED = [
+  'FAVORITES', 'IRADIO', 'SERVER', 'SPOTIFY', 'PANDORA', 'SIRIUSXM', 'LASTFM', 'FLICKR', 'RHAPSODY', 'NAPSTER', 'IRP', 'FVP', 'IPD', 'USB', 'SOURCE',
+];
 const ZONES = { 1: 'Main zone', 2: 'Zone 2', 3: 'Zone 3' };
-const PORTS = { auto: 'Automatic', 80: 'HTTP, port 80 (before 2016)', 8080: 'HTTP, port 8080 (from 2016)', telnet: 'Telnet' };
-const VOLUME_TYPES = { bulb: 'Light bulb', fan: 'Fan', speaker: 'Speaker (not in the Home app)' };
+const PORTS = [['auto', 'Automatic'], ['80', 'HTTP, port 80 (before 2016)'], ['8080', 'HTTP, port 8080 (from 2016)'], ['telnet', 'Telnet']];
+const VOLUME_TYPES = [['bulb', 'Light bulb'], ['fan', 'Fan'], ['speaker', 'Speaker (not in the Home app)']];
+/** The highest volume of a receiver. It is the same as no limit. */
+const MAX_VOLUME = 98;
+const DEFAULT_NAME = 'Denon Receiver';
 
 let blocks = [];
 let config = {};
 let fieldCount = 0;
 const knownKeys = new Set();
 
+/** Receivers on the network, undefined while searching */
+let found;
+/** What each receiver told: { loading }, { error } or { data } */
+const answers = new WeakMap();
+/** Entries whose name was filled in by this screen, so it may follow another choice */
+const autoNamed = new WeakSet();
+/** Entries that were switched off by mistake come back as they were */
+const removed = new WeakMap();
+/** The function that draws each receiver again */
+const cards = new Map();
+
 const isTrue = value => String(value).trim().toLowerCase() === 'true' || value === 1;
 const isPower = entry => isTrue(entry.pollAllInput);
+const zoneOf = entry => Number(entry.zone) || 1;
+const listOf = (entry, key) => Array.isArray(entry[key]) ? entry[key] : [];
 
 /** Saving is only possible if everything that is required is filled in. */
 function check() {
-  const fields = [...document.querySelectorAll('#settings input')];
+  const fields = [...document.querySelectorAll('#settings input, #settings select')];
   for (const element of fields) {
     element.classList.toggle('is-invalid', !element.validity.valid);
     if (!element.validity.valid && element.closest('details')) {
@@ -49,31 +74,6 @@ function save() {
   check();
 }
 
-/* Building the page. Texts of the user are only ever set as text or value, never as HTML. */
-
-function h(tag, properties = {}, ...children) {
-  const element = document.createElement(tag);
-  for (const [key, value] of Object.entries(properties)) {
-    if (key.startsWith('on')) {
-      element.addEventListener(key.slice(2), value);
-    } else if (key in element && key !== 'list') {
-      element[key] = value;
-    } else {
-      element.setAttribute(key, value);
-    }
-  }
-  element.append(...children.flat().filter(child => child !== undefined));
-  return element;
-}
-
-const button = (text, onclick, style = 'btn-secondary') => h('button', { type: 'button', className: `btn btn-sm ${style} m-0`, onclick }, text);
-
-const addButton = (text, onclick) => button(`+ ${text}`, onclick, 'btn-link p-0');
-
-const removeButton = (label, onclick) => h('button', {
-  type: 'button', className: 'btn btn-sm btn-danger m-0', title: label, 'aria-label': label, onclick,
-}, '✕');
-
 function set(entry, key, value) {
   if (value === '' || value === undefined) {
     delete entry[key];
@@ -83,61 +83,186 @@ function set(entry, key, value) {
   save();
 }
 
-function input(entry, key, { label, type = 'text', required = false, ...properties }) {
+/** Fill in a name, unless the user has typed one. */
+function suggestName(entry, name) {
+  if (!entry.name || autoNamed.has(entry)) {
+    entry.name = name;
+    autoNamed.add(entry);
+  }
+}
+
+/* Building the page. Texts of the user and of receivers are only ever set as text or value, never as HTML. */
+
+function h(tag, properties = {}, ...children) {
+  const element = document.createElement(tag);
+  for (const [key, value] of Object.entries(properties)) {
+    if (key.startsWith('on')) {
+      element.addEventListener(key.slice(2), value);
+    } else if (key in element) {
+      element[key] = value;
+    } else {
+      element.setAttribute(key, value);
+    }
+  }
+  element.append(...children.flat(Infinity).filter(child => child !== undefined));
+  return element;
+}
+
+const hint = text => h('div', { className: 'hint' }, text);
+
+const button = (text, onclick, style = 'btn-secondary') => h('button', { type: 'button', className: `btn btn-sm ${style} m-0`, onclick }, text);
+
+const addButton = (text, onclick) => button(`+ ${text}`, onclick, 'btn-link p-0');
+
+const removeButton = (label, onclick) => h('button', {
+  type: 'button', className: 'btn btn-sm btn-danger m-0', title: label, 'aria-label': label, onclick,
+}, '✕');
+
+function input(entry, key, { label, type = 'text', ...properties }) {
   const element = h('input', {
-    className: 'form-control', type, value: entry[key] ?? '', 'aria-label': label, required, autocomplete: 'off', ...properties,
+    className: 'form-control', type, value: entry[key] ?? '', 'aria-label': label, title: label, autocomplete: 'off', ...properties,
     oninput: () => {
-      set(entry, key, type === 'number' ? (element.value === '' ? undefined : Number(element.value)) : element.value);
+      if (key === 'name') {
+        autoNamed.delete(entry);
+      }
+      set(entry, key, type === 'number' && element.value !== '' ? Number(element.value) : element.value);
     },
   });
   return element;
 }
 
-function select(entry, key, options, fallback, label) {
-  const current = String(entry[key] ?? fallback).toLowerCase();
-  /* A number would be sorted before "auto" in an object, so the fallback is put first */
-  const values = [String(fallback), ...Object.keys(options).filter(value => value !== String(fallback))];
+/** A dropdown. `options` is a list of [value, text]. */
+function dropdown(label, options, current, onchange, properties = {}) {
   /* Keep a value that somebody wrote in the JSON config */
-  if (!values.includes(current)) {
-    values.push(current);
-  }
-  return h('select', { className: 'form-select', 'aria-label': label, onchange: event => {
-    const { value } = event.target;
-    set(entry, key, value === String(fallback) ? undefined : key === 'zone' ? Number(value) : value);
-  } }, values.map(value => h('option', { value, selected: value === current }, options[value] ?? value)));
+  const list = options.some(([value]) => value === current) ? options : [...options, [current, current]];
+  return h('select', { className: 'form-select', 'aria-label': label, title: label, ...properties, onchange: event => onchange(event.target.value) },
+    list.map(([value, text]) => h('option', { value, selected: value === current }, text)));
 }
 
-function field(label, element, hint) {
+function field(label, element, explanation) {
   element.id = `field${++fieldCount}`;
-  return h('div', {}, h('label', { htmlFor: element.id }, label), element, hint ? h('div', { className: 'hint' }, hint) : undefined);
+  return h('div', {}, h('label', { htmlFor: element.id }, label), element, explanation ? hint(explanation) : undefined);
 }
 
-function tick(label, hint, checked, onchange) {
+function checkbox(label, checked, onchange, explanation) {
   const element = h('input', {
-    type: 'checkbox', className: 'form-check-input', id: `field${++fieldCount}`, checked, onchange: () => onchange(element.checked),
+    type: 'checkbox', className: 'form-check-input', id: `field${++fieldCount}`, 'aria-label': label, checked, onchange: () => onchange(element.checked),
   });
   return h('div', { className: 'form-check' }, element, h('label', { className: 'form-check-label', htmlFor: element.id },
-    label, h('div', { className: 'hint' }, hint)));
+    label, explanation ? hint(explanation) : undefined));
 }
 
-const zone = entry => select(entry, 'zone', ZONES, 1, 'Zone');
-const defaultVolume = entry => input(entry, 'defaultVolume', { label: 'Start volume', type: 'number', min: 0, max: 100, placeholder: 'Start volume' });
-const inputCode = (entry, key, properties) => input(entry, key, { label: 'Input', list: 'inputs', placeholder: 'Input, like MPLAY', ...properties });
+function volumeSlider(entry) {
+  const describe = value => value >= MAX_VOLUME ? 'no limit' : String(value);
+  const current = Math.min(MAX_VOLUME, Number(entry.volumeLimit ?? MAX_VOLUME));
+  const shown = h('output', {}, describe(current));
+  const slider = h('input', {
+    type: 'range', className: 'form-range', min: 0, max: MAX_VOLUME, 'aria-label': 'Highest volume',
+    oninput: () => {
+      const value = Number(slider.value);
+      shown.textContent = describe(value);
+      set(entry, 'volumeLimit', value >= MAX_VOLUME ? undefined : value);
+    },
+  });
+  slider.value = String(current);
+  const row = field('Highest volume: ', slider);
+  row.firstChild.append(shown);
+  return row;
+}
 
-/** Names above the columns of a list, as a filled in field does not show what it is. */
-const columns = (...names) => h('div', { className: 'row-fields hint columns' }, names.map(name => h('span', {}, name)));
+const startVolume = entry => input(entry, 'defaultVolume', { label: 'Start volume', type: 'number', min: 0, max: 100, placeholder: 'Start volume' });
+
+const homeKitName = (entry, required) => input(entry, 'name', { label: 'Name in HomeKit', placeholder: 'Name in HomeKit', required });
+
+/* What the receiver has */
+
+const dataOf = receiver => answers.get(receiver)?.data;
+
+const tellsInputs = receiver => !!dataOf(receiver)?.zones.length;
+
+const zonesOf = receiver => dataOf(receiver)?.allZones ? dataOf(receiver).zones.map(({ zone }) => zone) : [1, 2, 3];
+
+/** The inputs of a zone, or a standard list if the receiver does not tell them. */
+function inputsOf(receiver, zone) {
+  if (tellsInputs(receiver)) {
+    const { zones } = dataOf(receiver);
+    /* Some receivers only have codes, no names */
+    return (zones.find(entry => entry.zone === zone && entry.inputs.length) ?? zones[0]).inputs.map(option => option.name === option.inputID
+      ? { ...option, name: COMMON_INPUTS[option.inputID] ?? OTHER_INPUTS[option.inputID] ?? option.name } : option);
+  }
+  const standard = (list, hidden) => Object.entries(list).map(([inputID, name]) => ({ inputID, name, hidden }));
+  return [...standard(COMMON_INPUTS, false), ...standard(OTHER_INPUTS, true)];
+}
+
+const inputLabel = ({ inputID, name }) => name.replace(/\s/g, '').toUpperCase() === inputID ? name : `${name} (${inputID})`;
+
+/** Two accessories of a list with the same name would be one accessory in HomeKit. */
+function freeName(entries, name) {
+  let free = name;
+  for (let number = 2; entries.some(entry => entry.name === free); number++) {
+    free = `${name} ${number}`;
+  }
+  return free;
+}
+
+/** Start with the first zone that has no accessory of this kind yet. */
+function inFreeZone(receiver, entries, name) {
+  const zone = zonesOf(receiver).find(option => !entries.some(entry => zoneOf(entry) === option)) ?? 1;
+  return zone > 1 ? { name: freeName(entries, `${name} Zone ${zone}`), zone } : { name: freeName(entries, name) };
+}
+
+/** Choose a zone, if the receiver has more than one. */
+function zoneSelect(receiver, entry, redraw) {
+  const zones = zonesOf(receiver);
+  if (zones.length === 1 && zoneOf(entry) === zones[0]) {
+    return undefined;
+  }
+  return dropdown('Zone', zones.map(zone => [String(zone), ZONES[zone] ?? `Zone ${zone}`]), String(zoneOf(entry)), value => {
+    set(entry, 'zone', value === '1' ? undefined : Number(value));
+    redraw();
+  });
+}
+
+function zoneField(receiver, entry, redraw) {
+  const select = zoneSelect(receiver, entry, redraw);
+  return select && field('Zone', select);
+}
+
+/** Choose an input of the receiver, or type another code. */
+function inputSelect(receiver, entry, key, { label, empty, required = false, onchoice }, redraw) {
+  const other = 'another code';
+  const current = String(entry[key] ?? '');
+  const inputs = inputsOf(receiver, zoneOf(entry));
+  const visible = inputs.filter(({ hidden, inputID }) => !hidden || inputID === current);
+  const rest = inputs.filter(option => !visible.includes(option));
+  const select = dropdown(label, [['', empty], ...visible.map(option => [option.inputID, inputLabel(option)])], current, value => {
+    if (value === other) {
+      const text = input(entry, key, { label, required, placeholder: 'Code, like MPLAY', id: select.id });
+      select.replaceWith(text);
+      text.focus();
+      check();
+      return;
+    }
+    onchoice?.(inputs.find(({ inputID }) => inputID === value));
+    set(entry, key, value);
+    redraw();
+  }, { required });
+  if (rest.length) {
+    select.append(h('optgroup', { label: tellsInputs(receiver) ? 'Hidden on the receiver' : 'Other models' },
+      rest.map(option => h('option', { value: option.inputID }, inputLabel(option)))));
+  }
+  select.append(h('option', { value: other }, 'Another code…'));
+  return select;
+}
 
 /* What can be chosen for a receiver */
-
-/** Entries that were switched off by mistake come back as they were. */
-const removed = new WeakMap();
 
 /**
  * One tick box, with its accessories below it.
  * `mine` selects the entries of the list, as switches for power and for inputs share one list.
  */
-function choice(receiver, redraw, { label, hint, key, mine = () => true, create, draw, more, heading }) {
-  const all = () => Array.isArray(receiver[key]) ? receiver[key] : [];
+function choice(receiver, redraw, { label, explanation, key, mine = () => true, create, draw, more }) {
+  const all = () => listOf(receiver, key);
   const entries = all().filter(mine);
   const change = list => {
     set(receiver, key, list.length ? list : undefined);
@@ -146,7 +271,7 @@ function choice(receiver, redraw, { label, hint, key, mine = () => true, create,
   const remove = entry => change(all().filter(other => other !== entry));
 
   return h('div', { className: 'choice' },
-    tick(label, hint, entries.length > 0, on => {
+    checkbox(label, entries.length > 0, on => {
       const memory = removed.get(receiver) ?? {};
       removed.set(receiver, memory);
       if (on) {
@@ -155,10 +280,9 @@ function choice(receiver, redraw, { label, hint, key, mine = () => true, create,
         memory[label] = entries;
         change(all().filter(entry => !mine(entry)));
       }
-    }),
-    entries.length ? heading : undefined,
+    }, explanation),
     entries.map(entry => draw(entry, () => remove(entry), entries.length > 1)),
-    entries.length ? h('div', { className: 'indent mt-1' }, addButton(more, () => change([...all(), create()]))) : undefined);
+    entries.length && more ? h('div', { className: 'indent mt-1' }, addButton(more, () => change([...all(), create()]))) : undefined);
 }
 
 function item(remove, removable, ...content) {
@@ -166,105 +290,269 @@ function item(remove, removable, ...content) {
     removable ? h('div', { className: 'mt-2' }, button('Remove', remove, 'btn-danger')) : undefined);
 }
 
-function television(redraw) {
-  return (entry, remove, removable) => {
-    const inputs = (Array.isArray(entry.inputs) ? entry.inputs : []).map(value => value && typeof value === 'object' ? value : { inputID: value });
-    const change = list => {
-      set(entry, 'inputs', list);
-      redraw();
-    };
-    if (inputs.length) {
-      entry.inputs = inputs;
-    }
-    return item(remove, removable,
-      h('div', { className: 'fields' },
-        field('Name', input(entry, 'name', { label: 'Name', required: true })),
-        field('Zone', zone(entry))),
-      h('div', { className: 'mt-2' }, 'Inputs'),
-      inputs.length ? columns('Input', 'Name in HomeKit', 'Start volume') : undefined,
-      h('div', { className: 'rows' }, inputs.map((source, index) => h('div', { className: 'row-fields' },
-        inputCode(source, 'inputID', { required: true }),
-        input(source, 'name', { label: 'Name in HomeKit', placeholder: 'Name in HomeKit' }),
-        defaultVolume(source),
-        removeButton('Remove input', () => change(inputs.filter((_, other) => other !== index)))))),
-      h('div', { className: 'mt-2' }, addButton('Add input', () => change([...inputs, {}]))),
-      h('div', { className: 'fields mt-2' },
-        field('Input when switched on', inputCode(entry, 'defaultInputID', { label: 'Input when switched on', placeholder: 'Last used' }))),
-      h('div', { className: 'mt-2' }, tick('Open the settings menu with the ⓘ button', 'Swaps the info and menu buttons of the remote.',
-        entry.switchInfoMenu === true, on => set(entry, 'switchInfoMenu', on))));
+/** Tick the inputs of a television. */
+function inputList(receiver, entry, redraw) {
+  const inputs = listOf(entry, 'inputs').map(value => value && typeof value === 'object' ? value : { inputID: value });
+  if (inputs.length) {
+    entry.inputs = inputs;
+  }
+  const change = list => {
+    set(entry, 'inputs', list);
+    redraw();
   };
+  /* HomeKit remembers inputs by number. Without one it is the position, so set it before the list changes. */
+  const keepNumbers = () => inputs.forEach((source, index) => {
+    source.identifier ??= index;
+  });
+  const remove = source => {
+    keepNumbers();
+    /* With its name and number, for when it is ticked again */
+    removed.set(entry, { ...removed.get(entry), [source.inputID]: source });
+    change(inputs.filter(other => other !== source));
+  };
+  const add = source => {
+    keepNumbers();
+    const before = removed.get(entry) ?? {};
+    const numbers = [...inputs, ...Object.values(before)].map(({ identifier }) => Number(identifier) || 0);
+    change([...inputs, before[source.inputID] ?? { ...source, identifier: Math.max(-1, ...numbers) + 1 }]);
+  };
+
+  const matched = new Set();
+  const rows = inputsOf(receiver, zoneOf(entry)).map(option => {
+    const source = inputs.find(other => !matched.has(other) && String(other.inputID).replace(/\s/g, '') === option.inputID);
+    matched.add(source);
+    return { shown: !option.hidden || !!source, row: h('div', { className: 'row-fields' },
+      checkbox(inputLabel(option), !!source, on => on ? add({ inputID: option.inputID, name: option.name }) : remove(source)),
+      source ? [homeKitName(source), startVolume(source)] : undefined) };
+  });
+  /* Inputs in the config that the receiver does not tell, for example because of another code */
+  const others = inputs.filter(source => !matched.has(source)).map(source => h('div', { className: 'row-fields' },
+    input(source, 'inputID', { label: 'Input', required: true, placeholder: 'Code, like MPLAY' }),
+    homeKitName(source), startVolume(source), removeButton('Remove input', () => remove(source))));
+  const hidden = rows.filter(({ shown }) => !shown).map(({ row }) => row);
+
+  return [
+    h('div', { className: 'mt-2' }, 'Inputs'),
+    h('div', { className: 'inputs' }, rows.filter(({ shown }) => shown).map(({ row }) => row), others),
+    hidden.length ? h('details', {}, h('summary', {}, tellsInputs(receiver) ? 'Hidden on the receiver' : 'Inputs of other models'),
+      h('div', { className: 'inputs' }, hidden)) : undefined,
+    h('div', { className: 'mt-1' }, addButton('Add an input with another code', () => add({}))),
+  ];
+}
+
+function newTelevision(receiver) {
+  const entry = inFreeZone(receiver, listOf(receiver, 'devices'), receiver.name || DEFAULT_NAME);
+  const inputs = tellsInputs(receiver)
+    ? inputsOf(receiver, zoneOf(entry)).filter(({ inputID, hidden }) => !hidden && !NOT_PRESELECTED.includes(inputID)) : [];
+  return { ...entry, inputs: inputs.map(({ inputID, name }, identifier) => ({ inputID, name, identifier })) };
+}
+
+function heosChoice(receiver, redraw) {
+  const switches = listOf(receiver, 'heosControl');
+  const favorites = dataOf(receiver)?.favorites ?? [];
+  const enabled = isTrue(receiver.heos) || switches.length > 0;
+  if (dataOf(receiver)?.heos === false && !enabled) {
+    return undefined;
+  }
+  const change = list => {
+    /* HEOS stays on without switches */
+    receiver.heos = true;
+    set(receiver, 'heosControl', list.length ? list : undefined);
+    redraw();
+  };
+  const favorite = entry => favorites.length
+    ? dropdown('HEOS Favorite', [['', 'Play and pause'], ...favorites.map((title, index) => [String(index + 1), `Start ${title}`])],
+      String(entry.favorite ?? ''), value => {
+        suggestName(entry, favorites[Number(value) - 1] ?? 'HEOS Music');
+        set(entry, 'favorite', value ? Number(value) : undefined);
+        redraw();
+      })
+    : input(entry, 'favorite', { label: 'HEOS Favorite', type: 'number', min: 1, placeholder: 'Favorite number, or empty' });
+
+  return h('div', { className: 'choice' },
+    checkbox('HEOS', enabled, on => {
+      if (on) {
+        set(receiver, 'heos', true);
+      } else {
+        delete receiver.heosControl;
+        set(receiver, 'heos', undefined);
+      }
+      redraw();
+    }, 'Changes show up right away, and the remote controls HEOS music.'),
+    switches.map(entry => h('div', { className: 'indent mt-1 row-fields' }, favorite(entry), homeKitName(entry, true),
+      removeButton('Remove switch', () => change(switches.filter(other => other !== entry))))),
+    enabled ? h('div', { className: 'indent mt-1' }, addButton('Add HEOS music switch', () => {
+      const entry = {};
+      suggestName(entry, freeName(switches, 'HEOS Music'));
+      change([...switches, entry]);
+    })) : undefined);
+}
+
+function drawChoices(receiver, redraw) {
+  const name = receiver.name || DEFAULT_NAME;
+  const nameField = entry => field('Name', input(entry, 'name', { label: 'Name', required: true }));
+  const startInput = (entry, key) => field('Input when switched on',
+    inputSelect(receiver, entry, key, { label: 'Input when switched on', empty: 'Last used' }, redraw));
+  const freeZone = zonesOf(receiver).some(zone => !listOf(receiver, 'devices').some(entry => zoneOf(entry) === zone));
+
+  return [
+    choice(receiver, redraw, {
+      label: 'TV with remote', explanation: 'Power, inputs, volume and the remote in one tile. Add it separately in the Home app.', key: 'devices',
+      create: () => newTelevision(receiver), more: freeZone ? 'Add TV for another zone' : undefined,
+      draw: (entry, remove, removable) => item(remove, removable,
+        h('div', { className: 'fields' }, nameField(entry), zoneField(receiver, entry, redraw), startInput(entry, 'defaultInputID')),
+        inputList(receiver, entry, redraw),
+        h('div', { className: 'mt-2' }, checkbox('Open the settings menu with the ⓘ button', entry.switchInfoMenu === true,
+          on => set(entry, 'switchInfoMenu', on), 'Swaps the info and menu buttons of the remote.'))),
+    }),
+    choice(receiver, redraw, {
+      label: 'Volume control', explanation: 'A light bulb or fan that sets the volume, also with Siri.', key: 'volumeControl',
+      create: () => ({ ...inFreeZone(receiver, listOf(receiver, 'volumeControl'), `${name} Volume`), volumeLimit: 60 }), more: 'Add volume control',
+      draw: (entry, remove, removable) => item(remove, removable, h('div', { className: 'fields' },
+        nameField(entry), zoneField(receiver, entry, redraw),
+        field('Show as', dropdown('Show as', VOLUME_TYPES, String(entry.controlType ?? 'bulb').toLowerCase(),
+          value => set(entry, 'controlType', value === 'bulb' ? undefined : value))),
+        volumeSlider(entry))),
+    }),
+    choice(receiver, redraw, {
+      label: 'Power switch', explanation: 'On if the receiver is on, with any input.', key: 'switches', mine: isPower,
+      create: () => ({ ...inFreeZone(receiver, listOf(receiver, 'switches').filter(isPower), `${name} Power`), pollAllInput: true }),
+      more: 'Add power switch',
+      draw: (entry, remove, removable) => item(remove, removable, h('div', { className: 'fields' },
+        nameField(entry), zoneField(receiver, entry, redraw), startInput(entry, 'inputID'), field('Start volume', startVolume(entry)))),
+    }),
+    choice(receiver, redraw, {
+      label: 'Input switches', explanation: 'A switch for each input you choose.', key: 'switches', mine: entry => !isPower(entry),
+      create: () => ({}), more: 'Add input switch',
+      draw: (entry, remove) => h('div', { className: 'indent mt-1 row-fields' },
+        inputSelect(receiver, entry, 'inputID', {
+          label: 'Input', empty: 'Choose an input', required: true,
+          onchoice: option => option && suggestName(entry, freeName(listOf(receiver, 'switches').filter(other => other !== entry), option.name)),
+        }, redraw),
+        homeKitName(entry, true), startVolume(entry), zoneSelect(receiver, entry, redraw), removeButton('Remove switch', remove)),
+    }),
+    heosChoice(receiver, redraw),
+  ];
+}
+
+/** What is known about the connection. */
+function describeAnswer(receiver, connect) {
+  const { loading, error, data } = answers.get(receiver) ?? {};
+  if (loading) {
+    return [hint('Reading the receiver…')];
+  }
+  if (error) {
+    return [h('div', { className: 'text-danger' }, error), hint('You can still choose everything below, from a standard list.'),
+      button('Try again', connect, 'btn-link p-0')];
+  }
+  if (data) {
+    const details = [data.model ?? 'Receiver found', data.control, data.zones.length > 1 ? `${data.zones.length} zones` : '', data.heos ? 'HEOS' : ''];
+    return [h('div', {}, h('span', { className: 'text-success' }, '✓ '), details.filter(Boolean).join(', ')),
+      ...(tellsInputs(receiver) ? [] : [hint('This receiver does not tell which inputs it has, so you see a standard list.')])];
+  }
+  return [];
+}
+
+/** The receivers on the network. Typing an address is always possible. */
+function describeFound(receiver, choose) {
+  if (!found?.length) {
+    return receiver.host ? [] : [hint(found ? 'No receiver was found on the network. Type its hostname or IP address below.'
+      : 'Searching the network for receivers…')];
+  }
+  const current = found.find(({ host, ip }) => host === receiver.host || ip === receiver.host || ip === dataOf(receiver)?.ip);
+  const text = ({ host, ip, model }) => `${model ?? 'Receiver'} (${host === ip ? ip : `${host}, ${ip}`})`;
+  return [field('Found on your network', dropdown('Found on your network',
+    [['', current || !receiver.host ? 'Choose a receiver' : 'Another address'], ...found.map(option => [option.ip, text(option)])],
+    current?.ip ?? '', value => choose(found.find(({ ip }) => ip === value))))];
+}
+
+/** Draw a card again, with the cursor where it was. */
+function keepPlace(card, draw) {
+  const active = card.contains(document.activeElement) ? document.activeElement : undefined;
+  const label = active?.getAttribute('aria-label');
+  const alike = () => [...card.querySelectorAll('input, select')].filter(element => element.getAttribute('aria-label') === label);
+  const index = label ? alike().indexOf(active) : -1;
+  const range = active?.type === 'text' ? [active.selectionStart, active.selectionEnd] : undefined;
+  const isOpen = [...card.querySelectorAll('details')].filter(({ open }) => open).map(details => details.firstChild.textContent);
+
+  draw();
+
+  card.querySelectorAll('details').forEach(details => {
+    details.open = isOpen.includes(details.firstChild.textContent);
+  });
+  const next = index >= 0 ? alike()[index] : undefined;
+  next?.focus({ preventScroll: true });
+  if (range && next?.type === 'text') {
+    next.setSelectionRange(...range);
+  }
 }
 
 function receiverCard(receiver, remove) {
   const card = h('div', { className: 'receiver' });
-  const name = () => receiver.name || 'Denon Receiver';
+  const status = h('div', { className: 'status' });
 
-  const redraw = () => {
-    const heos = isTrue(receiver.heos) || receiver.heosControl?.length > 0;
-    card.replaceChildren(
-      h('div', { className: 'fields' },
-        field('Receiver', input(receiver, 'name', { label: 'Receiver', placeholder: 'Denon Receiver' })),
-        field('Hostname or IP address', input(receiver, 'host', { label: 'Hostname or IP address', required: true, placeholder: 'denon-avr-x1400h.local' }))),
-      h('div', { className: 'mt-3' }, h('strong', {}, 'Show in HomeKit')),
-      choice(receiver, redraw, {
-        label: 'TV with remote', hint: 'Power, inputs, volume and the remote in one tile. Add it separately in the Home app.', key: 'devices',
-        create: () => ({ name: name(), inputs: [] }), draw: television(redraw), more: 'Add TV for another zone',
-      }),
-      choice(receiver, redraw, {
-        label: 'Volume control', hint: 'A light bulb or fan that sets the volume, also with Siri.', key: 'volumeControl',
-        create: () => ({ name: `${name()} Volume`, volumeLimit: 60 }), more: 'Add volume control',
-        draw: (entry, removeEntry, removable) => item(removeEntry, removable, h('div', { className: 'fields' },
-          field('Name', input(entry, 'name', { label: 'Name', required: true })),
-          field('Zone', zone(entry)),
-          field('Show as', select(entry, 'controlType', VOLUME_TYPES, 'bulb', 'Show as')),
-          field('Highest volume', input(entry, 'volumeLimit', { label: 'Highest volume', type: 'number', min: 0, max: 100, placeholder: 'No limit' })))),
-      }),
-      choice(receiver, redraw, {
-        label: 'Power switch', hint: 'On if the receiver is on, with any input.', key: 'switches', mine: isPower,
-        create: () => ({ name: `${name()} Power`, pollAllInput: true }), more: 'Add power switch',
-        draw: (entry, removeEntry, removable) => item(removeEntry, removable, h('div', { className: 'fields' },
-          field('Name', input(entry, 'name', { label: 'Name', required: true })),
-          field('Zone', zone(entry)),
-          field('Input when switched on', inputCode(entry, 'inputID', { label: 'Input when switched on', placeholder: 'Last used' })),
-          field('Start volume', defaultVolume(entry)))),
-      }),
-      choice(receiver, redraw, {
-        label: 'Input switches', hint: 'A switch for each input you choose.', key: 'switches', mine: entry => !isPower(entry),
-        heading: h('div', { className: 'indent' }, columns('Input', 'Name in HomeKit', 'Start volume', 'Zone')),
-        create: () => ({}), more: 'Add input switch',
-        draw: (entry, removeEntry) => h('div', { className: 'indent mt-1 row-fields' },
-          inputCode(entry, 'inputID', { required: true }),
-          input(entry, 'name', { label: 'Name in HomeKit', placeholder: 'Name in HomeKit', required: true }),
-          defaultVolume(entry), zone(entry), removeButton('Remove switch', removeEntry)),
-      }),
-      h('div', { className: 'choice' },
-        tick('HEOS', 'Only for receivers with HEOS. Changes show up right away, and the remote controls HEOS music.', heos, on => {
-          set(receiver, 'heos', on ? true : undefined);
-          if (!on) {
-            set(receiver, 'heosControl', undefined);
-          }
-          redraw();
-        }),
-        receiver.heosControl?.length ? h('div', { className: 'indent' }, columns('Name in HomeKit', 'HEOS Favorite')) : undefined,
-        heos ? (receiver.heosControl ?? []).map(entry => h('div', { className: 'indent mt-1 row-fields' },
-          input(entry, 'name', { label: 'Name in HomeKit', placeholder: 'Name in HomeKit', required: true }),
-          input(entry, 'favorite', { label: 'HEOS Favorite', type: 'number', min: 1, placeholder: 'Empty: play/pause' }),
-          removeButton('Remove switch', () => {
-            /* HEOS itself stays on */
-            receiver.heos = true;
-            set(receiver, 'heosControl', receiver.heosControl.filter(other => other !== entry));
-            redraw();
-          }))) : undefined,
-        heos ? h('div', { className: 'indent mt-1' }, addButton('Add HEOS music switch', () => {
-          set(receiver, 'heosControl', [...(receiver.heosControl ?? []), {}]);
-          redraw();
-        })) : undefined),
-      h('details', {}, h('summary', {}, 'Connection'),
-        field('Control through', select(receiver, 'port', PORTS, 'auto', 'Control through'), 'Automatic is right for most receivers.')),
-      h('div', { className: 'mt-3 text-end' }, button('Remove receiver', remove, 'btn-danger')));
-    check();
+  const connect = async () => {
+    const host = String(receiver.host ?? '').trim();
+    const answer = { loading: true };
+    answers.set(receiver, host ? answer : {});
+    /* Only this line, as the user may just be clicking on something else in the card */
+    status.replaceChildren(...describeAnswer(receiver, connect));
+    if (!host) {
+      return;
+    }
+    const result = await homebridge.request('/options', { host })
+      .then(data => ({ data }), error => ({ error: error?.message || 'The receiver could not be read.' }));
+    /* Another address may have been filled in, or the receiver removed */
+    if (answers.get(receiver) !== answer) {
+      return;
+    }
+    answers.set(receiver, result);
+    if (result.data?.model && autoNamed.has(receiver)) {
+      suggestName(receiver, result.data.model);
+      save();
+    }
+    cards.get(receiver)?.();
   };
+
+  const choose = option => {
+    if (option) {
+      set(receiver, 'host', option.host);
+      cards.get(receiver)?.();
+      connect();
+    }
+  };
+
+  function redraw() {
+    keepPlace(card, () => {
+      const control = dataOf(receiver)?.control;
+      status.replaceChildren(...describeAnswer(receiver, connect));
+      card.replaceChildren(
+        h('div', { className: 'mb-2' }, describeFound(receiver, choose)),
+        h('div', { className: 'fields' },
+          field('Hostname or IP address', input(receiver, 'host', {
+            label: 'Hostname or IP address', required: true, placeholder: 'denon-avr-x1400h.local',
+            /* Not at once: this is also the start of a click on something else, which must not move away */
+            onchange: () => window.setTimeout(connect, 300),
+          })),
+          field('Name', input(receiver, 'name', { label: 'Receiver', placeholder: DEFAULT_NAME }))),
+        status,
+        h('div', { className: 'mt-3' }, h('strong', {}, 'Show in HomeKit')),
+        ...drawChoices(receiver, redraw).filter(Boolean),
+        h('details', {}, h('summary', {}, 'Connection'),
+          field('Control through', dropdown('Control through',
+            PORTS.map(([value, text]) => [value, value === 'auto' && control ? `${text} (now ${control})` : text]),
+            String(receiver.port ?? 'auto').toLowerCase(), value => set(receiver, 'port', value === 'auto' ? undefined : value)),
+          'Automatic is right for most receivers.')),
+        h('div', { className: 'mt-3 text-end' }, button('Remove receiver', remove, 'btn-danger')));
+    });
+    check();
+  }
+
+  cards.set(receiver, redraw);
   redraw();
+  if (receiver.host && !answers.has(receiver)) {
+    connect();
+  }
   return card;
 }
 
@@ -276,21 +564,22 @@ function generalSettings() {
         label: 'Seconds between updates', type: 'number', min: 1, step: 'any', placeholder: '3',
       }))),
     h('div', { className: 'mt-2' },
-      tick('Show debug messages in the normal log', 'To look for a problem without the debug mode of Homebridge.',
-        config.debugToInfo === true, on => set(config, 'debugToInfo', on)),
-      tick('Extended debug messages', 'Adds every step of the plugin.',
-        config.debugTrace === true, on => set(config, 'debugTrace', on))));
+      checkbox('Show debug messages in the normal log', config.debugToInfo === true, on => set(config, 'debugToInfo', on),
+        'To look for a problem without the debug mode of Homebridge.'),
+      checkbox('Extended debug messages', config.debugTrace === true, on => set(config, 'debugTrace', on), 'Adds every step of the plugin.')));
 }
 
 function draw() {
   const { receivers } = config;
   const add = () => {
-    receivers.push({ name: 'Denon Receiver', host: '' });
+    const receiver = { name: DEFAULT_NAME, host: '' };
+    autoNamed.add(receiver);
+    receivers.push(receiver);
     save();
     draw();
   };
+  cards.clear();
   document.getElementById('settings').replaceChildren(
-    h('datalist', { id: 'inputs' }, Object.entries(INPUTS).map(([value, label]) => h('option', { value, label }))),
     receivers.length ? h('p', { className: 'hint' },
       'You can change the address of a receiver at any time. HomeKit sees an accessory with another name as a new one.')
       : h('p', {}, 'Add your receiver, then choose what you want to see in HomeKit.'),
@@ -301,7 +590,7 @@ function draw() {
     })),
     h('div', { className: 'mb-3' }, button(receivers.length ? '+ Add another receiver' : '+ Add receiver', add, 'btn-primary')),
     generalSettings(),
-    ...(blocks.length > 1 ? [h('p', { className: 'hint' }, 'Your config has this plugin more than once. The others can be changed in the JSON config.')] : []));
+    ...(blocks.length > 1 ? [hint('Your config has this plugin more than once. The others can be changed in the JSON config.')] : []));
   check();
 }
 
@@ -313,6 +602,8 @@ async function start() {
   if (saved) {
     save();
   }
+  found = await homebridge.request('/receivers').catch(() => []);
+  cards.forEach(redraw => redraw());
 }
 
 start().catch(error => homebridge.toast.error(error.message));

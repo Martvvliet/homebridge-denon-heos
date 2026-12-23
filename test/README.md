@@ -32,6 +32,7 @@ The expected results come from Denon's documentation and from recorded answers o
 | AVR-X2000 | [protocol document](https://assets.denon.com/documentmaster/uk/avrx2000_e400_protocol%281010%29_v03.pdf) | MV00 |
 
 - The documents of the AVR-1713 and AVR-3313 say `SISMPLAY`. Denon corrected this to `SIMPLAY` in version 02 of the AVR-4520 document, so the tests use that.
+- `input-recordings.json` holds the parts about inputs of two recordings of denonavr, with the same license.
 - `http-status-recordings.json` and `AVR-X1600H-description.xml` come from the tests of [denonavr](https://github.com/ol-iver/denonavr) 1.3.3, MIT License, Copyright (c) 2016 Oliver Goetz. Only the five fields that the plugin needs are kept. The recording of the M-RC610 is left out, because extra spaces were added to it.
 - The 403 answers of newer models, and the pages that do work on port 8080, are described in [denonavr issue 32](https://github.com/ol-iver/denonavr/issues/32) and [openHAB issue 16747](https://github.com/openhab/openhab-addons/issues/16747).
 - [HEOS CLI Protocol Specification](https://assets.denon.com/documentmaster/us/heos_cli_protocolspecification-version_04062020.pdf)

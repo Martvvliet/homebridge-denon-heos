@@ -64,6 +64,22 @@ describe('Settings for each receiver', { concurrency: true }, () => {
     assert.equal(converted(fresh).receivers[0].id, 'denon.local');
   });
 
+  it('keep the number of an input if others are removed or added', async () => {
+    const receiver = await new FakeReceiver(protocol).listenHttp(8080);
+    const inputs = [{ inputID: 'GAME', name: 'Game', identifier: 1 }, { inputID: 'CD', name: 'CD', identifier: 0 },
+      { inputID: 'DVD', name: 'DVD', identifier: 1 }, { inputID: 'TV', name: 'TV' }];
+    const home = new Homebridge({ receivers: [{ name: 'Room', host: receiver.address, devices: [{ name: 'TV', inputs }] }] });
+    await home.waitForAccessories(1);
+    const numbers = home.find('TV').services.filter(({ UUID }) => UUID === Service.InputSource.UUID)
+      .map(service => [service.getCharacteristic(Characteristic.ConfiguredName).value, service.getCharacteristic(Characteristic.Identifier).value]);
+    const { Game, CD, DVD, TV } = Object.fromEntries(numbers);
+    assert.deepEqual([Game, CD, TV], [1, 0, 3]);
+    /* Written twice, so the second one gets another number */
+    assert.equal(new Set([Game, CD, DVD, TV]).size, 4);
+    receiver.zones['1'].input = 'GAME';
+    await eventually(async () => assert.equal(await home.tv('TV').get(Characteristic.ActiveIdentifier), 1), 10000);
+  });
+
   it('do not lose an accessory without address', () => {
     const { receivers } = converted({ switches: [{ name: 'Lost', inputID: 'CD' }] });
     assert.deepEqual(receivers, [{ name: 'Denon Receiver', host: '', switches: [{ name: 'Lost', inputID: 'CD' }] }]);

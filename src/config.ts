@@ -7,7 +7,7 @@ import type { Log } from './log.js';
 export type Port = 'auto' | 'telnet' | number;
 
 export interface InputConfig {
-  /** Position in the list of the user. HomeKit remembers inputs by this number. */
+  /** HomeKit remembers inputs by this number. It is the position in the list, or `identifier` in the config. */
   identifier: number;
   inputID: string;
   name: string;
@@ -102,10 +102,16 @@ function parsePort(value: unknown): Port {
 
 function parseInputs(value: unknown): InputConfig[] {
   const list: unknown[] = Array.isArray(value) ? value : [value];
-  return list.flatMap((item, identifier) => {
+  const entries: Entry[] = list.map(item => isEntry(item) ? item : { inputID: item });
+  const wanted = entries.map((entry, index) => {
+    const identifier = Number(text(entry.identifier) ?? NaN);
+    return Number.isInteger(identifier) && identifier >= 0 ? identifier : index;
+  });
+  let free = Math.max(-1, ...wanted) + 1;
+  return entries.flatMap((entry, index) => {
     /* An input can also be only the code, like "CD" */
-    const entry = isEntry(item) ? item : { inputID: item };
     const inputID = inputCode(entry.inputID);
+    const identifier = wanted.indexOf(wanted[index]) === index ? wanted[index] : free++;
     return inputID
       ? [{ identifier, inputID, name: text(entry.name) ?? inputID, defaultVolume: volume(entry.defaultVolume) ?? 0 }]
       : [];

@@ -6,8 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 Ideas for later:
-- Find the IP address of a receiver by itself.
 - Change the volume faster while the button of the remote is held.
+
+## [3.0.0-beta.4]
+### Added
+- The settings screen finds the receivers on your network, and reads the model, zones, inputs with their names and HEOS Favorites from the one you choose.
+- Inputs are now tick boxes, and other choices are dropdowns and a slider. Options that your receiver does not have are hidden.
+- Adding or removing an input of a TV does not change the scenes in HomeKit anymore, as every input has its own `identifier`.
 
 ## [3.0.0-beta.3]
 ### Added

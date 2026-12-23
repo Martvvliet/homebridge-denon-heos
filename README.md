@@ -75,7 +75,9 @@ Right: When settings the second dedicated switch, the input switches to Apple TV
 
 ## Config
 
-The easiest way is the settings screen of the plugin in the Homebridge UI. Add your receiver once, with its hostname or IP address, and tick what you want to see in HomeKit.
+The easiest way is the settings screen of the plugin in the Homebridge UI. Choose your receiver from the ones on your network, or type its hostname or IP address, and tick what you want to see in HomeKit.
+
+The screen reads the inputs with their names, the zones and the HEOS Favorites from the receiver, so it has to be connected to the network. If it does not answer, or is too old to tell its inputs, you choose from a standard list. In Docker the receivers are often not found by themselves, but typing the address works.
 
 <img src=https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/master/images/Settings.png>
 
@@ -121,7 +123,7 @@ The `"pollInterval"` is optional. It is the time between two updates in seconds,
 What a receiver shows in HomeKit is in the lists `"devices"`, `"volumeControl"`, `"switches"` and `"heosControl"`. Leave out what you do not want. Set `"zone"` to 2 or 3 for another zone. The available inputs for those zones are different than for zone 1.
 
 ### TV Accessories
-TV accessories are in `"devices"`. The `"switchInfoMenu"` can be set to true if you want to switch the settings and info button functionality. Default is false. The inputs are automatically ordered alphabetically in homekit, but do not change their order in the JSON, because scenes in HomeKit remember their position. Check the `InputsSample.json` for the correct inputs ID's. When the `"defaultInputID"` is set, it will automatically select that input when starting up the receiver. After that input is set, the default volume wil be triggered too. You can set `"defaultVolume"` if you want the plugin to set a volume when changing to that input.
+TV accessories are in `"devices"`. The `"switchInfoMenu"` can be set to true if you want to switch the settings and info button functionality. Default is false. The inputs are automatically ordered alphabetically in homekit, but do not change their order in the JSON, because scenes in HomeKit remember their position. The settings screen gives every input a fixed number for this, the `"identifier"`, so with that the order does not matter. Check the `InputsSample.json` for the correct inputs ID's. When the `"defaultInputID"` is set, it will automatically select that input when starting up the receiver. After that input is set, the default volume wil be triggered too. You can set `"defaultVolume"` if you want the plugin to set a volume when changing to that input.
 
 ### Switches
 Set `"pollAllInput"` to true if you want a main switch to turn off the receiver no matter the selected input. Default is false. You can set `"defaultVolume"` if you want the plugin to set a volume when changing to that input.

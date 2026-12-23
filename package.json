@@ -44,7 +44,8 @@
     "prepublishOnly": "npm run lint && npm run build",
     "watch": "npm run build && npm link && nodemon",
     "test": "npm run build && node --test --test-force-exit \"test/*.test.js\"",
-    "test:system": "node test/system/run.js"
+    "test:integration": "node test/integration/run.js",
+    "test:report": "node test/report.js"
   },
   "dependencies": {
     "@homebridge/plugin-ui-utils": "^2.3.1",

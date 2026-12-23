@@ -1,5 +1,5 @@
 /*
- * The receivers of the system test, and what the plugin has to do with them in HomeKit.
+ * The receivers of the integration test, and what the plugin has to do with them in HomeKit.
  *
  * The ones with a `home` are the test home: one receiver for every way in which the plugin has to
  * work. They run in Docker, to try with the Home app. The automatic test also uses all other models.

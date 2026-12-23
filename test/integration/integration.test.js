@@ -1,5 +1,5 @@
 /*
- * Tests the whole chain: a HomeKit controller, a real Homebridge with the plugin, and fake receivers.
+ * Tests how all parts work together: a HomeKit controller, a real Homebridge with the plugin, and fake receivers.
  * Every receiver is used from both sides, like a person with the Home app and one at the front panel.
  */
 import assert from 'node:assert/strict';
@@ -43,7 +43,7 @@ const becomesOneOf = (read, expected, what) => eventually(async () => {
   assert.ok(expected.includes(value), `${what}: ${value} is not ${expected.join(' or ')}`);
 });
 
-/* ONLY="HTTP 80" npm run test:system uses only the receivers with that in their name */
+/* ONLY="HTTP 80" npm run test:integration uses only the receivers with that in their name */
 const receivers = allReceivers(readModels()).filter(({ name }) => name.includes(process.env.ONLY ?? '')).map((receiver, index) =>
   ({ ...receiver, volumeType: receiver.home ? Object.keys(VOLUME_TYPES)[index % 3] : 'bulb' }));
 
@@ -52,7 +52,7 @@ for (let start = 0; start < receivers.length; start += RECEIVERS_PER_BRIDGE) {
   groups.push(receivers.slice(start, start + RECEIVERS_PER_BRIDGE));
 }
 
-describe('the whole system', { concurrency: true }, () => groups.forEach((group, number) => {
+describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((group, number) => {
   describe(`Homebridge ${number + 1}`, { concurrency: 1 }, () => {
     let homebridge;
     const fakes = new Map();

@@ -1,6 +1,6 @@
-# System test
+# Integration test
 
-The unit tests check the plugin by itself. This test checks the whole chain, in both directions:
+The unit tests check the plugin by itself. This test checks how all parts work together, in both directions:
 
     HomeKit controller <-> Homebridge <-> plugin <-> receiver
 
@@ -8,8 +8,8 @@ Only the ends are not real: a script does what the Home app does, and [fake rece
 
 ## The automatic test
 
-    npm run test:system
-    ONLY="HTTP 80" npm run test:system
+    npm run test:integration
+    ONLY="HTTP 80" npm run test:integration
 
 It uses all models of the fake receiver at the same time, and takes about a minute. The second line only uses receivers with that text in their name. On Linux it needs Python 3.9 and the right to use ports below 1024. On macOS and Windows it runs in Docker by itself. Nothing in your own Homebridge or home changes.
 
@@ -27,7 +27,7 @@ For every receiver it checks that:
 
 ## The test home
 
-One receiver for every way in which the plugin has to work, to try in the Home app:
+One receiver for every way in which the plugin has to work, for the [full system test](../../docs/test-report.md#3-full-system-test) with the Home app:
 
 | Name | Like | Control | Special |
 | --- | --- | --- | --- |
@@ -40,7 +40,7 @@ One receiver for every way in which the plugin has to work, to try in the Home a
 
 They run in Docker, next to a Homebridge that runs in Docker too:
 
-    cd test/system
+    cd test/integration
     node home.js start homebridge-test         # the name of the container of Homebridge
     node home.js config ~/homebridge-test/config.json
 

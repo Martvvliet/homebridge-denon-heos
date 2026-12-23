@@ -14,9 +14,9 @@ export class Homebridge {
 
   /** Give every Homebridge that runs at the same time another number, from 0 */
   constructor(platform, number = 0) {
-    this.folder = mkdtempSync(join(tmpdir(), 'denon-system-test-'));
+    this.folder = mkdtempSync(join(tmpdir(), 'denon-integration-test-'));
     this.pin = '246-80-135';
-    this.bridgeName = `System Test ${number + 1}`;
+    this.bridgeName = `Integration Test ${number + 1}`;
     /* Below the ports that the computer uses for its own connections */
     const port = 22000 + number * 100;
     writeFileSync(join(this.folder, 'config.json'), JSON.stringify({

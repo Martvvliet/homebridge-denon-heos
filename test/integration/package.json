@@ -1,5 +1,5 @@
 {
-  "name": "homebridge-denon-heos-system-test",
+  "name": "homebridge-denon-heos-integration-test",
   "description": "Tests the plugin in a real Homebridge, from HomeKit to the receiver and back.",
   "private": true,
   "type": "module",

@@ -37,6 +37,11 @@ export default tseslint.config(
     },
   },
   {
+    /* Mostly text */
+    files: ['test/report.js', 'test/system/testcase.js'],
+    rules: { 'max-len': 'off' },
+  },
+  {
     files: ['homebridge-ui/**/*.js'],
     languageOptions: {
       globals: { console: 'readonly', document: 'readonly', structuredClone: 'readonly', window: 'readonly' },

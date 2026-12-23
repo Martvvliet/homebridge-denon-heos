@@ -120,6 +120,9 @@ dist
 .yarn/build-state.yml
 .pnp.*
 
+# VS Code
+.vscode
+
 # Webstorm
 .idea
 

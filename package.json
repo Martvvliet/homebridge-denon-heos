@@ -43,7 +43,8 @@
     "lint": "eslint . --max-warnings=0",
     "prepublishOnly": "npm run lint && npm run build",
     "watch": "npm run build && npm link && nodemon",
-    "test": "npm run build && node --test --test-force-exit \"test/*.test.js\""
+    "test": "npm run build && node --test --test-force-exit \"test/*.test.js\"",
+    "test:system": "node test/system/run.js"
   },
   "dependencies": {
     "@homebridge/plugin-ui-utils": "^2.3.1",

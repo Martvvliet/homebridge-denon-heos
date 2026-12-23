@@ -1,0 +1,316 @@
+/*
+ * Tests the whole chain: a HomeKit controller, a real Homebridge with the plugin, and fake receivers.
+ * Every receiver is used from both sides, like a person with the Home app and one at the front panel.
+ */
+import assert from 'node:assert/strict';
+import { after, before, describe, test } from 'node:test';
+
+import { FakeReceiver } from './helpers/fakes.js';
+import { Homebridge } from './helpers/homebridge.js';
+import { HomeKitDevice } from './helpers/homekit.js';
+import { allReceivers, readModels, receiverConfig } from './receivers.js';
+
+/* A bridge can have 150 accessories */
+const RECEIVERS_PER_BRIDGE = 16;
+const VOLUME_TYPES = {
+  bulb: { service: 'Lightbulb', level: 'Brightness', sound: 'On', audible: [true, 1], silent: [false, 0] },
+  fan: { service: 'Fanv2', level: 'RotationSpeed', sound: 'Active', audible: [1], silent: [0] },
+  speaker: { service: 'Speaker', level: 'Volume', sound: 'Mute', audible: [false, 0], silent: [true, 1] },
+};
+const KEYS = { up: 4, down: 5, left: 6, right: 7, select: 8, back: 9, playPause: 11, information: 15 };
+
+const sleep = time => new Promise(resolve => setTimeout(resolve, time));
+
+/** The plugin polls, so a change takes a moment to arrive. */
+async function eventually(check, timeout = 10_000) {
+  for (const end = Date.now() + timeout; ;) {
+    try {
+      return await check();
+    } catch (error) {
+      if (Date.now() > end) {
+        throw error;
+      }
+    }
+    await sleep(100);
+  }
+}
+const becomes = (read, expected, what) => eventually(async () => {
+  const value = await read();
+  assert.deepEqual(value, expected, `${what}: ${JSON.stringify(value)} is not ${JSON.stringify(expected)}`);
+});
+const becomesOneOf = (read, expected, what) => eventually(async () => {
+  const value = await read();
+  assert.ok(expected.includes(value), `${what}: ${value} is not ${expected.join(' or ')}`);
+});
+
+/* ONLY="HTTP 80" npm run test:system uses only the receivers with that in their name */
+const receivers = allReceivers(readModels()).filter(({ name }) => name.includes(process.env.ONLY ?? '')).map((receiver, index) =>
+  ({ ...receiver, volumeType: receiver.home ? Object.keys(VOLUME_TYPES)[index % 3] : 'bulb' }));
+
+const groups = [];
+for (let start = 0; start < receivers.length; start += RECEIVERS_PER_BRIDGE) {
+  groups.push(receivers.slice(start, start + RECEIVERS_PER_BRIDGE));
+}
+
+describe('the whole system', { concurrency: true }, () => groups.forEach((group, number) => {
+  describe(`Homebridge ${number + 1}`, { concurrency: 1 }, () => {
+    let homebridge;
+    const fakes = new Map();
+    const homes = { bridge: undefined, televisions: new Map() };
+
+    const connect = async connectOne => {
+      homes.bridge = await connectOne(homes.bridge, homebridge.ports.get(homebridge.bridgeName));
+      await Promise.all(group.map(async ({ name }) =>
+        homes.televisions.set(name, await connectOne(homes.televisions.get(name), homebridge.ports.get(name)))));
+    };
+
+    before(async () => {
+      await Promise.all(group.map(async receiver => fakes.set(receiver.name, await FakeReceiver.start(receiver))));
+      homebridge = new Homebridge({ pollInterval: 1, receivers: group.map(receiver => receiverConfig(receiver, receiver.volumeType)) }, number);
+      await homebridge.start(group.length);
+      await connect((_, port) => HomeKitDevice.pair(port, homebridge.pin));
+    });
+
+    after(async () => {
+      [homes.bridge, ...homes.televisions.values()].forEach(device => device?.close());
+      await homebridge?.stop();
+      homebridge?.remove();
+      fakes.forEach(fake => fake.stop());
+    });
+
+    /** Everything of one receiver in HomeKit, and the receiver itself */
+    function setup(receiver) {
+      const { name, features, volumeType } = receiver;
+      const config = receiverConfig(receiver, volumeType);
+      const tv = (service, characteristic) => homes.televisions.get(name).item(name, service, characteristic);
+      const inBridge = (...item) => homes.bridge.item(...item);
+      const kind = VOLUME_TYPES[volumeType];
+      const inputs = config.devices[0].inputs.map(input => input.inputID);
+      const fake = fakes.get(name);
+      const power = tv('Television', 'Active');
+      return {
+        /** Ends when the receiver is really on. Through Telnet, a command can wait for a moment. */
+        turnOn: async () => {
+          await power.set(1);
+          await becomes(() => fake.zone(1).power, true, 'receiver on');
+        },
+        fake, power, config, inputs, features, kind, inBridge,
+        zones: Array.from({ length: features.zones - 1 }, (_, index) => index + 2),
+        input: tv('Television', 'ActiveIdentifier'),
+        key: tv('Television', 'RemoteKey'),
+        volume: tv('TelevisionSpeaker', 'Volume'),
+        mute: tv('TelevisionSpeaker', 'Mute'),
+        volumeButton: tv('TelevisionSpeaker', 'VolumeSelector'),
+        level: inBridge(`${name} Volume`, kind.service, kind.level),
+        sound: inBridge(`${name} Volume`, kind.service, kind.sound),
+        inputSwitch: inBridge(config.switches[0].name, 'Switch', 'On'),
+        zoneSwitch: zone => inBridge(`${name} Zone ${zone} Power`, 'Switch', 'On'),
+      };
+    }
+
+    const forAll = (title, body, choose = () => true) => describe(title, { concurrency: true }, () => {
+      for (const receiver of group.filter(choose)) {
+        test(`${receiver.name}${receiver.home ? ` (${receiver.model})` : ''}`, () => body(setup(receiver), receiver));
+      }
+    });
+
+    forAll('is found and shown', async ({ config, inputs }, { name, control, host, features }) => {
+      const tv = homes.televisions.get(name);
+      assert.ok(homebridge.log.includes(`Using ${control} to control receiver ${host}`), `not controlled through ${control}`);
+      if (features.web === 'lite' || features.web === 'full') {
+        await eventually(async () => {
+          assert.match(homebridge.log, new RegExp(`Receiver discovered in network: ${host}, model ${features.brand} ${features.name}`));
+          assert.equal(await tv.item(name, 'AccessoryInformation', 'Model').get(), `${features.brand} ${features.name}`);
+          assert.equal(await tv.item(name, 'AccessoryInformation', 'Manufacturer').get(), features.brand);
+        });
+      }
+      const sources = tv.services(name, 'InputSource');
+      assert.deepEqual(sources.map(source => HomeKitDevice.value(source, 'ConfiguredName')), config.devices[0].inputs.map(input => input.name));
+      assert.equal(sources.length, inputs.length);
+      for (const { name: accessory } of [...config.volumeControl, ...config.switches, ...config.heosControl]) {
+        assert.ok(homes.bridge.accessory(accessory));
+      }
+    });
+
+    forAll('the Home app controls the receiver', async ({
+      turnOn, fake, features, inputs, power, input, volume, mute, volumeButton, level, sound, kind, inputSwitch,
+    }) => {
+      const main = property => () => fake.zone(1)[property];
+      await turnOn();
+
+      for (const identifier of inputs.keys()) {
+        await input.set(identifier);
+        await becomes(main('input'), inputs[identifier], 'input');
+      }
+      await inputSwitch.set(true);
+      await becomes(main('input'), inputs[1], 'input of the switch');
+
+      await volume.set(42);
+      await becomes(main('volume'), 42, 'volume of the television');
+      await volumeButton.set(0);
+      await becomes(main('volume'), 42.5, 'volume button up');
+      await volumeButton.set(1);
+      await becomes(main('volume'), 42, 'volume button down');
+      await level.set(35);
+      await becomes(main('volume'), 35, 'volume accessory');
+      await level.set(100);
+      await becomes(main('volume'), 80, 'volume limit of the config');
+      await level.set(0);
+      await becomes(main('volume'), 0, 'lowest volume');
+      await volume.set(30);
+
+      await mute.set(true);
+      await becomes(main('mute'), true, 'mute of the television');
+      await sound.set(kind.audible[0]);
+      await becomes(main('mute'), false, 'sound of the volume accessory');
+      await sound.set(kind.silent[0]);
+      await becomes(main('mute'), true, 'silence of the volume accessory');
+      await mute.set(false);
+      await becomes(main('mute'), false, 'mute off');
+
+      await power.set(0);
+      await becomes(main('power'), false, 'power off');
+      assert.equal(fake.state.noSound, features.no_sound);
+    });
+
+    forAll('the receiver updates the Home app', async ({ turnOn, fake, inputs, power, input, volume, mute, level, sound, kind, inputSwitch }) => {
+      await turnOn();
+      await becomes(power.event, 1, 'power');
+      await fake.press('input', inputs[2]);
+      await becomes(input.event, 2, 'input');
+      await fake.press('input', inputs[1]);
+      await becomes(input.event, 1, 'input');
+      await becomesOneOf(inputSwitch.event, [true, 1], 'input switch');
+      await fake.press('raw', 'MV55');
+      await becomes(volume.event, 55, 'volume');
+      await becomes(level.event, 55, 'volume accessory');
+      await fake.press('volume', -4);
+      await becomes(volume.event, 53, 'volume knob');
+      await fake.press('mute');
+      await becomesOneOf(mute.event, [true, 1], 'mute');
+      await becomesOneOf(sound.event, kind.silent, 'silence of the volume accessory');
+      await fake.press('mute');
+      await becomesOneOf(sound.event, kind.audible, 'sound of the volume accessory');
+      await fake.press('power');
+      await becomes(power.event, 0, 'power off');
+      await becomes(power.get, 0, 'power off');
+      await becomesOneOf(inputSwitch.event, [false, 0], 'input switch off');
+    });
+
+    forAll('zones work on their own', async ({ turnOn, fake, zones, power, zoneSwitch, inBridge, features }, { name }) => {
+      await turnOn();
+      for (const zone of zones) {
+        await zoneSwitch(zone).set(true);
+        await becomes(() => fake.zone(zone).power, true, `zone ${zone} on`);
+      }
+      const before = fake.zone(1).volume;
+      if (features.zone_volume) {
+        for (const zone of zones) {
+          await inBridge(`${name} Zone ${zone} Volume`, 'Lightbulb', 'Brightness').set(20 + zone);
+          await becomes(() => fake.zone(zone).volume, 20 + zone, `volume of zone ${zone}`);
+          await inBridge(`${name} Zone ${zone} Volume`, 'Lightbulb', 'On').set(false);
+          await becomes(() => fake.zone(zone).mute, true, `mute of zone ${zone}`);
+        }
+        assert.equal(fake.zone(1).volume, before);
+        assert.equal(fake.zone(1).mute, false);
+      }
+      await power.set(0);
+      await becomes(() => fake.zone(1).power, false, 'main zone off');
+      for (const zone of zones) {
+        assert.equal(fake.zone(zone).power, true, `zone ${zone} stays on`);
+        await fake.press('power', undefined, zone);
+        await becomesOneOf(zoneSwitch(zone).event, [false, 0], `zone ${zone} off at the receiver`);
+      }
+      await becomes(power.get, 0, 'main zone off');
+    });
+
+    forAll('the remote works', async ({ turnOn, fake, power, input, inputs, key }) => {
+      await turnOn();
+      await input.set(0);
+      await becomes(() => fake.zone(1).input, inputs[0]);
+      const press = async (name, expected) => {
+        const { id } = fake.state.notice;
+        await key.set(KEYS[name]);
+        await eventually(() => assert.notEqual(fake.state.notice.id, id, `${name} did nothing`));
+        assert.equal(fake.state.notice.text, expected);
+      };
+      await press('up', 'Cursor Up');
+      await press('down', 'Cursor Down');
+      await press('left', 'Cursor Left');
+      await press('right', 'Cursor Right');
+      await press('select', 'Enter');
+      await press('back', 'Back');
+      if (fake.state.keys >= 2) {
+        await press('information', 'Info');
+      }
+      await power.set(0);
+    }, ({ features }) => features.keys > 0);
+
+    forAll('HEOS plays music', async ({ turnOn, fake, inBridge, inputs, power, input, key }, { name }) => {
+      const music = inBridge(`${name} Music`, 'Switch', 'On');
+      await turnOn();
+      await fake.press('raw', `SI${inputs[0]}`);
+      /* Another input than before, so this waits until the receiver really got the command */
+      await input.set(1);
+      await becomes(() => fake.zone(1).input, inputs[1], 'input');
+
+      await music.set(true);
+      await becomes(() => [fake.state.play, fake.zone(1).input], ['play', 'NET'], 'music on');
+      await becomes(input.event, inputs.indexOf('NET'), 'input NET in the Home app');
+      await key.set(KEYS.playPause);
+      await becomes(() => fake.state.play, 'pause', 'play/pause on the remote');
+      await becomesOneOf(music.event, [false, 0], 'music switch after the remote');
+      await fake.press('heos', 'play');
+      await becomesOneOf(music.event, [true, 1], 'music started at the receiver');
+      await music.set(false);
+      await becomes(() => fake.state.play, 'pause', 'music off');
+      await inBridge(`${name} Favorite 1`, 'Switch', 'On').set(true);
+      await becomes(() => fake.state.play, 'play', 'favorite');
+      await becomesOneOf(inBridge(`${name} Favorite 1`, 'Switch', 'On').event, [false, 0], 'favorite is a button');
+      await music.set(false);
+      await power.set(0);
+    }, ({ features }) => features.heos);
+
+    test('the receivers understood every command', () => {
+      const errors = group.flatMap(({ name }) => fakes.get(name).errors.map(error => `${name}: ${error}`))
+        /* The plugin tries both ports to find out what the receiver has */
+        .filter(error => !error.includes('port 8080: /goform/formMainZone_MainZoneXmlStatusLite.xml   <- does not exist'));
+      assert.deepEqual(errors, []);
+    });
+
+    test('Homebridge has nothing to complain about', () => {
+      assert.deepEqual(homebridge.problems, []);
+    });
+
+    forAll('a lost network connection is shown and restored', async ({ turnOn, fake, power, volume }) => {
+      await turnOn();
+      await becomes(power.event, 1, 'on');
+      await fake.press('plug', false);
+      await becomes(power.event, 0, 'shown as off');
+      await assert.rejects(volume.set(33), /-70402/, 'the Home app shows No Response');
+      await fake.press('plug', true);
+      await becomes(power.event, 1, 'back without help');
+      /* Telnet can still wait for its next attempt */
+      await eventually(() => volume.set(34), 15_000);
+      await becomes(() => fake.zone(1).volume, 34, 'control is back');
+    });
+
+    describe('after a restart of Homebridge', { concurrency: 1 }, () => {
+      before(async () => {
+        await Promise.all(group.map(({ name }) => fakes.get(name).press('raw', 'MV61')));
+        [homes.bridge, ...homes.televisions.values()].forEach(device => device.close());
+        await homebridge.stop();
+        await homebridge.start(group.length);
+        await connect((previous, port) => HomeKitDevice.reconnect(previous, port));
+      });
+
+      forAll('the pairing stays, and everything has the right state', async ({ fake, power, volume, level }) => {
+        await becomes(power.get, 1, 'power');
+        await becomes(volume.get, 61, 'volume');
+        await becomes(level.get, 61, 'volume accessory');
+        await power.set(0);
+        await becomes(() => fake.zone(1).power, false, 'still controllable');
+      });
+    });
+  });
+}));

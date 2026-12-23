@@ -1,0 +1,167 @@
+{
+ "version": "3.0.0-beta.8",
+ "date": "2026-12-23",
+ "node": "22.24.0",
+ "homebridge": "2.6.0",
+ "files": [
+  {
+   "file": "src/config.ts",
+   "lines": 250,
+   "unit": 248,
+   "integration": 229,
+   "together": 248
+  },
+  {
+   "file": "src/index.ts",
+   "lines": 11,
+   "unit": 11,
+   "integration": 11,
+   "together": 11
+  },
+  {
+   "file": "src/log.ts",
+   "lines": 30,
+   "unit": 28,
+   "integration": 28,
+   "together": 28
+  },
+  {
+   "file": "src/platform.ts",
+   "lines": 211,
+   "unit": 201,
+   "integration": 186,
+   "together": 205
+  },
+  {
+   "file": "src/settings.ts",
+   "lines": 10,
+   "unit": 10,
+   "integration": 10,
+   "together": 10
+  },
+  {
+   "file": "src/accessories/denonAccessory.ts",
+   "lines": 62,
+   "unit": 62,
+   "integration": 62,
+   "together": 62
+  },
+  {
+   "file": "src/accessories/heosAccessory.ts",
+   "lines": 55,
+   "unit": 55,
+   "integration": 55,
+   "together": 55
+  },
+  {
+   "file": "src/accessories/names.ts",
+   "lines": 74,
+   "unit": 67,
+   "integration": 49,
+   "together": 67
+  },
+  {
+   "file": "src/accessories/switchAccessory.ts",
+   "lines": 43,
+   "unit": 43,
+   "integration": 43,
+   "together": 43
+  },
+  {
+   "file": "src/accessories/tvAccessory.ts",
+   "lines": 157,
+   "unit": 155,
+   "integration": 152,
+   "together": 155
+  },
+  {
+   "file": "src/accessories/volumeAccessory.ts",
+   "lines": 55,
+   "unit": 54,
+   "integration": 55,
+   "together": 55
+  },
+  {
+   "file": "src/denon/commands.ts",
+   "lines": 78,
+   "unit": 78,
+   "integration": 78,
+   "together": 78
+  },
+  {
+   "file": "src/denon/discovery.ts",
+   "lines": 62,
+   "unit": 60,
+   "integration": 58,
+   "together": 60
+  },
+  {
+   "file": "src/denon/httpClient.ts",
+   "lines": 51,
+   "unit": 46,
+   "integration": 46,
+   "together": 46
+  },
+  {
+   "file": "src/denon/httpControl.ts",
+   "lines": 75,
+   "unit": 73,
+   "integration": 73,
+   "together": 75
+  },
+  {
+   "file": "src/denon/receiver.ts",
+   "lines": 320,
+   "unit": 305,
+   "integration": 278,
+   "together": 310
+  },
+  {
+   "file": "src/denon/receiverOptions.ts",
+   "lines": 241,
+   "unit": 235,
+   "together": 235
+  },
+  {
+   "file": "src/denon/telnetConnection.ts",
+   "lines": 133,
+   "unit": 129,
+   "integration": 131,
+   "together": 131
+  },
+  {
+   "file": "src/denon/telnetControl.ts",
+   "lines": 129,
+   "unit": 127,
+   "integration": 127,
+   "together": 127
+  },
+  {
+   "file": "src/denon/xml.ts",
+   "lines": 17,
+   "unit": 17,
+   "integration": 17,
+   "together": 17
+  },
+  {
+   "file": "src/heos/connectHeos.ts",
+   "lines": 41,
+   "unit": 41,
+   "integration": 39,
+   "together": 41
+  },
+  {
+   "file": "src/heos/favorites.ts",
+   "lines": 44,
+   "unit": 42,
+   "together": 42
+  },
+  {
+   "file": "src/heos/heosClient.ts",
+   "lines": 470,
+   "unit": 455,
+   "integration": 394,
+   "together": 455
+  }
+ ]
+}

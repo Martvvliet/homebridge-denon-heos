@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 220" width="880" height="220" role="img" aria-label="28 models, from 2005 to 2026. Every dot is a fake receiver in the integration tests, by the way the plugin controls it" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect width="880" height="220" rx="8" fill="#191919"/>
+<text x="28" y="36" fill="#efefef" font-size="18" font-weight="600" text-anchor="start">28 models, from 2005 to 2026</text>
+<text x="28" y="58" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="start">Every dot is a fake receiver in the integration tests, by the way the plugin controls it</text>
+<circle cx="33" cy="82" r="5" fill="#338ced"/>
+<text x="44" y="86" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="start">Telnet</text>
+<circle cx="115" cy="82" r="5" fill="#e76624"/>
+<text x="126" y="86" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="start">HTTP on port 80</text>
+<circle cx="260" cy="82" r="5" fill="#00a888"/>
+<text x="271" y="86" fill="#9c9c9c" font-size="13" font-weight="400" text-anchor="start">HTTP on port 8080</text>
+<line x1="28" x2="852" y1="180" y2="180" stroke="#383838"/>
+<text x="43" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2005</text>
+<circle cx="43" cy="166" r="9" fill="#338ced"><title>AVR-4806</title></circle>
+<text x="80.80952380952381" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2006</text>
+<text x="118.61904761904762" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2007</text>
+<text x="156.42857142857144" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2008</text>
+<circle cx="156.42857142857144" cy="166" r="9" fill="#338ced"><title>AVR-4308</title></circle>
+<text x="194.23809523809524" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2009</text>
+<circle cx="194.23809523809524" cy="166" r="9" fill="#338ced"><title>AVR-4810</title></circle>
+<text x="232.04761904761904" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2010</text>
+<circle cx="232.04761904761904" cy="166" r="9" fill="#e76624"><title>AVR-4311</title></circle>
+<text x="269.8571428571429" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2011</text>
+<circle cx="269.8571428571429" cy="166" r="9" fill="#e76624"><title>AVR-3312</title></circle>
+<text x="307.6666666666667" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2012</text>
+<circle cx="307.6666666666667" cy="166" r="9" fill="#e76624"><title>AVR-1713</title></circle>
+<circle cx="307.6666666666667" cy="142" r="9" fill="#e76624"><title>AVR-3313</title></circle>
+<circle cx="307.6666666666667" cy="118" r="9" fill="#e76624"><title>AVR-4520</title></circle>
+<text x="345.4761904761905" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2013</text>
+<circle cx="345.4761904761905" cy="166" r="9" fill="#e76624"><title>AVR-X2000</title></circle>
+<circle cx="345.4761904761905" cy="142" r="9" fill="#e76624"><title>NR1604</title></circle>
+<text x="383.2857142857143" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2014</text>
+<circle cx="383.2857142857143" cy="166" r="9" fill="#e76624"><title>AVR-X4100W</title></circle>
+<circle cx="383.2857142857143" cy="142" r="9" fill="#e76624"><title>AVR-X1100W</title></circle>
+<text x="421.0952380952381" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2015</text>
+<text x="458.9047619047619" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2016</text>
+<text x="496.7142857142857" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2017</text>
+<circle cx="496.7142857142857" cy="166" r="9" fill="#00a888"><title>AVR-X1400H</title></circle>
+<circle cx="496.7142857142857" cy="142" r="9" fill="#00a888"><title>SR6012</title></circle>
+<text x="534.5238095238095" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2018</text>
+<circle cx="534.5238095238095" cy="166" r="9" fill="#00a888"><title>AVR-X4500H</title></circle>
+<circle cx="534.5238095238095" cy="142" r="9" fill="#00a888"><title>AVC-X8500H</title></circle>
+<text x="572.3333333333334" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2019</text>
+<text x="610.1428571428571" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2020</text>
+<circle cx="610.1428571428571" cy="166" r="9" fill="#00a888"><title>AVC-X3700H</title></circle>
+<text x="647.952380952381" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2021</text>
+<circle cx="647.952380952381" cy="166" r="9" fill="#00a888"><title>AVR-X1700H</title></circle>
+<text x="685.7619047619048" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2022</text>
+<circle cx="685.7619047619048" cy="166" r="9" fill="#00a888"><title>AVR-S970H</title></circle>
+<circle cx="685.7619047619048" cy="142" r="9" fill="#00a888"><title>AVR-X2800H</title></circle>
+<circle cx="685.7619047619048" cy="118" r="9" fill="#00a888"><title>AVR-X3800H</title></circle>
+<text x="723.5714285714286" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2023</text>
+<circle cx="723.5714285714286" cy="166" r="9" fill="#00a888"><title>AVR-X4800H</title></circle>
+<circle cx="723.5714285714286" cy="142" r="9" fill="#00a888"><title>AVR-X1800H</title></circle>
+<circle cx="723.5714285714286" cy="118" r="9" fill="#00a888"><title>AVR-A1H</title></circle>
+<text x="761.3809523809524" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2024</text>
+<circle cx="761.3809523809524" cy="166" r="9" fill="#00a888"><title>AVC-A10H</title></circle>
+<text x="799.1904761904761" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2025</text>
+<text x="837" y="200" fill="#9c9c9c" font-size="12" font-weight="400" text-anchor="middle">2026</text>
+<circle cx="837" cy="166" r="9" fill="#338ced"><title>AVR-X3900H</title></circle>
+<circle cx="837" cy="142" r="9" fill="#00a888"><title>AVR-S980H</title></circle>
+<circle cx="837" cy="118" r="9" fill="#00a888"><title>AVR-X2900H</title></circle>
+</svg>

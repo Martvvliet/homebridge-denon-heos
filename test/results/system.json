@@ -1,0 +1,269 @@
+{
+  "version": "3.0.0-beta.6",
+  "date": "2026-12-23",
+  "tester": "Mart",
+  "general": {
+    "P1": {
+      "result": "pass",
+      "note": "All six TVs are there and show Off. The lamps and switches of HTTP 8080 HEOS are there too and also show Off."
+    },
+    "C2": {
+      "result": "pass",
+      "note": "Done with four TVs. All went on, with the right volume."
+    },
+    "C3": {
+      "result": "pass",
+      "note": "The right one went off, and the others stayed on."
+    },
+    "P2": {
+      "result": "pass",
+      "note": "All six panels show their model. In the Home app, Telnet Old and Telnet Web have no model, as these receivers do not tell it on the network."
+    },
+    "C1": {
+      "result": "pass",
+      "note": "The new names of a TV, a volume lamp and an input were still there after a restart."
+    }
+  },
+  "receivers": {
+    "HTTP 8080 HEOS": {
+      "1": {
+        "result": "pass",
+        "note": "The panel goes on with CBL/SAT and volume 30, every time. Off works directly too."
+      },
+      "2": {
+        "result": "pass",
+        "note": "Off after 3 seconds, on again after 3 seconds."
+      },
+      "3": {
+        "result": "pass",
+        "note": "With 3.0.0-beta.6 and the inputs numbered from 1, the order is CBL/SAT, DVD, Blu-ray, Game, HEOS Music. Each one arrives on the panel right away. Before that, the order was wrong."
+      },
+      "5": {
+        "result": "pass",
+        "note": "40 and the limit of 80 are right, and the lamp follows the knob almost instantly. Before that, some changes were missed until the Home app was closed and opened again."
+      },
+      "6": {
+        "result": "pass",
+        "note": "Muting with the lamp works, and the lamp follows the Mute button 4 out of 4 times. Before that, some changes were missed until the Home app was closed and opened again."
+      },
+      "7": {
+        "result": "pass",
+        "note": "Every key shows on the display, and a volume button gives a single step. Holding the button gives nothing more. That is a wish, not a part of this step. The iPhone first thought it was in another home, so the test home had to be chosen by hand."
+      },
+      "4": {
+        "result": "pass",
+        "note": "The TV follows DVD, Game and Blu-ray within 1 to 2 seconds. Before that, some changes were missed until the Home app was closed and opened again."
+      },
+      "8": {
+        "result": "pass",
+        "note": "Zone 2 follows the Home app, and the Home app follows power and volume from the front panel after 1 to 2 seconds. Zone 2 stays on when the TV goes off. Before that, some changes were missed until the Home app was closed and opened again."
+      },
+      "9": {
+        "result": "pass",
+        "note": "Music goes to HEOS Music and plays. The Music switch follows pause and play. The switch of Favorite 1 goes off after about a second."
+      },
+      "10": {
+        "result": "pass",
+        "note": "Off after about 5 seconds, and \"No Response\" when switching it on. Back about 1 second after plugging in."
+      }
+    },
+    "New HEOS": {
+      "1": {
+        "result": "pass",
+        "note": "The panel follows power."
+      },
+      "2": {
+        "result": "pass",
+        "note": "The Home app follows power."
+      },
+      "3": {
+        "result": "pass",
+        "note": "CBL/SAT, Blu-ray, Game 1, HEOS Music, CD, and all work."
+      },
+      "4": {
+        "result": "pass",
+        "note": "Works well from the panel too."
+      },
+      "5": {
+        "result": "pass",
+        "note": "40 and the limit of 80 are right, and the lamp goes back to 80."
+      },
+      "6": {
+        "result": "pass",
+        "note": "Works from both sides."
+      },
+      "7": {
+        "result": "pass",
+        "note": "The arrows, Back and volume work, also on HEOS Music. Play/pause works with HEOS Music. With other inputs the receiver does not know it, as Denon has no player keys in the protocol of models from 2022 on."
+      },
+      "8": {
+        "result": "pass",
+        "note": "Zones 2 and 3 work from both sides, power and volume, and stay on when the TV goes off. The Home app missed the first changes until it was opened again."
+      },
+      "10": {
+        "result": "pass",
+        "note": "Off after about 5 seconds, and \"No Response\" when switching it on. Back after plugging in."
+      },
+      "9": {
+        "result": "pass",
+        "note": "The Music and Favorite 1 switches show the right state, and the log shows that both reached the receiver."
+      }
+    },
+    "Telnet HEOS": {
+      "1": {
+        "result": "pass",
+        "note": "Works."
+      },
+      "2": {
+        "result": "pass",
+        "note": "Works."
+      },
+      "3": {
+        "result": "pass",
+        "note": "CBL/SAT, Blu-ray, Game, HEOS Music, CD, and all work."
+      },
+      "4": {
+        "result": "pass",
+        "note": "Works from both sides. Nothing takes longer than 2 seconds."
+      },
+      "5": {
+        "result": "pass",
+        "note": "The right values, also the limit of 80, from both sides."
+      },
+      "6": {
+        "result": "pass",
+        "note": "Works from both sides."
+      },
+      "7": {
+        "result": "pass",
+        "note": "The keys and volume work. Play/pause works with HEOS Music, and the receiver ignores it with other inputs."
+      },
+      "8": {
+        "result": "pass",
+        "note": "Works well."
+      },
+      "9": {
+        "result": "pass",
+        "note": "Works well."
+      },
+      "10": {
+        "result": "pass",
+        "note": "Works well, after about 5 seconds."
+      }
+    },
+    "HTTP 80": {
+      "1": {
+        "result": "pass",
+        "note": "Works."
+      },
+      "2": {
+        "result": "pass",
+        "note": "Works."
+      },
+      "3": {
+        "result": "pass",
+        "note": "CBL/SAT, DVD, Blu-ray, Game, Network, and all work."
+      },
+      "4": {
+        "result": "pass",
+        "note": "Works from both sides."
+      },
+      "5": {
+        "result": "pass",
+        "note": "Works from both sides."
+      },
+      "6": {
+        "result": "pass",
+        "note": "Works from both sides."
+      },
+      "7": {
+        "result": "pass",
+        "note": "All keys work, also play/pause."
+      },
+      "8": {
+        "result": "pass",
+        "note": "Works."
+      },
+      "10": {
+        "result": "pass",
+        "note": "Off after about 5 seconds, \"No Response\" when switching it on, and back right after plugging in."
+      }
+    },
+    "Telnet Web": {
+      "1": {
+        "result": "pass",
+        "note": "Works."
+      },
+      "2": {
+        "result": "pass",
+        "note": "Works."
+      },
+      "3": {
+        "result": "pass",
+        "note": "DVD, CD, Tuner, and all work."
+      },
+      "4": {
+        "result": "pass",
+        "note": "Works from both sides."
+      },
+      "5": {
+        "result": "pass",
+        "note": "Works from both sides."
+      },
+      "6": {
+        "result": "pass",
+        "note": "Works from both sides."
+      },
+      "7": {
+        "result": "pass",
+        "note": "All keys work, also play/pause. This model ignores the information key."
+      },
+      "8": {
+        "result": "pass",
+        "note": "Works."
+      },
+      "10": {
+        "result": "pass",
+        "note": "Off after about 5 seconds, \"No Response\" when switching it on, and back right after plugging in."
+      }
+    },
+    "Telnet Old": {
+      "1": {
+        "result": "pass",
+        "note": "Works."
+      },
+      "2": {
+        "result": "pass",
+        "note": "Works."
+      },
+      "3": {
+        "result": "pass",
+        "note": "DVD, CD, Tuner, and all work."
+      },
+      "4": {
+        "result": "pass",
+        "note": "The Home app follows the panel. Some changes were missing in the opened TV tile until the Home app was opened again, while the log shows that Homebridge sent each one to the iPhone in 0.3 seconds."
+      },
+      "5": {
+        "result": "pass",
+        "note": "Works from both sides."
+      },
+      "6": {
+        "result": "pass",
+        "note": "Works from both sides."
+      },
+      "7": {
+        "result": "pass",
+        "note": "The volume buttons work. This model ignores all other keys, as it has none in its protocol."
+      },
+      "8": {
+        "result": "pass",
+        "note": "Works."
+      },
+      "10": {
+        "result": "pass",
+        "note": "Works."
+      }
+    }
+  }
+}

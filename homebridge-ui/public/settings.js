@@ -104,7 +104,10 @@ function h(tag, properties = {}, ...children) {
       element.setAttribute(key, value);
     }
   }
-  element.append(...children.flat(Infinity).filter(child => child !== undefined));
+  for (const child of children.flat(Infinity).filter(value => value !== undefined)) {
+    /* Not append() with a text: some browser extensions watch what is added to a page, and fail if it is not an element */
+    element.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
+  }
   return element;
 }
 
@@ -166,7 +169,7 @@ function volumeSlider(entry) {
   });
   slider.value = String(current);
   const row = field('Highest volume: ', slider);
-  row.firstChild.append(shown);
+  row.firstChild.appendChild(shown);
   return row;
 }
 
@@ -248,10 +251,10 @@ function inputSelect(receiver, entry, key, { label, empty, required = false, onc
     redraw();
   }, { required });
   if (rest.length) {
-    select.append(h('optgroup', { label: tellsInputs(receiver) ? 'Hidden on the receiver' : 'Other models' },
+    select.appendChild(h('optgroup', { label: tellsInputs(receiver) ? 'Hidden on the receiver' : 'Other models' },
       rest.map(option => h('option', { value: option.inputID }, inputLabel(option)))));
   }
-  select.append(h('option', { value: other }, 'Another code…'));
+  select.appendChild(h('option', { value: other }, 'Another code…'));
   return select;
 }
 

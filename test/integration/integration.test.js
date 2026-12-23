@@ -85,7 +85,9 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
       const tv = (service, characteristic) => homes.televisions.get(name).item(name, service, characteristic);
       const inBridge = (...item) => homes.bridge.item(...item);
       const kind = VOLUME_TYPES[volumeType];
-      const inputs = config.devices[0].inputs.map(input => input.inputID);
+      /* As the receiver reports them: models from 2022 on call GAME "GAME1" */
+      const reported = code => code === 'GAME' && features.inputs.includes('GAME1') ? 'GAME1' : code;
+      const inputs = config.devices[0].inputs.map(input => reported(input.inputID));
       const fake = fakes.get(name);
       const power = tv('Television', 'Active');
       return {

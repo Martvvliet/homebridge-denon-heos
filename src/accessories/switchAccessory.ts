@@ -1,6 +1,7 @@
 import type { PlatformAccessory, Service } from 'homebridge';
 
 import type { SwitchConfig } from '../config.js';
+import { findInput } from '../denon/commands.js';
 import type { ZoneState } from '../denon/control.js';
 import type { Receiver } from '../denon/receiver.js';
 import type { DenonPlatform } from '../platform.js';
@@ -27,7 +28,7 @@ export class SwitchAccessory extends DenonAccessory {
 
   private isOn(state: Readonly<ZoneState>): boolean {
     const { inputID, pollAllInput } = this.config;
-    return state.power && (pollAllInput || !inputID || state.input === inputID);
+    return state.power && (pollAllInput || !inputID || !!findInput([{ inputID }], state.input));
   }
 
   private async setOn(on: boolean) {

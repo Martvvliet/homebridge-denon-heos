@@ -4,9 +4,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-Ideas for later:
-- Change the volume faster while the button of the remote is held.
+## [3.0.0-beta.8]
+### Fixed
+- An input or switch that is set up as `GAME` also works with receivers from 2022 on. These call it `GAME1`, so HomeKit did not show it as selected.
 
 ## [3.0.0-beta.7]
 ### Fixed

@@ -48,19 +48,24 @@ function chooseInputs({ inputs }) {
 }
 
 /** What to select for a receiver in the settings of the plugin: everything that the model supports. */
-export function receiverConfig({ name, host, features }, volumeType = 'bulb') {
+export function receiverConfig({ name, host, home, features }, volumeType = 'bulb') {
   const inputs = chooseInputs(features);
+  /* Models from 2022 on also accept GAME, like in an older config. Outside the test home, try that. */
+  const configured = code => code === 'GAME1' && !home ? 'GAME' : code;
   const zones = Array.from({ length: features.zones }, (_, index) => index + 1);
   const label = zone => zone === 1 ? name : `${name} Zone ${zone}`;
   return {
     name,
     host,
     heos: features.heos,
-    devices: [{ name, inputs: inputs.map((inputID, index) => ({ inputID, name: features.names[inputID] ?? inputID, identifier: index + 1 })) }],
+    devices: [{
+      name,
+      inputs: inputs.map((inputID, index) => ({ inputID: configured(inputID), name: features.names[inputID] ?? inputID, identifier: index + 1 })),
+    }],
     volumeControl: zones.filter(zone => zone === 1 || features.zone_volume)
       .map(zone => ({ name: `${label(zone)} Volume`, zone, controlType: zone === 1 ? volumeType : 'bulb', volumeLimit: 80 })),
     switches: [
-      { name: `${name} ${inputs[1].replace('/', ' ')}`, zone: 1, inputID: inputs[1] },
+      { name: `${name} ${inputs[1].replace('/', ' ')}`, zone: 1, inputID: configured(inputs[1]) },
       ...zones.slice(1).map(zone => ({ name: `${label(zone)} Power`, zone, pollAllInput: true })),
     ],
     heosControl: features.heos ? [{ name: `${name} Music` }, { name: `${name} Favorite 1`, favorite: 1 }] : [],

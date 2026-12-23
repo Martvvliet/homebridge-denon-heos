@@ -9,8 +9,8 @@ Made by `npm run test:report`, so do not change this file by hand.
 
 | Level | Done by | Version | Date | Tests passed | Result |
 | --- | --- | --- | --- | --- | --- |
-| [1. Unit tests](#1-unit-tests) | computer | 3.0.0-beta.7 | 2026-12-23 | 440 of 440 | ✅ Passed |
-| [2. Integration tests](#2-integration-tests) | computer | 3.0.0-beta.7 | 2026-12-23 | 222 of 222 | ✅ Passed |
+| [1. Unit tests](#1-unit-tests) | computer | 3.0.0-beta.8 | 2026-12-23 | 443 of 443 | ✅ Passed |
+| [2. Integration tests](#2-integration-tests) | computer | 3.0.0-beta.8 | 2026-12-23 | 222 of 222 | ✅ Passed |
 | [3. Full system test](#3-full-system-test) | person | 3.0.0-beta.6 | 2026-12-23 | 62 of 62 | ✅ Passed |
 | [4. Physical system test](#4-physical-system-test) | person | – | – | – | ⏳ Still to be done |
 
@@ -33,15 +33,15 @@ Made by `npm run test:report`, so do not change this file by hand.
 | [config.ts](../src/config.ts) | 250 | 99% | 91% | 99% |
 | [index.ts](../src/index.ts) | 11 | 100% | 100% | 100% |
 | [log.ts](../src/log.ts) | 30 | 93% | 93% | 93% |
-| [platform.ts](../src/platform.ts) | 204 | 95% | 90% | 97% |
+| [platform.ts](../src/platform.ts) | 211 | 95% | 88% | 97% |
 | [settings.ts](../src/settings.ts) | 10 | 100% | 100% | 100% |
 | [accessories/denonAccessory.ts](../src/accessories/denonAccessory.ts) | 62 | 100% | 100% | 100% |
 | [accessories/heosAccessory.ts](../src/accessories/heosAccessory.ts) | 55 | 100% | 100% | 100% |
 | [accessories/names.ts](../src/accessories/names.ts) | 74 | 90% | 66% | 90% |
-| [accessories/switchAccessory.ts](../src/accessories/switchAccessory.ts) | 42 | 100% | 100% | 100% |
-| [accessories/tvAccessory.ts](../src/accessories/tvAccessory.ts) | 158 | 98% | 96% | 98% |
+| [accessories/switchAccessory.ts](../src/accessories/switchAccessory.ts) | 43 | 100% | 100% | 100% |
+| [accessories/tvAccessory.ts](../src/accessories/tvAccessory.ts) | 157 | 98% | 96% | 98% |
 | [accessories/volumeAccessory.ts](../src/accessories/volumeAccessory.ts) | 55 | 98% | 100% | 100% |
-| [denon/commands.ts](../src/denon/commands.ts) | 69 | 100% | 100% | 100% |
+| [denon/commands.ts](../src/denon/commands.ts) | 78 | 100% | 100% | 100% |
 | [denon/discovery.ts](../src/denon/discovery.ts) | 62 | 96% | 93% | 96% |
 | [denon/httpClient.ts](../src/denon/httpClient.ts) | 51 | 90% | 90% | 90% |
 | [denon/httpControl.ts](../src/denon/httpControl.ts) | 75 | 97% | 97% | 100% |
@@ -53,7 +53,7 @@ Made by `npm run test:report`, so do not change this file by hand.
 | [heos/connectHeos.ts](../src/heos/connectHeos.ts) | 41 | 100% | 95% | 100% |
 | [heos/favorites.ts](../src/heos/favorites.ts) | 44 | 95% | 0% | 95% |
 | [heos/heosClient.ts](../src/heos/heosClient.ts) | 470 | 96% | 83% | 96% |
-| **All files** | 2603 | 97% | 81% | 97% |
+| **All files** | 2619 | 97% | 80% | 97% |
 
 </details>
 
@@ -61,7 +61,7 @@ Made by `npm run test:report`, so do not change this file by hand.
 
 **What it proves:** each part of the plugin does what Denon's documents and recordings of real receivers say. The receivers are simulated, and Homebridge is reduced to its HomeKit library. The [sources](../test/README.md#sources) are listed with the tests.
 
-Version 3.0.0-beta.7, tested on 2026-12-23 with Node.js 22.24.0 and Homebridge 2.6.0.
+Version 3.0.0-beta.8, tested on 2026-12-23 with Node.js 22.24.0 and Homebridge 2.6.0.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/test-unit-dark.svg">
@@ -70,13 +70,13 @@ Version 3.0.0-beta.7, tested on 2026-12-23 with Node.js 22.24.0 and Homebridge 2
 
 | Part | What is tested | File | Result |
 | --- | --- | --- | --- |
-| Accessories | saved accessories and their ids, and mistakes in the config | [accessories.test.js](../test/accessories.test.js) | ✅ 18 |
+| Accessories | saved accessories and their ids, and mistakes in the config | [accessories.test.js](../test/accessories.test.js) | ✅ 20 |
 | Finding the control | choosing between HTTP and Telnet, and reading the model | [discovery.test.js](../test/discovery.test.js) | ✅ 6 |
 | HEOS in HomeKit | the music and favorite switches, the remote and instant updates | [heos.test.js](../test/heos.test.js) | ✅ 13 |
 | HEOS connection | everything that is sent and received, by paragraph of the specification | [heosClient.test.js](../test/heosClient.test.js) | ✅ 29 |
 | HTTP control | recorded status pages of real receivers, and control through port 80 and 8080 | [http.test.js](../test/http.test.js) | ✅ 139 |
 | Options of a receiver | what the settings screen reads from a receiver | [receiverOptions.test.js](../test/receiverOptions.test.js) | ✅ 6 |
-| Robustness | errors never stop Homebridge, and HomeKit always gets an answer | [robustness.test.js](../test/robustness.test.js) | ✅ 7 |
+| Robustness | errors never stop Homebridge, and HomeKit always gets an answer | [robustness.test.js](../test/robustness.test.js) | ✅ 8 |
 | Settings | hostnames, and converting an older config | [settings.test.js](../test/settings.test.js) | ✅ 7 |
 | Telnet control | every documented command and answer, for eight receivers | [telnet.test.js](../test/telnet.test.js) | ✅ 215 |
 
@@ -84,7 +84,7 @@ Version 3.0.0-beta.7, tested on 2026-12-23 with Node.js 22.24.0 and Homebridge 2
 
 **What it proves:** the parts work together. A script does what the Home app does: it pairs with a real Homebridge that runs the plugin, and controls [fake receivers](../test/fake-denon/fake_denon.py) of 28 models. It also presses buttons on the receivers, and checks that HomeKit hears about it. [More about this test](../test/integration/README.md).
 
-Version 3.0.0-beta.7, tested on 2026-12-23 with Node.js 22.24.0 and Homebridge 2.6.0.
+Version 3.0.0-beta.8, tested on 2026-12-23 with Node.js 22.24.0 and Homebridge 2.6.0.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/test-models-dark.svg">

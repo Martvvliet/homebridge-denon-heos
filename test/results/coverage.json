@@ -1,5 +1,5 @@
 {
- "version": "3.0.0-beta.7",
+ "version": "3.0.0-beta.8",
  "date": "2026-12-23",
  "node": "22.24.0",
  "homebridge": "2.6.0",
@@ -27,10 +27,10 @@
   },
   {
    "file": "src/platform.ts",
-   "lines": 204,
-   "unit": 194,
-   "integration": 184,
-   "together": 198
+   "lines": 211,
+   "unit": 201,
+   "integration": 186,
+   "together": 205
   },
   {
    "file": "src/settings.ts",
@@ -62,17 +62,17 @@
   },
   {
    "file": "src/accessories/switchAccessory.ts",
-   "lines": 42,
-   "unit": 42,
-   "integration": 42,
-   "together": 42
+   "lines": 43,
+   "unit": 43,
+   "integration": 43,
+   "together": 43
   },
   {
    "file": "src/accessories/tvAccessory.ts",
-   "lines": 158,
-   "unit": 156,
-   "integration": 153,
-   "together": 156
+   "lines": 157,
+   "unit": 155,
+   "integration": 152,
+   "together": 155
   },
   {
    "file": "src/accessories/volumeAccessory.ts",
@@ -83,10 +83,10 @@
   },
   {
    "file": "src/denon/commands.ts",
-   "lines": 69,
-   "unit": 69,
-   "integration": 69,
-   "together": 69
+   "lines": 78,
+   "unit": 78,
+   "integration": 78,
+   "together": 78
   },
   {
    "file": "src/denon/discovery.ts",

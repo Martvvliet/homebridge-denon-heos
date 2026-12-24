@@ -13,6 +13,7 @@ const LISTS = [
   'quickSelect',
   /* Sound modes */
   /* Sleep timer */
+  'sleepTimer',
   /* Dynamic Volume */
   /* All Zone Stereo */
   'switches',
@@ -28,6 +29,7 @@ const DEFAULT_NAMES = {
   quickSelect: 'Quick Select',
   /* Sound modes */
   /* Sleep timer */
+  sleepTimer: 'Sleep Timer',
   /* Dynamic Volume */
   /* All Zone Stereo */
   switches: 'Denon Input',

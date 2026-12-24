@@ -38,6 +38,7 @@ const UNIT_TESTS = {
   'quickSelect.test.js': ['Quick Select', 'the buttons, switching on first, and what goes before what in a scene'],
   /* Sound modes */
   /* Sleep timer */
+  'sleepTimer.test.js': ['Sleep timer', 'the minutes that are sent, and what the slider shows'],
   /* Dynamic Volume */
   /* All Zone Stereo */
   'robustness.test.js': ['Robustness', 'errors never stop Homebridge, and HomeKit always gets an answer'],

@@ -456,6 +456,53 @@
                 ]
               }
             },
+            "sleepTimer": {
+              "title": "Sleep timers",
+              "description": "A slider that switches the receiver off after 1 to 100 minutes: 30% is 30 minutes, and off cancels it.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "title": "Name",
+                    "type": "string",
+                    "default": "Sleep Timer",
+                    "minLength": 1
+                  },
+                  "zone": {
+                    "title": "Zone",
+                    "description": "Set if you want to use a specific zone.",
+                    "type": "integer",
+                    "default": 1,
+                    "maximum": 3,
+                    "minimum": 1
+                  },
+                  "controlType": {
+                    "title": "Show as",
+                    "description": "The slider shows what you chose last in HomeKit. To see the real timer of the receiver, select Telnet as its port. As a light bulb, \"turn off all lights\" also cancels the timer.",
+                    "type": "string",
+                    "oneOf": [
+                      {
+                        "title": "fan",
+                        "enum": [
+                          "fan"
+                        ]
+                      },
+                      {
+                        "title": "bulb",
+                        "enum": [
+                          "bulb"
+                        ]
+                      }
+                    ],
+                    "default": "fan"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            },
             "heosControl": {
               "title": "HEOS switches",
               "type": "array",

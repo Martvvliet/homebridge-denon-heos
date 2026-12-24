@@ -34,6 +34,13 @@ They were compared with these documents by reading, not by Denon or with a real 
 
 <!-- Sleep timer -->
 
+### Sleep timer (`sleepTimer`)
+
+- **Documented**: `SLP001` to `SLP120`, always with three digits, `SLPOFF`, the question `SLP?`, and the same with `Z2` and `Z3`. It is in the documents of the AVR-4311 (2010) and later ones up to 2019, but not in those of the AVR-4806 and AVR-4308. The AVR-3312 has it for the main zone only, and in 2019 zone 2 has it on some models.
+- **Not checked**: the document of 2022.
+- **Assumed**: `SLP` also works through HTTP. The answer to `SLP?` is the time that is left, rounded up. A zone in standby ignores the command.
+- **Only a real receiver can show**: if those are right, and which messages it sends when the time is over.
+
 <!-- Dynamic Volume -->
 
 <!-- All Zone Stereo -->

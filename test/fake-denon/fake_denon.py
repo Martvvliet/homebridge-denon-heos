@@ -44,6 +44,7 @@ The owner of this receiver renamed the Media Player to Apple TV, and does not us
 import argparse
 import asyncio
 import json
+import math
 import re
 import socket
 import struct
@@ -92,6 +93,7 @@ def model(name, year, inputs, web, zones=2, no_sound=0, keys=3, zone_volume=True
     return {"name": name, "year": year, "inputs": inputs.split(), "web": web, "zones": zones, "heos": web in ("lite", "speaker"),
             "speaker": web == "speaker",
             "no_sound": no_sound, "keys": keys, "zone_volume": zone_volume, "player": player, "led": led,
+            "sleep_zones": [] if year < 2010 or web == "speaker" else [1] if name == "AVR-3312" else list(range(1, zones + 1)),
             "brand": "Marantz" if name[:2] in ("NR", "SR") else "Denon"}
 
 
@@ -248,6 +250,9 @@ class Receiver:
         self.quick_input = {}
         # Sound modes
         # Sleep timer
+        # Minutes until a zone goes off. Denon's documents have SLP from 2010 on. The one of the AVR-3312 has it for the main
+        # zone only. For models without a document it is assumed to work for all zones.
+        self.sleep = {}                 # the end for each zone, if there is a timer
         # Dynamic Volume
         # All Zone Stereo
         self.notice = {"id": 0, "text": ""}     # short text on the display
@@ -256,6 +261,14 @@ class Receiver:
 
     def system_on(self):
         return any(zone["power"] for zone in self.zones.values())
+
+    def sleep_minutes(self, number):
+        """What is left of the sleep timer, rounded up. 0 if there is none."""
+        return max(1, math.ceil((self.sleep[number] - time.monotonic()) / 60)) if number in self.sleep else 0
+
+    def ended_timers(self):
+        """The commands that the ended sleep timers stand for: a guess, as the messages at the end are not documented."""
+        return ["ZMOFF" if number == 1 else f"Z{number}OFF" for number, end in self.sleep.items() if end <= time.monotonic()]
 
     def input_code(self, code):
         """The models from 2022 accept GAME, but report GAME1."""
@@ -348,6 +361,8 @@ class Receiver:
             if ended:
                 self.on_lines(ended)
         main = self.zones[1]
+        # A guess: a zone that goes off loses its timer without a message about it
+        self.sleep = {number: end for number, end in self.sleep.items() if self.zones[number]["power"]}
         if (main["volume"], main["mute"]) != volume:
             self.send_heos_sound()
         if self.play_state == "play" and not self.system_on() and lines and lines[-1] == "PWSTANDBY":
@@ -371,6 +386,14 @@ class Receiver:
             return [f"{quick[0]}{self.quick[quick[1]]}"]
         # Sound modes
         # Sleep timer
+        match = re.fullmatch(r"(?:Z([23]))?SLP\?", command)
+        if match:
+            number = int(match[1] or 1)
+            if number not in self.model["sleep_zones"]:
+                return None
+            # Not documented: this could also be the time that was set
+            minutes = self.sleep_minutes(number)
+            return [command[:-1] + (f"{minutes:03d}" if minutes else "OFF")]
         # Dynamic Volume
         # All Zone Stereo
         if command == "MV?" and self.model["heos"]:
@@ -417,6 +440,19 @@ class Receiver:
             return self.use_quick_select(command, *quick[1:])
         # Sound modes
         # Sleep timer
+        match = re.fullmatch(r"(?:Z([23]))?SLP(OFF|\d{3})", command)
+        if match:
+            number = int(match[1] or 1)
+            minutes = 0 if match[2] == "OFF" else int(match[2])
+            if number not in self.model["sleep_zones"] or (match[2] != "OFF" and not 1 <= minutes <= 120):
+                return None
+            if not self.zones[number]["power"]:     # a guess, no document tells what happens in standby
+                return []
+            self.sleep.pop(number, None)
+            if minutes:
+                self.sleep[number] = time.monotonic() + minutes * 60
+            self.notify(f"Sleep {f'{minutes}min' if minutes else 'Off'}")
+            return [command]
         # Dynamic Volume
         # All Zone Stereo
         match = re.fullmatch(r"(ZM|Z2|Z3)(ON|OFF)", command)
@@ -593,6 +629,7 @@ class FakeDenon:
         self.ssdp = None
         self.plugged = False
         self.problems = []
+        self.shown_minutes = []     # of the sleep timers
         self.use_model(model)
 
     def use_model(self, model):
@@ -684,6 +721,16 @@ class FakeDenon:
             receiver.log_state()
         self.check_network()
         return answer or []
+
+    async def watch_sleep_timers(self):
+        while True:
+            for command in self.receiver.ended_timers():
+                self.run_command(command, "sleep")
+            shown = [self.receiver.sleep_minutes(number) for number in self.receiver.zones]
+            if shown != self.shown_minutes:
+                self.shown_minutes = shown
+                changed()
+            await asyncio.sleep(0.5)
 
     def check_network(self):
         if not self.reachable() and self.writers:
@@ -1118,6 +1165,7 @@ class Panel:
             "quick": entry["quick"],
             # Sound modes
             # Sleep timer
+            "sleepZones": entry["sleep_zones"], "sleep": {number: receiver.sleep_minutes(number) for number in receiver.zones},
             # Dynamic Volume
             # All Zone Stereo
             "zones": [{**zone, "number": number, "name": receiver.input_name(zone["input"]),
@@ -1213,6 +1261,10 @@ class Panel:
         # Quick Select
         # Sound modes
         # Sleep timer
+        elif action == "sleep":
+            self.command(("" if number == 1 else f"Z{number}") + (f"SLP{int(value):03d}" if value else "SLPOFF"))
+        elif action == "later":
+            receiver.sleep = {timed: end - int(value) * 60 for timed, end in receiver.sleep.items()}
         # Dynamic Volume
         # All Zone Stereo
         elif action == "raw":
@@ -1325,10 +1377,12 @@ async def main():
             sys.exit(1)
     print("Type 'help' for commands, Ctrl+C to stop.\n", flush=True)
 
+    timers = asyncio.create_task(denon.watch_sleep_timers())
     lines = asyncio.Queue()
     threading.Thread(target=read_keyboard, args=(asyncio.get_running_loop(), lines), daemon=True).start()
     while await remote(denon, await lines.get()):
         pass
+    timers.cancel()
     if panel_server:
         panel_server.close()
     await denon.unplug()
@@ -1466,6 +1520,8 @@ header span:empty { display: none; }
     <!-- Quick Select -->
     <!-- Sound modes -->
     <!-- Sleep timer -->
+    <div class="row receiver-only" id="sleepRow"><span>Sleep timer</span><select id="sleep" aria-label="Sleep timer"><option value="0">Off</option></select>
+      <button data-action="later" data-value="10">10 minutes later</button><button data-action="later" data-value="1">1 minute later</button><b id="sleepLeft"></b></div>
     <!-- Dynamic Volume -->
     <!-- All Zone Stereo -->
     <div id="zones"></div>
@@ -1566,7 +1622,7 @@ function draw() {
   let x = 16;
   for (const [name, lit] of [['AUTO', on], ['HDMI', on && /SAT|DVD|BD|GAME|MPLAY|AUX|HDP|DVR/.test(main.input)], ['DIGITAL', false], ['ANALOG', false],
     ['S.BACK', false], ['DOLBY', on && /DOLBY/.test(state.soundMode)], ['dts', on && /DTS/.test(state.soundMode)], ['AUDYSSEY', false],
-    ['TUNED', tuner], ['STEREO', tuner], ['RDS', false], ['SLEEP', false]]) {
+    ['TUNED', tuner], ['STEREO', tuner], ['RDS', false], ['SLEEP', on && state.sleep[1] > 0]]) {
     lamp(name, x, 48, lit);
     x += g.measureText(name).width + 14;
   }
@@ -1673,6 +1729,8 @@ $('model').onchange = event => { statusPage = 0; send('model', event.target.valu
 /* Quick Select */
 /* Sound modes */
 /* Sleep timer */
+$('sleep').append(...Array.from({ length: 12 }, (_, index) => new Option(`${(index + 1) * 10} minutes`, (index + 1) * 10)));
+$('sleep').onchange = event => { send('sleep', Number(event.target.value)); event.target.blur(); };
 /* Dynamic Volume */
 /* All Zone Stereo */
 $('plug').onclick = () => send('plug', !state.plugged);
@@ -1771,6 +1829,11 @@ function update(next) {
   });
   /* Sound modes */
   /* Sleep timer */
+  $('sleepRow').style.display = next.sleepZones.length ? '' : 'none';
+  $('sleep').disabled = !main.power;
+  $('sleep').value = next.sleep[1];       /* Empty if it is not in the list, like 45 */
+  $('sleepLeft').textContent = Object.entries(next.sleep).filter(([, minutes]) => minutes)
+    .map(([zone, minutes]) => `${zone === '1' ? '' : `Zone ${zone}: `}${minutes} min left`).join(', ');
   /* Dynamic Volume */
   /* All Zone Stereo */
 

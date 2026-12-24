@@ -9,6 +9,7 @@ import { QuickSelectAccessory } from './accessories/quickSelectAccessory.js';
 import { homeKitName, NameStore } from './accessories/names.js';
 import { SubwooferAccessory } from './accessories/subwooferAccessory.js';
 import { SwitchAccessory } from './accessories/switchAccessory.js';
+import { SleepTimerAccessory } from './accessories/sleepTimerAccessory.js';
 import { TvAccessory } from './accessories/tvAccessory.js';
 import { VolumeAccessory } from './accessories/volumeAccessory.js';
 import { VolumeButtonAccessory } from './accessories/volumeButtonAccessory.js';
@@ -96,6 +97,7 @@ export class DenonPlatform implements DynamicPlatformPlugin {
     this.addQuickSelects(config);
     /* Sound modes */
     /* Sleep timer */
+    this.addSleepTimers(config);
     /* Dynamic Volume */
     /* All Zone Stereo */
     this.addVolumeControls(config);
@@ -153,6 +155,12 @@ export class DenonPlatform implements DynamicPlatformPlugin {
   /* Sound modes */
 
   /* Sleep timer */
+  private addSleepTimers(config: DenonConfig) {
+    for (const entry of config.sleepTimers) {
+      this.addAccessory(`${entry.name}${entry.idAddress}sleepTimer`, entry,
+        (receiver, accessory) => new SleepTimerAccessory(this, receiver, accessory, entry));
+    }
+  }
 
   /* Dynamic Volume */
 

@@ -8,6 +8,7 @@ const LISTS = [
   'volumeControl',
   'devices',
   /* Quick Select */
+  'quickSelect',
   /* Sound modes */
   /* Sleep timer */
   /* Dynamic Volume */
@@ -20,6 +21,7 @@ const DEFAULT_NAMES = {
   volumeControl: 'Denon Input',
   devices: 'Denon Receiver',
   /* Quick Select */
+  quickSelect: 'Quick Select',
   /* Sound modes */
   /* Sleep timer */
   /* Dynamic Volume */

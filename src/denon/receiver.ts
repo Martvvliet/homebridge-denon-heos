@@ -8,6 +8,7 @@ import {
 } from './commands.js';
 import type { Control, ZoneState } from './control.js';
 import { HttpControl } from './httpControl.js';
+import { quickSelectCommand } from './commands.js';
 import { TelnetControl } from './telnetControl.js';
 
 /** The receiver needs a moment to change its input before it accepts a volume */
@@ -63,6 +64,10 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
   private readonly volumeTimers = new Map<Zone, NodeJS.Timeout>();
   /** Questions about settings, and the zone they belong to */
   private readonly questions = new Map<string, Zone>();
+  /** Quick Selects that wait until their zone had time to start */
+  private readonly quickSelectTimers = new Map<Zone, NodeJS.Timeout>();
+  /** When a command switched the zone on */
+  private readonly startedAt = new Map<Zone, number>();
   private readonly inputTimers = new Map<Zone, NodeJS.Timeout>();
 
   private control?: Control;
@@ -116,6 +121,7 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
     this.stopped = true;
     clearTimeout(this.timer);
     [...this.volumeTimers.values(), ...this.inputTimers.values()].forEach(timer => clearTimeout(timer));
+    this.quickSelectTimers.forEach(timer => clearTimeout(timer));
     this.control?.stop();
   }
 
@@ -133,6 +139,12 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
   }
 
   async setPower(zone: Zone, on: boolean): Promise<void> {
+    /* On keeps a waiting Quick Select: a scene can switch on the zone that it is already starting */
+    if (!on) {
+      this.cancelQuickSelect(zone);
+    } else if (!this.states[zone].power) {
+      this.startedAt.set(zone, Date.now());
+    }
     clearTimeout(this.inputTimers.get(zone));
     await this.execute(control => control.setPower(zone, on));
     if (!on) {
@@ -145,6 +157,7 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
   async setInput(zone: Zone, input: string, defaultVolume = 0): Promise<void> {
     /* A chosen input goes before the default one */
     clearTimeout(this.inputTimers.get(zone));
+    this.cancelQuickSelect(zone);
     await this.send(inputCommand(zone, input));
     this.update(zone, { input });
 
@@ -159,6 +172,9 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
 
   /** Select an input when the receiver had time to start, unless somebody uses the zone before that. */
   scheduleDefaultInput(zone: Zone, input: string, defaultVolume: number) {
+    if (this.quickSelectTimers.has(zone)) {
+      return;
+    }
     clearTimeout(this.inputTimers.get(zone));
     this.inputTimers.set(zone, setTimeout(() => {
       if (this.states[zone].power) {
@@ -166,6 +182,52 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
           .catch((error: unknown) => this.log.error(`Could not select the default input: ${errorMessage(error)}`));
       }
     }, DEFAULT_INPUT_DELAY));
+  }
+
+  /**
+   * Load a Quick Select: an input, and what else is saved with it. What that is, only the receiver knows, so the next
+   * poll reads it. A zone that is off is switched on first.
+   */
+  async quickSelect(zone: Zone, number: number): Promise<void> {
+    this.cancelQuickSelect(zone);
+    /* A default input, or the volume of an earlier choice, must not replace what is saved */
+    clearTimeout(this.inputTimers.get(zone));
+    clearTimeout(this.volumeTimers.get(zone));
+
+    const isOn = this.states[zone].power;
+    const wait = isOn ? (this.startedAt.get(zone) ?? 0) + DEFAULT_INPUT_DELAY - Date.now() : DEFAULT_INPUT_DELAY;
+    if (wait <= 0) {
+      await this.sendQuickSelect(zone, number);
+      return;
+    }
+    /* Before switching on, so a TV that goes on in the same scene does not select its default input */
+    const timer = setTimeout(() => {
+      this.quickSelectTimers.delete(zone);
+      if (this.states[zone].power) {
+        this.sendQuickSelect(zone, number)
+          .catch((error: unknown) => this.log.error(`Could not load Quick Select ${number}: ${errorMessage(error)}`));
+      }
+    }, wait);
+    this.quickSelectTimers.set(zone, timer);
+    if (!isOn) {
+      try {
+        await this.setPower(zone, true);
+      } catch (error) {
+        if (this.quickSelectTimers.get(zone) === timer) {
+          this.cancelQuickSelect(zone);
+        }
+        throw error;
+      }
+    }
+  }
+
+  private sendQuickSelect(zone: Zone, number: number): Promise<void> {
+    return this.requireControl().send(quickSelectCommand(zone, number, /marantz/i.test(this.deviceInfo.manufacturer)));
+  }
+
+  private cancelQuickSelect(zone: Zone) {
+    clearTimeout(this.quickSelectTimers.get(zone));
+    this.quickSelectTimers.delete(zone);
   }
 
   async setVolume(zone: Zone, volume: number): Promise<void> {

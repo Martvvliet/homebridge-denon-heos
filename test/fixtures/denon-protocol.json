@@ -2,6 +2,7 @@
 	{
 		"model": "AVR-4806",
 		"source": "https://assets.denon.com/documentmaster/us/avr-4806_serialethernetprotocol_ver4_46_serialprotocol.pdf",
+		"quickSelects": {},
 		"minimumVolume": "MV99",
 		"secondAfterPowerOn": false,
 		"inputs": [
@@ -35,6 +36,7 @@
 	{
 		"model": "AVR-4308",
 		"source": "https://assets.denon.com/documentmaster/us/avr-4308ciserialprotocol_ver510a.pdf",
+		"quickSelects": { "1": 3 },
 		"minimumVolume": "MV99",
 		"secondAfterPowerOn": false,
 		"inputs": [
@@ -113,6 +115,7 @@
 	{
 		"model": "AVR-4311",
 		"source": "https://assets.denon.com/documentmaster/us/avr4311ci_avr4311_protocol_v7%202%200.pdf",
+		"quickSelects": { "1": 5, "2": 5, "3": 5 },
 		"minimumVolume": "MV99",
 		"secondAfterPowerOn": true,
 		"inputs": [
@@ -227,6 +230,7 @@
 	{
 		"model": "AVR-3312",
 		"source": "https://assets.denon.com/documentmaster/us/avr3312ci_avr3312_protocol_v7%206%200%20(2).pdf",
+		"quickSelects": { "1": 5, "2": 5, "3": 5 },
 		"minimumVolume": "MV99",
 		"secondAfterPowerOn": true,
 		"inputs": [
@@ -339,6 +343,7 @@
 	{
 		"model": "AVR-1713",
 		"source": "https://assets.denon.com/documentmaster/uk/avr1713_avr1613_protocol_v860.pdf",
+		"quickSelects": { "1": 5, "2": 5 },
 		"minimumVolume": "MV00",
 		"secondAfterPowerOn": true,
 		"inputs": [
@@ -385,6 +390,7 @@
 	{
 		"model": "AVR-3313",
 		"source": "https://assets.denon.com/documentmaster/fr/avr3313ci_protocol_v01.pdf",
+		"quickSelects": { "1": 5, "2": 5, "3": 5 },
 		"minimumVolume": "MV00",
 		"secondAfterPowerOn": true,
 		"inputs": [
@@ -506,6 +512,7 @@
 	{
 		"model": "AVR-4520",
 		"source": "https://assets.denon.com/documentmaster/us/avr4520ci_avr4520_protocol_v03.pdf",
+		"quickSelects": { "1": 5, "2": 5, "3": 5 },
 		"minimumVolume": "MV00",
 		"secondAfterPowerOn": true,
 		"inputs": [
@@ -640,6 +647,7 @@
 	{
 		"model": "AVR-X2000",
 		"source": "https://assets.denon.com/documentmaster/uk/avrx2000_e400_protocol(1010)_v03.pdf",
+		"quickSelects": { "1": 5, "2": 5 },
 		"minimumVolume": "MV00",
 		"secondAfterPowerOn": true,
 		"inputs": [

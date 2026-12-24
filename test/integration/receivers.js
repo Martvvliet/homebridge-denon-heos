@@ -63,6 +63,9 @@ export function receiverConfig({ name, host, home, features }, volumeType = 'bul
       inputs: inputs.map((inputID, index) => ({ inputID: configured(inputID), name: features.names[inputID] ?? inputID, identifier: index + 1 })),
     }],
     /* Quick Select */
+    /* Zone 2 only for receivers with two zones: the ones with three already have the most accessories */
+    quickSelect: zones.filter(zone => zone === 1 ? features.quick[0] : zone === 2 && zones.length === 2 && features.quick[1])
+      .map(zone => ({ name: `${label(zone)} Quick Select`, zone, number: zone === 1 ? 2 : 3 })),
     /* Sound modes */
     /* Sleep timer */
     /* Dynamic Volume */

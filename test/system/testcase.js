@@ -98,6 +98,14 @@ export const STEPS = [
 /* New in version 3.1, after the steps above */
 STEPS.push(
   /* Quick Select */
+  {
+    id: '14', title: 'Quick Select',
+    action: 'With the TV on, choose the first input and volume 20 in the Home app, and tap the switch "Quick Select" of this receiver. '
+      + 'Then choose the first input again, switch the TV off, and tap the switch once more.',
+    expected: () => 'Both times the panel shows "Quick Select 2" for a moment, and goes to Blu-ray with volume 40. '
+      + 'The second time, the receiver goes on first, and this happens about 8 seconds later. The TV in the Home app follows, and the switch goes off again by itself.',
+    skip: ({ features }) => features.quick[0] && features.inputs.includes('BD') ? undefined : 'no Quick Select with an input',
+  },
   /* Sound modes */
   /* Sleep timer */
   /* Dynamic Volume */

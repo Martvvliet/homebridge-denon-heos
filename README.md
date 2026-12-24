@@ -13,6 +13,7 @@ Control your Denon receiver with the Home app, Siri and the remote in Control Ce
 * **HEOS** (optional): play and pause music, or start a station from your HEOS Favorites.
 * More than one receiver, and zones 2 and 3.
 <!-- Quick Select -->
+* **Quick Select** (optional): a button for each Quick Select of your receiver.
 <!-- Sound modes -->
 <!-- Sleep timer -->
 <!-- Dynamic Volume -->
@@ -61,6 +62,10 @@ A switch for an input is on while the receiver is on and uses that input. Turn i
 | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Home_Input_Switches.gif" alt="Turning on the AUX switch turns off the Apple TV switch" width="300"> | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Home_Power_Switch.gif" alt="The Apple TV switch also turns on the power switch" width="300"> |
 
 <!-- Quick Select -->
+
+### Quick Select
+
+Many receivers have Quick Select buttons on the front or the remote. Each one remembers an input, and on most models also the volume and sound mode. You choose which of them you want in the Home app. If the receiver is off, the button turns it on first. This is new, and **not tested on a real receiver yet**. Read [how it works](#quick-select-buttons) before you use it.
 
 <!-- Sound modes -->
 
@@ -181,6 +186,23 @@ With `"heosControl"` you can add switches for HEOS music, also without `"heos"`.
 In older configs, `"devices"`, `"switches"` and `"volumeControl"` are not in a receiver, and every accessory has its own `"ip"`. These configs keep working. If you open the settings screen and press Save, they are changed into the new form. HomeKit keeps all accessories, with their rooms and automations. An older version of the plugin can not read the new form, so make a backup of your config if you may want to go back.
 
 <!-- Quick Select -->
+
+### Quick Select buttons
+Each entry in `"quickSelect"` gives one button, for example:
+
+```json
+"quickSelect": [{ "name": "Movie Night", "number": 1 }]
+```
+
+* `"number"`: the number of the Quick Select on the receiver, from 1 to 5. Many receivers have only 4 buttons.
+
+Good to know:
+* **You save a Quick Select on the receiver itself.** The manual of your receiver tells how. Usually you choose the input and volume you like, and then hold the button. The plugin never changes what is saved.
+* **If the receiver is off,** the button turns it on, and loads the Quick Select 8 seconds later, because the receiver needs time to start. If you turn the receiver off or choose an input before that, the Quick Select is not loaded.
+* **The volume can be higher than the limit of your volume control.** The receiver uses the volume that is saved with the Quick Select.
+* **It is a button,** so it goes off by itself. It does not show which Quick Select is active.
+* **Another zone** has its own ones, with `"zone": 2`. Not every receiver has them. Some models only accept them if `Amp Assign` is set to `Zone2` in the menu of the receiver.
+* **On a Marantz** this is called Smart Select. The plugin only knows that your receiver is a Marantz if it finds it in the network. In Docker that often does not work.
 
 <!-- Sound modes -->
 

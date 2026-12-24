@@ -40,6 +40,7 @@ The expected results come from Denon's documentation and from recorded answers o
 
 - `telnet.test.js`: Telnet control of eight receivers
 - `http.test.js`: HTTP control, with the port 80 (before 2016) and port 8080 (from 2016) behaviour
+- `subwoofer.test.js`: the switch that turns the subwoofer down, through HTTP and Telnet
 - `discovery.test.js`: choosing between HTTP and Telnet, and reading the device information
 - `robustness.test.js`: the Homebridge Verified rules, errors never stop Homebridge and HomeKit always gets an answer
 - `accessories.test.js`: saved accessories, a receiver that can't be reached, and mistakes in the config
@@ -79,6 +80,8 @@ The expected results come from Denon's documentation and from recorded answers o
 - `input-recordings.json` holds the parts about inputs of two recordings of denonavr, with the same license.
 - `http-status-recordings.json` and `AVR-X1600H-description.xml` come from the tests of [denonavr](https://github.com/ol-iver/denonavr) 1.3.3, MIT License, Copyright (c) 2016 Oliver Goetz. Only the five fields that the plugin needs are kept. The recording of the M-RC610 is left out, because extra spaces were added to it.
 - The 403 answers of newer models, and the pages that do work on port 8080, are described in [denonavr issue 32](https://github.com/ol-iver/denonavr/issues/32) and [openHAB issue 16747](https://github.com/openhab/openhab-addons/issues/16747).
+- The level of a subwoofer (`CVSW 38` to `62`, 50 is 0 dB, `00` is off) is in the documents of the AVR-1713 and AVR-X2000. Half steps like `495` are in recorded Telnet answers of ha_denonavr_plus, such as the one of an AVR-X4000.
+- The answer to `GetChLevel` of `AppCommand.xml` has the form of recordings of an AVR-X1700H: playing, idle and in standby. They are in the [branch all-changes of a copy of denonavr](https://github.com/TheEvilCoder42/denonavr/tree/all-changes).
 - [HEOS CLI Protocol Specification](https://assets.denon.com/documentmaster/us/heos_cli_protocolspecification-version_04062020.pdf)
 
 ## Limits
@@ -89,3 +92,4 @@ The expected results come from Denon's documentation and from recorded answers o
 - HEOS devices send an `ip` field in their list of players that is not in the document. The document also does not say if HEOS switches on a receiver in standby, so neither is certain.
 - The commands of these tests come from documents up to the AVR-X2000. The documents of 2015, 2019 and 2022 were compared with them by reading. See [what is documented](../docs/api-sources.md).
 - `AppCommand.xml`, the newer HTTP interface, is in none of Denon's documents.
+- The simulated receiver takes `CVSW` through HTTP and Telnet, tells a second subwoofer as `SW2`, and can ignore a level. When a real receiver ignores it is not documented.

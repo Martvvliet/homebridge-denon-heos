@@ -73,6 +73,7 @@ export function receiverConfig({ name, host, home, features }, volumeType = 'bul
       { name: `${name} ${inputs[1].replace('/', ' ')}`, zone: 1, inputID: configured(inputs[1]) },
       ...zones.slice(1).map(zone => ({ name: `${label(zone)} Power`, zone, pollAllInput: true })),
     ],
+    subwooferControl: [{ name: `${name} Subwoofer`, normalLevel: -2 }],
     heosControl: features.heos ? [{ name: `${name} Music` }, { name: `${name} Favorite 1`, favorite: 1 }] : [],
   };
 }

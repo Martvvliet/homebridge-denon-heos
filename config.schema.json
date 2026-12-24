@@ -383,6 +383,32 @@
                   "name"
                 ]
               }
+            },
+            "subwooferControl": {
+              "title": "Subwoofer switches",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "title": "Name",
+                    "type": "string",
+                    "default": "Subwoofer",
+                    "minLength": 1
+                  },
+                  "normalLevel": {
+                    "title": "Normal level",
+                    "description": "In dB. When the switch goes on, the subwoofer gets the level that it had before. This level is used if the receiver does not tell which one that was.",
+                    "type": "number",
+                    "default": 0,
+                    "maximum": 12,
+                    "minimum": -11.5
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
             }
           },
           "required": [

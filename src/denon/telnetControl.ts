@@ -1,6 +1,6 @@
 import { errorMessage, type Log } from '../log.js';
-import { inputCode, MAX_VOLUME, type Zone } from './commands.js';
-import type { Control, ReportState } from './control.js';
+import { inputCode, isSubwoofer, MAX_VOLUME, type Zone } from './commands.js';
+import type { Control, ReportState, ReportSubwoofers } from './control.js';
 import { TelnetConnection } from './telnetConnection.js';
 
 const PORT = 23;
@@ -28,6 +28,7 @@ export class TelnetControl implements Control {
     private readonly host: string,
     private readonly pollInterval: number,
     private readonly report: ReportState,
+    private readonly reportSubwoofers: ReportSubwoofers,
     private readonly onConnect: () => void,
     private readonly log: Log,
   ) {
@@ -76,6 +77,11 @@ export class TelnetControl implements Control {
     }
   }
 
+  async pollSubwoofers(): Promise<void> {
+    /* Tells every speaker that is used. Some models do not end the list, so do not wait for the end. */
+    await this.send('CV?');
+  }
+
   async setPower(zone: Zone, on: boolean): Promise<void> {
     if (zone !== 1) {
       return this.send(`Z${zone}${on ? 'ON' : 'OFF'}`);
@@ -116,6 +122,11 @@ export class TelnetControl implements Control {
       this.report(1, { volume: parseVolume(match[1]) });
     } else if ((match = /^SI(\S.*)$/.exec(line))) {
       this.report(1, { input: inputCode(match[1]) });
+    } else if ((match = /^CV(SW\d?) ?(\d{2})(5?)$/.exec(line))) {
+      /* 00 is off in Denon's documents, that is not a level */
+      if (isSubwoofer(match[1]) && match[2] !== '00') {
+        this.reportSubwoofers({ [match[1]]: Number(match[2]) + (match[3] ? 0.5 : 0) - 50 });
+      }
     } else if ((match = /^Z([23])(\S+)/.exec(line))) {
       this.handleZone(match[1] === '2' ? 2 : 3, match[2]);
     }

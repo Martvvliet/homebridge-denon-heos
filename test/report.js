@@ -21,6 +21,7 @@ const readVersion = path => JSON.parse(readFileSync(join(REPOSITORY, path, 'pack
 const UNIT_TESTS = {
   'telnet.test.js': ['Telnet control', 'every documented command and answer, for eight receivers'],
   'http.test.js': ['HTTP control', 'recorded status pages of real receivers, and control through port 80 and 8080'],
+  'subwoofer.test.js': ['Subwoofer', 'the level goes down and back, also after a restart'],
   'discovery.test.js': ['Finding the control', 'choosing between HTTP and Telnet, and reading the model'],
   'heosClient.test.js': ['HEOS connection', 'everything that is sent and received, by paragraph of the specification'],
   'heos.test.js': ['HEOS in HomeKit', 'the music and favorite switches, the remote and instant updates'],

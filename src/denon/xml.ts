@@ -10,6 +10,11 @@ export function elementText(xml: string, name: string): string | undefined {
   return match ? decode(match[1]) : undefined;
 }
 
+/** The content of every element with this name. The element can not contain itself. */
+export function blocks(xml: string, name: string): string[] {
+  return [...xml.matchAll(new RegExp(`<${name}>(.*?)</${name}>`, 'gs'))].map(match => match[1]);
+}
+
 /** Value on a status page: <Power><value>ON</value></Power> */
 export function statusValue(xml: string, name: string): string | undefined {
   const match = new RegExp(`<${name}>\\s*<value>([^<]*)</value>`).exec(xml);

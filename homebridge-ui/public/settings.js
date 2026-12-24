@@ -455,6 +455,15 @@ function drawChoices(receiver, redraw) {
         }, redraw),
         homeKitName(entry, true), startVolume(entry), zoneSelect(receiver, entry, redraw), removeButton('Remove switch', remove)),
     }),
+    choice(receiver, redraw, {
+      label: 'Subwoofer switch', explanation: 'Off turns the subwoofer down to -12 dB, for example at night. That is quieter, not silent.',
+      key: 'subwooferControl', create: () => ({ name: `${name} Subwoofer` }),
+      draw: (entry, remove, removable) => item(remove, removable, h('div', { className: 'fields' },
+        nameField(entry),
+        field('Normal level in dB', input(entry, 'normalLevel', {
+          label: 'Normal level in dB', type: 'number', min: -11.5, max: 12, step: 0.5, placeholder: '0',
+        }), 'Only used if the receiver does not tell which level it had.'))),
+    }),
     heosChoice(receiver, redraw),
     /* Quick Select */
     /* Sound modes */

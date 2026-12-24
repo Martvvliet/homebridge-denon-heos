@@ -34,6 +34,13 @@ They were compared with these documents by reading, not by Denon or with a real 
 
 <!-- Subwoofer -->
 
+### Subwoofer switch (`subwooferControl`)
+
+- **Documented**: `CVSW 38` to `CVSW 62` for -12 to +12 dB, with a third digit for half steps, `CVSW 00` for off, the question `CV?` that ends with `CVEND`, and `CVSW2` for receivers with a second subwoofer. The levels can change with the input and the sound mode, and Telnet then tells the new ones. All of it is in the documents of 2015 and 2019 too.
+- **From recordings**: reading the level through HTTP, with `GetChLevel` of `AppCommand.xml`. Only an AVR-X1700H was recorded.
+- **Assumed**: `CVSW` also works through HTTP. There is one report of this, for an AVR-X1500H.
+- **Only a real receiver can show**: if it takes a level while nothing is playing.
+
 <!-- Inputs in standby -->
 
 <!-- HEOS speakers -->

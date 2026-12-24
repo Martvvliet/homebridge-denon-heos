@@ -2,6 +2,9 @@ import { request as httpRequest } from 'node:http';
 
 const MAX_REDIRECTS = 5;
 
+/** The receiver answered, but does not have this page or does not allow it. */
+export class PageError extends Error {}
+
 function request(url: URL, timeout: number, body?: string): Promise<{ status: number; location?: string; body: string }> {
   return new Promise((resolve, reject) => {
     const fail = (error: Error) => reject(new Error(error.name === 'AbortError' || error.name === 'TimeoutError'
@@ -40,10 +43,10 @@ export async function getPage(address: string, timeout: number, body?: string): 
     }
     /* Some receivers send this text without the status code */
     if (response.status === 403 || response.body.startsWith('Error 403: Forbidden')) {
-      throw new Error(`${url.host} refused the request (403). Might be due to a wrong port, try 80, 8080 or telnet in the config`);
+      throw new PageError(`${url.host} refused the request (403). Might be due to a wrong port, try 80, 8080 or telnet in the config`);
     }
     if (response.status >= 400) {
-      throw new Error(`${url.host} answered with error ${response.status}`);
+      throw new PageError(`${url.host} answered with error ${response.status}`);
     }
     return response.body;
   }

@@ -14,6 +14,7 @@ const LISTS = [
   /* All Zone Stereo */
   'switches',
   'heosControl',
+  'subwooferControl',
 ];
 /* What the plugin uses for an accessory without a name. The name is part of its id in HomeKit. */
 const DEFAULT_NAMES = {
@@ -26,6 +27,7 @@ const DEFAULT_NAMES = {
   /* All Zone Stereo */
   switches: 'Denon Input',
   heosControl: 'HEOS Music',
+  subwooferControl: 'Subwoofer',
 };
 
 const isTrue = value => String(value).trim().toLowerCase() === 'true' || value === 1;

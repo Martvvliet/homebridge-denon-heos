@@ -1,4 +1,4 @@
-import type { Zone } from './commands.js';
+import type { Subwoofer, Zone } from './commands.js';
 
 export interface ZoneState {
   power: boolean;
@@ -9,6 +9,11 @@ export interface ZoneState {
   mute: boolean;
 }
 
+/** In dB, -12 to 12. Only the subwoofers that the receiver tells. */
+export type SubwooferLevels = Partial<Record<Subwoofer, number>>;
+
+export type ReportSubwoofers = (levels: SubwooferLevels) => void;
+
 /** Called with everything that is known about a zone after a response of the receiver. */
 export type ReportState = (zone: Zone, state: Partial<ZoneState>) => void;
 
@@ -17,6 +22,8 @@ export interface Control {
   readonly name: string;
   /** Ask for the state of a zone. The answers arrive through ReportState. */
   poll(zone: Zone): Promise<void>;
+  /** Ask for the levels of the subwoofers. The answer arrives through ReportSubwoofers, if the receiver tells them. */
+  pollSubwoofers(): Promise<void>;
   setPower(zone: Zone, on: boolean): Promise<void>;
   /**
    * Ask for a setting, like 'MS?'. The answer arrives through onLine. HTTP has no documented way to

@@ -7,7 +7,7 @@ import type { Zone } from './commands.js';
 import { discoverReceivers } from './discovery.js';
 import { getPage } from './httpClient.js';
 import { HttpControl } from './httpControl.js';
-import { decode, elementText } from './xml.js';
+import { blocks, decode, elementText } from './xml.js';
 
 /*
  * What the settings screen can offer for a receiver. Nothing here changes the receiver, and every
@@ -60,11 +60,6 @@ const CODES: Record<string, string> = {
 function toCode(name: string): string {
   const upper = name.toUpperCase();
   return CODES[upper] ?? upper.replace(/\s/g, '');
-}
-
-/** The content of every element with this name. The element can not contain itself. */
-function blocks(xml: string, name: string): string[] {
-  return [...xml.matchAll(new RegExp(`<${name}>(.*?)</${name}>`, 'gs'))].map(match => match[1]);
 }
 
 /** The values of a list on a status page, also if they are empty or in a second <value>. */

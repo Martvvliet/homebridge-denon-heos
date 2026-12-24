@@ -223,6 +223,8 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
       }
       await becomes(() => fake.zone(1).volume, 80, 'volume limit');
       await becomes(level.event, 80, 'volume limit in the Home app');
+      /* Telnet sends one command at a time, so the last ones can still wait */
+      await sleep(1000);
       await fake.press('raw', 'MV30');
       await becomes(level.event, 30, 'volume accessory after the limit');
       await becomes(level.get, 30, 'volume accessory after the limit');

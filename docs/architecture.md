@@ -6,7 +6,7 @@ This plugin connects Denon receivers, and probably Marantz ones, to HomeKit thro
 - **Receiver** holds the state of one receiver, and is the only thing the accessories talk to for normal control.
 - **Control** sends the commands and reads the state, through HTTP or Telnet.
 
-HEOS is an optional extra beside these layers. Without it, everything else works the same.
+HEOS is an optional extra beside these layers. Without it, everything else works the same. Only a [HEOS speaker without a receiver](#heos-speakers-without-a-receiver) uses nothing else.
 
 ## Overview
 
@@ -56,20 +56,23 @@ Several accessories can belong to the same receiver, such as a TV, three switche
 | `accessories/names.ts` | Names that HomeKit accepts, and names of TVs and inputs that were changed in the Home app |
 | `accessories/heosAccessory.ts` | A switch that plays and pauses HEOS music, or starts a HEOS Favorite |
 | `denon/receiver.ts` | The state of each zone, polling, finding a way to connect, and delayed commands |
+| `denon/audioDevice.ts` | What a `Receiver` and a `HeosSpeaker` share, for the volume control and the HEOS switches |
 | `denon/control.ts` | The interface that HTTP and Telnet both implement |
 | `denon/httpControl.ts`, `denon/httpClient.ts`, `denon/xml.ts` | Control through the web pages of the receiver |
 | `denon/telnetControl.ts`, `denon/telnetConnection.ts` | Control through Telnet, with a queue and automatic reconnection |
 | `denon/commands.ts` | Denon's command codes, the same for HTTP and Telnet |
 | `denon/discovery.ts` | Searches the network for the model, serial number and firmware |
-| `denon/receiverOptions.ts` | For the settings screen: finds receivers, and reads the model, zones, inputs and HEOS Favorites of one |
+| `denon/receiverOptions.ts` | For the settings screen: finds receivers and HEOS speakers, and reads the model, zones, inputs and HEOS Favorites of one |
 | `heos/favorites.ts` | Reads the names of the HEOS Favorites for the settings screen |
 | `heos/heosClient.ts` | The HEOS connection: commands, events and reconnecting. Uses nothing from Homebridge |
+| `heos/heosSpeaker.ts` | A HEOS speaker without a receiver: its state and volume, only through a `HeosClient` |
 | `heos/connectHeos.ts` | Connects a `HeosClient` to a `Receiver` |
 
 ## Settings
 
 `homebridge-ui/public` is the settings screen in the Homebridge UI. It is plain JavaScript without a build step. It uses the [custom settings screen of Homebridge](https://github.com/homebridge/plugin-ui-utils), which needs `customUi` and all options in `config.schema.json`.
 
+- `deviceType.js` decides if an address is a receiver or a HEOS speaker, or if the user has to choose.
 - `settings.js` draws the screen, and gives every change to Homebridge. Homebridge writes it when the user presses Save.
 - `homebridge-ui/server.js` runs on the Homebridge computer while the screen is open. It answers two questions of the screen: which receivers are on the network (`/receivers`), and what does this one have (`/options`). It only reads, and only on the local network.
 - What a receiver tells depends on its age. From 2012 it has a list of zones and inputs (`Deviceinfo.xml`), and from 2016 the names and hidden inputs are in `AppCommand.xml`. In 2010 and later the status page of the main zone has them. Older models tell nothing, and the screen offers a standard list. Nothing is required, so every setting can also be typed.
@@ -210,6 +213,16 @@ flowchart LR
 
 - HEOS has its own volume scale, so its volume is never shown. The event only tells the plugin to read the receiver again.
 - A HEOS connection lists every HEOS device in the home. If it is not clear which one is this receiver, nothing is controlled, rather than a speaker in another room.
+
+### HEOS speakers without a receiver
+
+A device with `"type": "heos"` gets a `HeosSpeaker` instead of a `Receiver`. Both are an `AudioDevice`, which is all that `VolumeAccessory` and `HeosAccessory` need. TVs and switches need a `Receiver`, so `config.ts` leaves them out for a speaker.
+
+- **The type is always in the config.** A receiver that is off must never become a speaker, so there is no automatic choice while the plugin runs. The settings screen fills the type in only if the model is a speaker and no receiver answers. If only HEOS answers, it asks the user (`deviceType.js`).
+- **Only port 1255.** There is no search for HTTP or Telnet, and no polling. The volume, mute and play state are read after every connection, and then follow the HEOS events.
+- **No power.** HEOS has no command for it. Not reachable is shown as off, and a command then gives an error.
+- **The volume** goes from 0 to 100, on the scale of HEOS.
+- If several players have the address of the speaker, nothing is controlled.
 
 ## Accessory ids
 

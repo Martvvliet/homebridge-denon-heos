@@ -30,9 +30,11 @@ For every receiver it checks that:
 - the pairing and all states survive a restart of Homebridge
 - the receivers understood every command, and Homebridge reports no warnings or errors
 
+Two fake HEOS speakers without a receiver get their own Homebridge. The test checks the volume and its limit, mute, music and a favorite from both sides, a lost network connection and a restart.
+
 ## The test home
 
-One receiver for every way in which the plugin has to work, for the [full system test](../../docs/test-report.md#3-full-system-test) with the Home app:
+One receiver for every way in which the plugin has to work, and a HEOS speaker, for the [full system test](../../docs/test-report.md#3-full-system-test) with the Home app:
 
 | Name | Like | Control | Special |
 | --- | --- | --- | --- |
@@ -42,6 +44,7 @@ One receiver for every way in which the plugin has to work, for the [full system
 | HTTP 8080 HEOS | AVR-X1400H (2017) | HTTP on port 8080 | HEOS |
 | New HEOS | AVR-X4800H (2023) | HTTP on port 8080 | HEOS, reports `GAME1`, no player keys |
 | Telnet HEOS | AVR-X3900H (2026) | Telnet | HEOS, refuses the web pages |
+| HEOS Speaker | Denon Home 150 (2020) | HEOS | a speaker without a receiver, so it has no TV |
 
 They run in Docker, next to a Homebridge that runs in Docker too:
 
@@ -49,7 +52,7 @@ They run in Docker, next to a Homebridge that runs in Docker too:
     node home.js start homebridge-test         # the name of the container of Homebridge
     node home.js config ~/homebridge-test/config.json
 
-Then restart Homebridge. `config` replaces the receivers in the settings of this plugin, and keeps a copy of the old config. The front panels are on http://localhost:8101 to 8106. `node home.js stop` stops the receivers.
+Then restart Homebridge. `config` replaces the receivers in the settings of this plugin, and keeps a copy of the old config. The front panels are on http://localhost:8101 to 8107. `node home.js stop` stops the receivers and the speaker.
 
 In the Home app, add the bridge once, and then each of the six televisions: HomeKit pairs a television on its own. They all have the setup code of Homebridge. Homebridge needs a port for each of them, so a container has to publish the `ports` range of its config.
 

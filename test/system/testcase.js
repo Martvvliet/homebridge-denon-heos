@@ -121,4 +121,15 @@ export const CLOSING = [
     action: 'Ask Siri to switch one of the TVs off.',
     expected: 'The panel of that receiver goes dark, and the others do not change.',
   },
+  {
+    id: 'C4', title: 'HEOS speaker from the Home app',
+    action: 'Open the front panel of the HEOS speaker, http://localhost:8107. In the Home app, set its volume lamp to 40% and then to 100%, '
+      + 'switch the lamp off and on, and switch "HEOS Speaker Music" on and off.',
+    expected: 'The panel shows 40, and then 60, as 60 is the limit in the settings. MUTE goes on and off, and the music plays and pauses.',
+  },
+  {
+    id: 'C5', title: 'HEOS speaker from the speaker',
+    action: 'On the same panel, turn the volume knob to about 20, press Mute twice with some seconds in between, and then press Play.',
+    expected: 'The lamp in the Home app follows each change within 2 seconds, and the Music switch goes on.',
+  },
 ];

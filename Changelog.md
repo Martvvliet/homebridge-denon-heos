@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- Subwoofer, #81 -->
 <!-- Inputs in standby, #76 -->
 <!-- HEOS speakers, #53 and #96 -->
+- HEOS speakers without a receiver, like a HEOS 3 or Denon Home 150 (#53, #96): a switch to play and pause the music, switches for your HEOS Favorites, and the volume as a light bulb or fan. Set `"type": "heos"`, or choose the speaker in the settings screen. This follows Denon's HEOS document and is tested with a simulated speaker, but not with a real one yet.
 
 ### Changed
 <!-- Volume buttons, #90 -->

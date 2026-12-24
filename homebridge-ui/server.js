@@ -1,9 +1,9 @@
 /*
- * Reads from receivers for the settings screen. Homebridge runs this only while the screen is open.
+ * Reads from receivers and HEOS speakers for the settings screen. Homebridge runs this only while the screen is open.
  */
 import { HomebridgePluginUiServer, RequestError } from '@homebridge/plugin-ui-utils';
 
-import { findReceivers, readReceiverOptions } from '../dist/denon/receiverOptions.js';
+import { findDevices, readReceiverOptions } from '../dist/denon/receiverOptions.js';
 
 const nothing = () => {};
 const log = { info: nothing, warn: console.warn, error: console.error, debug: nothing, trace: nothing };
@@ -11,7 +11,7 @@ const log = { info: nothing, warn: console.warn, error: console.error, debug: no
 class SettingsServer extends HomebridgePluginUiServer {
   constructor() {
     super();
-    this.onRequest('/receivers', () => findReceivers(log));
+    this.onRequest('/receivers', () => findDevices(log));
     this.onRequest('/options', async ({ host }) => {
       try {
         return await readReceiverOptions(host);

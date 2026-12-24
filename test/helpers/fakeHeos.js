@@ -1,5 +1,5 @@
 /*
- * The HEOS side of a simulated receiver, TCP port 1255. It follows Denon's HEOS CLI Protocol
+ * The HEOS side of a simulated receiver, or a HEOS speaker without a receiver, TCP port 1255. It follows Denon's HEOS CLI Protocol
  * Specification 1.14 and knows nothing about the plugin. Paragraph numbers refer to that document.
  *
  * Commands that are not in the document are collected in 'undocumented' and get error 1.
@@ -30,6 +30,8 @@ export default class FakeHeos {
     this.slowPreset = false;
     /* Milliseconds before the answer to play_preset */
     this.presetDelay = 0;
+    /* Assumed: a device without its own volume refuses these commands */
+    this.hasVolume = true;
     this.silent = false;
 
     this.commands = [];
@@ -72,6 +74,16 @@ export default class FakeHeos {
   setPlay(pid, play) {
     this.state[pid].play = play;
     this.event('player_state_changed', `pid=${pid}&state=${play}`);
+  }
+
+  /* 5.9. Assumed: only sent if something changed. */
+  setSound(pid, change) {
+    const { volume, mute } = this.state[pid];
+    Object.assign(this.state[pid], change);
+    const now = this.state[pid];
+    if (now.volume !== volume || now.mute !== mute) {
+      this.event('player_volume_changed', `pid=${pid}&level=${now.volume}&mute=${now.mute}`);
+    }
   }
 
   dropConnections() {
@@ -120,6 +132,9 @@ export default class FakeHeos {
     if (/^(player|browse)\//.test(command) && !player) {
       return args.pid === undefined ? fail(3, 'Command arguments not correct.') : fail(2, 'ID not valid');
     }
+    if (!this.hasVolume && /volume|mute/.test(command)) {
+      return fail(15, 'Option not supported');
+    }
     switch (command) {
     case 'player/get_play_state':
       return success(`pid=${args.pid}&state=${player.play}`);
@@ -132,6 +147,32 @@ export default class FakeHeos {
       }
       success();
       return this.setPlay(args.pid, args.state);
+    /* 4.2.6 to 4.2.11 */
+    case 'player/get_volume':
+      return success(`pid=${args.pid}&level=${player.volume}`);
+    case 'player/set_volume':
+      if (!/^\d+$/.test(args.level) || Number(args.level) > 100) {
+        return fail(9, 'Out of range');
+      }
+      success();
+      return this.setSound(args.pid, { volume: Number(args.level) });
+    case 'player/volume_up':
+    case 'player/volume_down': {
+      const step = Number(args.step ?? 5);
+      if (!(step >= 1 && step <= 10)) {
+        return fail(9, 'Out of range');
+      }
+      success();
+      return this.setSound(args.pid, { volume: Math.min(100, Math.max(0, player.volume + (command.endsWith('up') ? step : -step))) });
+    }
+    case 'player/get_mute':
+      return success(`pid=${args.pid}&state=${player.mute}`);
+    case 'player/set_mute':
+      if (!/^(on|off)$/.test(args.state)) {
+        return fail(9, 'Out of range');
+      }
+      success();
+      return this.setSound(args.pid, { mute: args.state });
     case 'player/play_next':
     case 'player/play_previous':
       return success();

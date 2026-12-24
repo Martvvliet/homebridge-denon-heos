@@ -5,7 +5,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { findReceivers, readReceiverOptions } from '../dist/denon/receiverOptions.js';
+import { findDevices, findReceivers, readReceiverOptions } from '../dist/denon/receiverOptions.js';
 import FakeHeos from './helpers/fakeHeos.js';
 import FakeReceiver from './helpers/fakeReceiver.js';
 import { hostnames, newAddress, serve, ssdpDevices } from './helpers/network.js';
@@ -14,6 +14,8 @@ import recordings from './fixtures/input-recordings.json' with { type: 'json' };
 
 const protocol = protocols.find(entry => entry.model === 'AVR-4520');
 const log = { info() {}, warn() {}, error() {}, debug() {}, trace() {} };
+
+const description = readFileSync(new URL('fixtures/AVR-X1600H-description.xml', import.meta.url), 'utf8');
 
 function receiverWith(pages) {
   const receiver = new FakeReceiver(protocol);
@@ -98,5 +100,56 @@ describe('Options of a receiver', { concurrency: true }, () => {
     assert.equal(receiver.ip, ip);
     assert.equal(receiver.model, 'AVR-X1600H');
     assert.equal(receiver.host, 'denon-avr-x1600h.local');
+
+    const speakers = (await findDevices(log)).filter(({ speaker }) => speaker);
+    assert.deepEqual(speakers.map(({ model }) => model), ['HEOS 1']);
+  });
+
+  /* Assumed: a speaker describes itself like the receiver of the recording, with its own model */
+  describe('tell a HEOS speaker from a receiver', { concurrency: true }, () => {
+    const device = async ({ model, heos = true, prepare }) => {
+      const receiver = new FakeReceiver(protocol);
+      const { address } = receiver;
+      if (heos) {
+        const fake = new FakeHeos({ address });
+        fake.stations = ['Radio 1'];
+        await fake.listen();
+      }
+      if (model) {
+        await serve(createServer((_, response) => response.end(description.replace(/<modelName>[^<]*/, `<modelName>${model}`))), address, 60006);
+      }
+      await prepare?.(receiver);
+      return readReceiverOptions(address);
+    };
+
+    for (const model of ['HEOS 3', 'Denon HEOS 7', 'Denon Home 150']) {
+      it(`${model} is a speaker, with its HEOS Favorites`, async () => {
+        const options = await device({ model });
+        assert.equal(options.kind, 'speaker');
+        assert.equal(options.control, undefined);
+        assert.deepEqual(options.favorites, ['Radio 1']);
+      });
+    }
+
+    it('a receiver with HEOS is a receiver, through HTTP and Telnet', async () => {
+      const web = await device({ model: 'Denon AVR-X1600H', prepare: receiver => receiver.listenHttp(8080) });
+      const telnet = await device({ model: 'Denon AVR-X1600H', prepare: receiver => receiver.listenTelnet() });
+      assert.deepEqual([web.kind, telnet.kind], ['receiver', 'receiver']);
+    });
+
+    it('a receiver in standby, with only HEOS awake, is not a speaker', async () => {
+      const { kind, model } = await device({ model: 'Denon AVR-X1600H' });
+      assert.deepEqual({ kind, model }, { kind: 'unsure', model: 'AVR-X1600H' });
+    });
+
+    it('is not certain without a model, for a HEOS AVR, or if a speaker has Telnet', async () => {
+      const options = await Promise.all([device({}), device({ model: 'HEOS AVR' }),
+        device({ model: 'HEOS 3', prepare: receiver => receiver.listenTelnet() })]);
+      assert.deepEqual(options.map(({ kind }) => kind), ['unsure', 'unsure', 'unsure']);
+    });
+
+    it('a speaker without HEOS connection is not accepted', async () => {
+      await assert.rejects(device({ model: 'HEOS 3', heos: false }), /No receiver answers/);
+    });
   });
 });

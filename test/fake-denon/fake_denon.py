@@ -5,6 +5,7 @@ A fake Denon receiver, to try software without a real one. Needs only Python 3.9
     python3 fake_denon.py                    like an AVR-X1400H, and opens its front panel in your browser
     python3 fake_denon.py --list             show all models
     python3 fake_denon.py --model avr-x3900h start as another model (the panel can switch too)
+    python3 fake_denon.py --model home-150   a HEOS speaker without a receiver
 
 It answers on the hostname and IP address of this computer: HTTP, Telnet, HEOS and discovery, as
 far as the model has them. Everything works both ways: a command changes the front panel, and a button
@@ -25,6 +26,8 @@ These points are guesses:
   - HEOS tells the address of a player (`ip`). The document does not have it, recordings do.
   - The line MVMAX after the volume. No document that was read has it, other projects do.
   - The HEOS volume is the same number as the volume of the receiver.
+  - A HEOS speaker only has HEOS and its description page, starts with volume 30, and reports a change that changes nothing
+    just like a real change. None of this comes from a recording of a real speaker.
   - Which texts the display shows. Its layout and indicators do come from the manual.
   - The AVR-X1800H and the models of 2026 use the same input codes as Denon's document of 2022.
     Only the AVC-X3900H is confirmed by a recording.
@@ -73,6 +76,7 @@ MORE_AUX = " AUX3 AUX4 AUX5 AUX6 AUX7"
 #   full       before 2016: everything on port 80
 #   undefined  a web server that does not know the status pages
 #   none       no web server
+#   speaker    a HEOS speaker without a receiver: no status pages and no Telnet
 # keys: 0 no menu and player keys, 1 without INFO, 2 all but fast forward and rewind, 3 all
 # player: False if the player keys (NS94 and others) are gone, and only HEOS controls the music.
 #   Denon's documents have these keys up to 2015, and no longer in 2019. Assumed: they went with the models of 2019.
@@ -80,12 +84,13 @@ MORE_AUX = " AUX3 AUX4 AUX5 AUX6 AUX7"
 
 
 def model(name, year, inputs, web, zones=2, no_sound=0, keys=3, zone_volume=True, player=True, led="green"):
-    return {"name": name, "year": year, "inputs": inputs.split(), "web": web, "zones": zones, "heos": web == "lite",
+    return {"name": name, "year": year, "inputs": inputs.split(), "web": web, "zones": zones, "heos": web in ("lite", "speaker"),
+            "speaker": web == "speaker",
             "no_sound": no_sound, "keys": keys, "zone_volume": zone_volume, "player": player, "led": led,
             "brand": "Marantz" if name[:2] in ("NR", "SR") else "Denon"}
 
 
-MODELS = {entry["name"].lower(): entry for entry in [
+MODELS = {entry["name"].lower().replace(" ", "-"): entry for entry in [
     model("AVR-4806", 2005, "DVD PHONO CD TUNER VDP TV DBS VCR-1 VCR-2 VCR-3 V.AUX CDR/TAPE", "none", 3, 99, 0),
     model("AVR-4308", 2008, "DVD PHONO CD TUNER HDP TV/CBL SAT VCR DVR V.AUX NET/USB XM HDRADIO DAB IPOD USB",
           "none", 3, 99, 1),
@@ -119,11 +124,14 @@ MODELS = {entry["name"].lower(): entry for entry in [
     model("AVR-S980H", 2026, INPUTS_2022, "lite", player=False),
     model("AVR-X2900H", 2026, INPUTS_2022, "lite", player=False, led="white"),
     model("AVR-X3900H", 2026, INPUTS_2022, "lite", player=False, led="white"),
+    model("HEOS 1", 2014, "NET", "speaker", 1, keys=0, player=False, led="white"),
+    model("Home 150", 2020, "NET", "speaker", 1, keys=0, player=False, led="white"),
 ]}
 
 WEB = {"none": {}, "undefined": {80: "undefined"}, "full": {80: "full", 8080: "description"},
-       "lite": {80: "forbidden", 8080: "lite", 60006: "description"}}
-DESCRIPTION = {"full": (8080, "/description.xml"), "lite": (60006, "/upnp/desc/aios_device/aios_device.xml")}
+       "lite": {80: "forbidden", 8080: "lite", 60006: "description"}, "speaker": {60006: "description"}}
+DESCRIPTION = {"full": (8080, "/description.xml"), "lite": (60006, "/upnp/desc/aios_device/aios_device.xml"),
+               "speaker": (60006, "/upnp/desc/aios_device/aios_device.xml")}
 
 # What the owner changed in the menu of the receiver: a new name, and inputs that are not used
 RENAMED = {"MPLAY": "Apple TV"}
@@ -193,8 +201,9 @@ class Receiver:
     def __init__(self, model):
         self.model = model
         self.no_sound = model["no_sound"]
-        first = "SAT/CBL" if "SAT/CBL" in model["inputs"] else "DVD"
-        self.zones = {number: {"power": False, "mute": False, "input": first, "volume": 30.0}
+        first = "SAT/CBL" if "SAT/CBL" in model["inputs"] else model["inputs"][0]
+        # A speaker is always on
+        self.zones = {number: {"power": model["speaker"], "mute": False, "input": first, "volume": 30.0}
                       for number in range(1, model["zones"] + 1)}
         self.play_state = "stop"        # of HEOS
         self.unreported = False         # changed since the last log_state()
@@ -262,8 +271,33 @@ class Receiver:
             return float(self.no_sound)
         return min(98.0, max(0.0, volume + (size if up else -size)))
 
+    def set_heos_sound(self, volume=None, mute=None):
+        """Volume or mute, through HEOS (0 to 100) or a key of a speaker"""
+        main = self.zones[1]
+        if not self.model["speaker"]:
+            if volume is not None:
+                self.execute("MV" + self.digits(min(volume, 98)))
+            if mute is not None:
+                self.execute("MUON" if mute else "MUOFF")
+        else:
+            main["volume"] = main["volume"] if volume is None else float(min(100, max(0, volume)))
+            main["mute"] = main["mute"] if mute is None else mute
+            self.unreported = True
+            self.send_heos_sound()
+        self.log_state()
+
+    def send_heos_sound(self):
+        main = self.zones[1]
+        self.on_heos("player_volume_changed", f"pid=1&level={self.heos_level()}&mute={'on' if main['mute'] else 'off'}")
+
+    def heos_level(self):
+        volume = self.zones[1]["volume"]
+        return 0 if volume == self.no_sound else int(volume)
+
     def execute(self, command):
         """Returns the answer as a list of lines, or None if the command is unknown."""
+        if self.model["speaker"]:
+            return None
         if command.endswith("?"):
             return self.query(command)
         before = json.dumps([self.zones, self.play_state])
@@ -273,8 +307,7 @@ class Receiver:
             self.on_lines(lines)
         main = self.zones[1]
         if (main["volume"], main["mute"]) != volume:
-            level = 0 if main["volume"] == self.no_sound else int(main["volume"])
-            self.on_heos("player_volume_changed", f"pid=1&level={level}&mute={'on' if main['mute'] else 'off'}")
+            self.send_heos_sound()
         if self.play_state == "play" and not self.system_on() and lines and lines[-1] == "PWSTANDBY":
             self.set_play_state("stop")
         self.unreported = self.unreported or json.dumps([self.zones, self.play_state]) != before
@@ -459,7 +492,7 @@ class FakeDenon:
     async def plug(self):
         self.plugged = True
         self.problems = []
-        services = [(23, "Telnet", self.serve_telnet)]
+        services = [] if self.model["speaker"] else [(23, "Telnet", self.serve_telnet)]
         for port, style in WEB[self.model["web"]].items():
             if self.no_status and style in ("lite", "full"):
                 style = "forbidden"
@@ -486,7 +519,7 @@ class FakeDenon:
     async def switch_model(self, key):
         await self.unplug()
         self.use_model(MODELS[key])
-        log("model", f"now {self.model['name']}, in standby")
+        log("model", f"now {self.model['name']}" + ("" if self.model["speaker"] else ", in standby"))
         await self.plug()
 
     def reachable(self):
@@ -762,6 +795,20 @@ class FakeDenon:
                 return fail(9, "Out of range")
             success()
             return self.receiver.set_play_state(args["state"])
+        if command == "player/get_volume":
+            return success(f"pid=1&level={self.receiver.heos_level()}")
+        if command == "player/get_mute":
+            return success(f"pid=1&state={'on' if self.receiver.zones[1]['mute'] else 'off'}")
+        if command == "player/set_volume":
+            if not re.fullmatch(r"\d{1,3}", args.get("level", "")) or int(args["level"]) > 100:
+                return fail(9, "Out of range")
+            success()
+            return self.receiver.set_heos_sound(volume=int(args["level"]))
+        if command == "player/set_mute":
+            if args.get("state") not in ("on", "off"):
+                return fail(9, "Out of range")
+            success()
+            return self.receiver.set_heos_sound(mute=args["state"] == "on")
         if command in ("player/play_next", "player/play_previous"):
             return success()
         if command == "browse/browse" and args.get("sid") == "1028":
@@ -942,7 +989,7 @@ class Panel:
         denon, receiver = self.denon, self.denon.receiver
         entry = denon.model
         return {
-            "model": entry["name"].lower(), "name": entry["name"], "brand": entry["brand"], "heos": entry["heos"],
+            "model": entry["name"].lower().replace(" ", "-"), "speaker": entry["speaker"], "name": entry["name"], "brand": entry["brand"], "heos": entry["heos"],
             "address": own_address(), "hostname": self.hostname, "dockerName": DOCKER_NAME, "plugged": denon.plugged, "reachable": denon.plugged and denon.reachable(),
             "problems": denon.problems, "telnet": len(denon.telnet), "heosConnections": len(denon.heos),
             "keys": entry["keys"], "led": entry["led"], "noSound": entry["no_sound"],
@@ -954,7 +1001,7 @@ class Panel:
             "zones": [{**zone, "number": number, "name": receiver.input_name(zone["input"]),
                        "hasVolume": receiver.has_volume(number)} for number, zone in receiver.zones.items()],
             "inputs": [{"code": code, "name": receiver.input_name(code)} for code in entry["inputs"]],
-            "play": receiver.play_state, "soundMode": receiver.sound_mode, "preset": receiver.preset,
+            "play": receiver.play_state, "playerName": "Fake " + entry["name"], "soundMode": receiver.sound_mode, "preset": receiver.preset,
             "limit": receiver.limit, "networkStandby": receiver.network_standby, "decibels": receiver.decibels,
             "notice": receiver.notice, "log": [line for line in history if line["id"] > after],
         }
@@ -1044,6 +1091,14 @@ class Panel:
             self.command(str(value).strip().upper()[:50])
         elif not zone:
             return
+        elif denon.model["speaker"] and action in ("volume", "mute"):
+            log("panel", action)
+            if action == "mute":
+                receiver.set_heos_sound(mute=not zone["mute"])
+            else:
+                receiver.set_heos_sound(volume=zone["volume"] + int(value))
+        elif denon.model["speaker"] and action != "heos":
+            return      # it has no other keys
         elif action == "power":
             prefix = "ZM" if number == 1 else f"Z{number}"
             on = not zone["power"]
@@ -1108,16 +1163,16 @@ async def main():
         return
     if options.list:
         control = {"lite": "HTTP 8080, Telnet, HEOS", "full": "HTTP 80, Telnet",
-                   "undefined": "Telnet (web server without status page)", "none": "Telnet"}
+                   "undefined": "Telnet (web server without status page)", "none": "Telnet", "speaker": "HEOS only, a speaker without a receiver"}
         for entry in reversed(MODELS.values()):
-            print(f"{entry['name']:<12} {entry['year']}  {entry['zones']} zones  {control[entry['web']]}")
+            print(f"{entry['name']:<12} {entry['year']}  {entry['zones']} zone{'s' if entry['zones'] > 1 else ' '}  {control[entry['web']]}")
         return
 
     log.verbose = options.verbose
     SERIAL, listen_address = options.serial, options.address
     denon = FakeDenon(MODELS[options.model], options.telnet_only)
     await denon.plug()
-    print(f"\nFake {denon.model['brand']} {denon.model['name']} on {own_address()}, in standby.")
+    print(f"\nFake {denon.model['brand']} {denon.model['name']} on {own_address()}" + ("." if denon.model["speaker"] else ", in standby."))
     panel = Panel(denon)
     if panel.hostname:
         print(f"Hostname: {panel.hostname}")
@@ -1215,6 +1270,7 @@ header span:empty { display: none; }
 #log .error { color: #ff9184; }
 #log .from-state { color: var(--glow); }
 .wide { grid-column: 1 / -1; }
+.speaker .receiver-only { display: none; }
 @media (max-width: 760px) { .panels { grid-template-columns: 1fr; } .unit { grid-template-columns: 1fr 1fr; }
   .middle { grid-column: 1 / -1; order: -1; } .keys { grid-template-columns: repeat(5, 1fr); } .knob { max-width: 150px; } }
 </style>
@@ -1227,14 +1283,14 @@ header span:empty { display: none; }
 <div class="unit">
   <div class="side">
     <div class="brand" id="brand"></div>
-    <button class="knob small" id="source" aria-label="Source select: drag, scroll or use the arrow keys"></button>
-    <div class="label">SOURCE SELECT</div>
+    <button class="knob small receiver-only" id="source" aria-label="Source select: drag, scroll or use the arrow keys"></button>
+    <div class="label receiver-only">SOURCE SELECT</div>
     <div class="led" id="led"></div>
-    <button class="power" data-action="power" aria-label="Power">&#x23FB;</button>
+    <button class="power receiver-only" data-action="power" aria-label="Power">&#x23FB;</button>
   </div>
   <div class="middle">
     <div class="window"><div class="screen"><canvas id="display" width="1240" height="220" role="img"></canvas></div></div>
-    <div class="keys">
+    <div class="keys receiver-only">
       <button data-action="preset" data-value="-1">TUNER PRESET &minus;</button>
       <button data-action="preset" data-value="1">TUNER PRESET +</button>
       <button data-action="power" data-zone="2">ZONE2 ON/OFF</button>
@@ -1246,7 +1302,7 @@ header span:empty { display: none; }
       <button data-action="quick" data-value="3">3 MEDIA PLAYER</button>
       <button data-action="quick" data-value="4" id="quick4">4 HEOS MUSIC</button>
     </div>
-    <div class="sockets" aria-hidden="true">
+    <div class="sockets receiver-only" aria-hidden="true">
       <div class="socket"><i style="width:22px;height:22px;border-radius:50%"></i>PHONES</div>
       <div class="socket" id="auxHdmi"><i style="width:44px;height:14px;margin-top:8px"></i>AUX-HDMI</div>
       <div class="socket"><i style="width:36px;height:14px;margin-top:8px"></i>USB</div>
@@ -1264,8 +1320,8 @@ header span:empty { display: none; }
 <div class="panels">
   <section class="panel">
     <h2>Remote control</h2>
-    <div class="row"><span>Input</span><select id="input" aria-label="Input"></select><button data-action="mute" id="mute">Mute</button></div>
-    <div class="row"><span>Menu</span>
+    <div class="row"><span class="receiver-only">Input</span><select id="input" class="receiver-only" aria-label="Input"></select><button data-action="mute" id="mute">Mute</button></div>
+    <div class="row receiver-only"><span>Menu</span>
       <button data-action="key" data-value="MNCUP" aria-label="Up">&uarr;</button><button data-action="key" data-value="MNCDN" aria-label="Down">&darr;</button>
       <button data-action="key" data-value="MNCLT" aria-label="Left">&larr;</button><button data-action="key" data-value="MNCRT" aria-label="Right">&rarr;</button>
       <button data-action="key" data-value="MNENT">Enter</button><button data-action="key" data-value="MNRTN">Back</button></div>
@@ -1282,17 +1338,17 @@ header span:empty { display: none; }
     <h2>Situation to test</h2>
     <div class="row"><span>Model</span><select id="model" aria-label="Model"></select></div>
     <div class="row"><span>Network cable</span><button id="plug"></button></div>
-    <div class="row"><span>In standby</span><select id="networkStandby" aria-label="Network in standby">
+    <div class="row receiver-only"><span>In standby</span><select id="networkStandby" aria-label="Network in standby">
       <option value="1">Network stays on (Always On)</option><option value="">Network goes off</option></select></div>
-    <div class="row"><span>Volume limit</span><select id="limit" aria-label="Volume limit">
+    <div class="row receiver-only"><span>Volume limit</span><select id="limit" aria-label="Volume limit">
       <option value="">Off</option><option>60</option><option>70</option><option>80</option></select></div>
-    <div class="row"><span>Volume scale</span><select id="decibels" aria-label="Volume scale">
+    <div class="row receiver-only"><span>Volume scale</span><select id="decibels" aria-label="Volume scale">
       <option value="">0 - 98</option><option value="1">-79.5 dB - 18.0 dB</option></select></div>
   </section>
   <section class="panel wide">
     <h2>What happens</h2>
     <div class="row"><label><input type="checkbox" id="questions"> Show questions about the state</label>
-      <form id="raw"><input type="text" id="command" placeholder="Denon command, like MV45" aria-label="Denon command"> <button>Send</button></form></div>
+      <form id="raw" class="receiver-only"><input type="text" id="command" placeholder="Denon command, like MV45" aria-label="Denon command"> <button>Send</button></form></div>
     <div id="log" class="quiet"></div>
   </section>
 </div>
@@ -1389,6 +1445,9 @@ function draw() {
     const silent = main.volume === state.noSound;
     const level = silent && !state.decibels ? 0 : state.decibels ? main.volume - 80 : main.volume;
     volume = silent && state.decibels ? ' ---' : (level < 0 ? '-' : ' ') + Math.abs(level).toFixed(1).replace('.', '').padStart(3);
+  }
+  if (on && state.speaker && main.volume >= 100) {
+    volume = '1000';
   }
   digit(volume[0], 1050, 20, 22, 64);
   digit(volume[1], 1080, 20, 36, 64);
@@ -1554,6 +1613,8 @@ function update(next) {
   $('zones').querySelectorAll('.row').forEach(row => { if (!next.zones.some(zone => 'zone' + zone.number === row.id)) { row.remove(); } });
   next.zones.slice(1).forEach(zoneRow);
 
+  /* A speaker has no menu, zones or standby */
+  document.body.classList.toggle('speaker', next.speaker);
   $('model').value = next.model;
   $('plug').textContent = next.plugged ? 'Pull out' : 'Plug in again';
   $('networkStandby').value = next.networkStandby ? '1' : '';

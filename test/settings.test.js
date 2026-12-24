@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { convertConfig } from '../homebridge-ui/public/convert.js';
+import { adviseType, isSpeaker, setType } from '../homebridge-ui/public/deviceType.js';
 import FakeReceiver from './helpers/fakeReceiver.js';
 import { hostnames, serve, ssdpDevices } from './helpers/network.js';
 import { Homebridge, Service, Characteristic, eventually } from './helpers/homebridge.js';
@@ -37,6 +38,40 @@ const oldConfig = {
   volumeControl: [{ name: 'Bulb', ip: b }, { name: 'Bulb', ip: a, volumeLimit: 40 }, { name: 'Fan', ip: a, controlType: 'fan' }],
   heosControl: [{ name: 'Radio', ip: a, favorite: 1 }],
 };
+
+describe('Receiver or HEOS speaker in the settings screen', { concurrency: true }, () => {
+  const tv = [{ name: 'TV' }];
+  const cases = [
+    ['a new address of a speaker becomes a speaker', {}, 'speaker', 'speaker'],
+    ['a new address of a receiver stays a receiver', {}, 'receiver', undefined],
+    ['a new address where only HEOS answers is a question', {}, 'unsure', 'ask'],
+    ['a receiver with a TV that is in standby is no question', { devices: tv }, 'unsure', undefined],
+    ['a TV is never removed without a question', { devices: tv }, 'speaker', 'ask'],
+    ['the choice of the user is kept if it is not certain', { type: 'receiver' }, 'unsure', undefined],
+    ['the choice of the user is kept if it is not certain', { type: 'heos' }, 'unsure', undefined],
+    ['another device than the config says is a question', { type: 'heos' }, 'receiver', 'ask'],
+    ['another device than the config says is a question', { type: 'receiver' }, 'speaker', 'ask'],
+  ];
+  for (const [name, entry, kind, expected] of cases) {
+    it(`${name} (${entry.type ?? 'no type'}, ${kind})`, () => assert.equal(adviseType(entry, kind), expected));
+  }
+
+  it('a speaker loses what only a receiver has, and gets it back if it was a mistake', () => {
+    const before = { host: a, port: 'telnet', heos: true, devices: tv, switches: [{ name: 'Power' }],
+      volumeControl: [{ name: 'Volume' }], heosControl: [{ name: 'Music' }] };
+    const entry = structuredClone(before);
+    setType(entry, 'heos');
+    assert.deepEqual(entry, { host: a, type: 'heos', volumeControl: before.volumeControl, heosControl: before.heosControl });
+    setType(entry, 'receiver');
+    assert.deepEqual(entry, { ...before, type: 'receiver' });
+    assert.equal(isSpeaker(entry), false);
+  });
+
+  it('converting an older config never puts the accessories of a receiver in a speaker', () => {
+    const { receivers } = converted({ heos: true, devices: [{ name: 'TV', ip: a }], receivers: [{ type: 'heos', host: a, heosControl: [{ name: 'Music' }] }] });
+    assert.deepEqual(receivers.map(({ type, devices, heos }) => [type, devices?.length, heos]), [['heos', undefined, undefined], [undefined, 1, true]]);
+  });
+});
 
 describe('Settings for each receiver', { concurrency: true }, () => {
   it('keep all HomeKit ids of an older config', async () => {

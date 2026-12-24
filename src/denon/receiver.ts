@@ -3,6 +3,7 @@ import { EventEmitter } from 'node:events';
 import type { Port } from '../config.js';
 import { errorMessage, type Log } from '../log.js';
 import { PLUGIN_NAME, PLUGIN_VERSION } from '../settings.js';
+import type { AudioDevice } from './audioDevice.js';
 import {
   inputCommand, limitVolume, muteCommand, REMOTE_KEYS, volumeCommand, volumeStepCommand, type RemoteKey, type Zone,
 } from './commands.js';
@@ -29,7 +30,7 @@ export interface DeviceInfo {
 /** Keys that another player than the receiver itself can handle */
 export type MediaKey = Extract<RemoteKey, 'playPause' | 'next' | 'previous'>;
 
-interface ReceiverEvents {
+export interface ReceiverEvents {
   /** The receiver reported its state, or a command changed it */
   state: [zone: Zone, state: Readonly<ZoneState>];
   /** Details were found on the network, only the ones that are known */
@@ -53,7 +54,7 @@ function isMediaKey(key: RemoteKey): key is MediaKey {
  * One receiver on the network, shared by all its accessories. It knows the state of every zone,
  * keeps that up to date, and hides whether HTTP or Telnet is used.
  */
-export class Receiver extends EventEmitter<ReceiverEvents> {
+export class Receiver extends EventEmitter<ReceiverEvents> implements AudioDevice {
   /** Return true if the key is handled. If not, the receiver gets its normal command. */
   mediaKeyHandler?: (key: MediaKey, zone: Zone) => Promise<boolean>;
 

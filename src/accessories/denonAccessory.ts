@@ -1,5 +1,6 @@
 import type { CharacteristicValue, PlatformAccessory } from 'homebridge';
 
+import type { AudioDevice } from '../denon/audioDevice.js';
 import type { Zone } from '../denon/commands.js';
 import type { ZoneState } from '../denon/control.js';
 import type { DeviceInfo, Receiver } from '../denon/receiver.js';
@@ -22,11 +23,11 @@ export function setInformation(platform: DenonPlatform, accessory: PlatformAcces
   }
 }
 
-/** What all accessories share: device information, following the receiver, and reporting errors. */
-export abstract class DenonAccessory {
+/** What all accessories share: device information, following the receiver or speaker, and reporting errors. */
+export abstract class DenonAccessory<Device extends AudioDevice = Receiver> {
   constructor(
     protected readonly platform: DenonPlatform,
-    protected readonly receiver: Receiver,
+    protected readonly receiver: Device,
     protected readonly accessory: PlatformAccessory,
     protected readonly zone: Zone,
   ) {

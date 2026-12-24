@@ -17,6 +17,14 @@ The plugin finds out by itself if it can control your receiver through HTTP or T
 
 Do you have a problem or an idea? Please open an [issue](https://github.com/Martvvliet/homebridge-denon-heos/issues). The changes of each version are in the [changelog](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/Changelog.md).
 
+## Help with testing
+
+Do you have a Denon or Marantz receiver? Then you can help. The automatic tests only use simulated receivers, and I can't test every type myself. The [list of tested receivers](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/docs/test-report.md#tested-receivers) shows which real receivers were tested, and with which version of the plugin.
+
+[Test your own receiver](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/docs/test-your-receiver.md) explains it step by step: what to enable, a [config file](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/docs/test-config.json) that you can copy, ten things to try, and a [form](https://github.com/Martvvliet/homebridge-denon-heos/issues/new?template=test-result.yml) to send your result. It takes about 20 minutes, and you can skip what your receiver does not have.
+
+I will add your receiver to the list. A result where something does not work is just as welcome, and so is a receiver that is already in the list.
+
 ## Install
 
 You need Homebridge 1.8.5 or newer (Homebridge 2 is supported), and Node.js 22 (22.12 or newer), 24 or 26.
@@ -218,14 +226,6 @@ There are more HEOS devices in your network, and the plugin can not see which on
 
 * Homebridge 2 warns about characters in a name
 HomeKit does not accept every character in a name, such as emoji, or a bracket at the end. The plugin cleans the names of new accessories, but leaves saved switches and volume controls as they are. Do not rename an existing switch or volume control in the config only for this, because HomeKit sees it as a new accessory then.
-
-## Help with testing
-
-Do you have a Denon or Marantz receiver? Then you can help. The automatic tests only use simulated receivers, and I can't test every type myself. The [list of tested receivers](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/docs/test-report.md#tested-receivers) shows which real receivers were tested, and with which version of the plugin.
-
-[Test your own receiver](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/docs/test-your-receiver.md) explains it step by step: what to enable, a [config file](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/docs/test-config.json) that you can copy, ten things to try, and a [form](https://github.com/Martvvliet/homebridge-denon-heos/issues/new?template=test-result.yml) to send your result. It takes about 20 minutes, and you can skip what your receiver does not have.
-
-I will add your receiver to the list. A result where something does not work is just as welcome, and so is a receiver that is already in the list.
 
 ## Development
 

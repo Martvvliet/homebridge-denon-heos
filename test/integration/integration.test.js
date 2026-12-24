@@ -8,7 +8,7 @@ import { after, before, describe, test } from 'node:test';
 import { FakeReceiver } from './helpers/fakes.js';
 import { Homebridge } from './helpers/homebridge.js';
 import { HomeKitDevice } from './helpers/homekit.js';
-import { allReceivers, readModels, receiverConfig } from './receivers.js';
+import { allReceivers, allSpeakers, readModels, receiverConfig, speakerConfig } from './receivers.js';
 
 /* A bridge can have 150 accessories */
 const RECEIVERS_PER_BRIDGE = 7;
@@ -497,3 +497,119 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
     });
   });
 }));
+
+const speakers = allSpeakers(readModels()).filter(({ name }) => name.includes(process.env.ONLY ?? ''));
+
+describe('HomeKit to HEOS speaker', { concurrency: 1, skip: !speakers.length }, () => {
+  let homebridge;
+  let bridge;
+  const fakes = new Map();
+
+  before(async () => {
+    await Promise.all(speakers.map(async speaker => fakes.set(speaker.name, await FakeReceiver.start(speaker))));
+    homebridge = new Homebridge({ receivers: speakers.map(speakerConfig) }, 9);
+    await homebridge.start(0);
+    bridge = await HomeKitDevice.pair(homebridge.ports.get(homebridge.bridgeName), homebridge.pin);
+  });
+
+  after(async () => {
+    bridge?.close();
+    await homebridge?.stop();
+    homebridge?.remove();
+    fakes.forEach(fake => fake.stop());
+  });
+
+  const forAll = (title, body) => describe(title, { concurrency: true }, () => {
+    for (const speaker of speakers) {
+      const { name, features } = speaker;
+      const item = (label, ...rest) => bridge.item(`${name} ${label}`, ...rest);
+      test(`${name} (${features.name})`, () => body({
+        fake: fakes.get(name),
+        level: item('Volume', 'Lightbulb', 'Brightness'),
+        sound: item('Volume', 'Lightbulb', 'On'),
+        music: item('Music', 'Switch', 'On'),
+        favorite: item('Favorite 1', 'Switch', 'On'),
+      }, speaker));
+    }
+  });
+
+  forAll('is found and shown', async ({ fake, level, sound, music }, { name, host, features }) => {
+    await eventually(() => assert.ok(homebridge.log.includes(`Using HEOS with speaker: ${host} (${fake.state.playerName})`), 'no HEOS connection'));
+    await becomes(level.get, 30, 'volume');
+    await becomesOneOf(sound.get, [true, 1], 'sound');
+    await becomesOneOf(music.get, [false, 0], 'music');
+    await eventually(async () => assert.equal(await bridge.item(`${name} Volume`, 'AccessoryInformation', 'Model').get(), `Denon ${features.name}`));
+  });
+
+  forAll('the Home app controls the speaker', async ({ fake, level, sound, music, favorite }) => {
+    const speaker = property => () => fake.zone(1)[property];
+    await level.set(42);
+    await becomes(speaker('volume'), 42, 'volume');
+    await level.set(100);
+    await becomes(speaker('volume'), 60, 'volume limit of the config');
+    await becomes(level.event, 60, 'volume limit in the Home app');
+    await sound.set(false);
+    await becomes(speaker('mute'), true, 'mute');
+    await sound.set(true);
+    await becomes(speaker('mute'), false, 'sound');
+    assert.equal(fake.zone(1).volume, 60, 'mute keeps the volume');
+    await music.set(true);
+    await becomes(() => fake.state.play, 'play', 'music on');
+    await music.set(false);
+    await becomes(() => fake.state.play, 'pause', 'music off');
+    await favorite.set(true);
+    await becomes(() => fake.state.play, 'play', 'favorite');
+    await becomesOneOf(favorite.event, [false, 0], 'favorite is a button');
+  });
+
+  forAll('the speaker updates the Home app', async ({ fake, level, sound, music }) => {
+    await level.set(20);
+    await becomes(() => fake.zone(1).volume, 20, 'volume');
+    await fake.press('volume', 5);
+    await becomes(level.event, 25, 'volume key');
+    await fake.press('mute');
+    await becomesOneOf(sound.event, [false, 0], 'mute key');
+    await fake.press('mute');
+    await becomesOneOf(sound.event, [true, 1], 'mute key again');
+    await fake.press('heos', 'pause');
+    await becomesOneOf(music.event, [false, 0], 'music stopped at the speaker');
+    await fake.press('heos', 'play');
+    await becomesOneOf(music.event, [true, 1], 'music started at the speaker');
+  });
+
+  test('the speakers understood every command', () => {
+    assert.deepEqual([...fakes.values()].flatMap(fake => fake.errors), []);
+  });
+
+  test('Homebridge has nothing to complain about', () => {
+    assert.deepEqual(homebridge.problems, []);
+  });
+
+  forAll('a lost network connection is shown and restored', async ({ fake, level, music }) => {
+    await fake.press('plug', false);
+    await becomesOneOf(music.event, [false, 0], 'shown as off');
+    await assert.rejects(level.set(33), /-70402/, 'the Home app shows No Response');
+    await fake.press('plug', true);
+    /* It tries again after a longer and longer time */
+    await eventually(() => level.set(34), 40_000);
+    await becomes(() => fake.zone(1).volume, 34, 'control is back');
+    await becomesOneOf(music.event, [true, 1], 'the music is shown again');
+  });
+
+  describe('after a restart of Homebridge', { concurrency: 1 }, () => {
+    before(async () => {
+      bridge.close();
+      await homebridge.stop();
+      await Promise.all([...fakes.values()].map(fake => fake.press('volume', 7)));
+      await homebridge.start(0);
+      bridge = await HomeKitDevice.reconnect(bridge, homebridge.ports.get(homebridge.bridgeName));
+    });
+
+    forAll('the pairing stays, and everything has the right state', async ({ fake, level, music }) => {
+      await becomes(level.get, 41, 'volume');
+      await becomesOneOf(music.get, [true, 1], 'music');
+      await level.set(20);
+      await becomes(() => fake.zone(1).volume, 20, 'still controllable');
+    });
+  });
+});

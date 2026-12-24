@@ -23,11 +23,36 @@ export function readModels(python = 'python3') {
   return JSON.parse(execFileSync(python, [FAKE_DENON, '--list-json'], { encoding: 'utf8' }));
 }
 
+/** HEOS speakers without a receiver. The first one is also in the test home. */
+const SPEAKERS = [
+  { model: 'home-150', name: 'HEOS Speaker', host: 'denon-speaker' },
+  { model: 'heos-1', name: 'Old HEOS Speaker' },
+];
+
 const CONTROL = { lite: 'HTTP on port 8080', full: 'HTTP on port 80', undefined: 'Telnet', none: 'Telnet' };
 
 function complete(entry, models) {
   const model = models[entry.model];
   return { name: entry.home ?? model.name, control: CONTROL[model.web], telnetOnly: false, ...entry, features: model };
+}
+
+export function homeSpeaker(models) {
+  return { ...SPEAKERS[0], features: models[SPEAKERS[0].model], panelPort: 8101 + HOME.length };
+}
+
+export function allSpeakers(models) {
+  return SPEAKERS.map((entry, index) => ({ ...entry, features: models[entry.model], host: `127.0.0.${101 + index}` }));
+}
+
+/** Everything that a speaker can have */
+export function speakerConfig({ name, host }) {
+  return {
+    name,
+    host,
+    type: 'heos',
+    volumeControl: [{ name: `${name} Volume`, volumeLimit: 60 }],
+    heosControl: [{ name: `${name} Music` }, { name: `${name} Favorite 1`, favorite: 1 }],
+  };
 }
 
 export function homeReceivers(models) {
@@ -37,7 +62,7 @@ export function homeReceivers(models) {
 /** The test home, and all models that are not in it. Each one gets its own address on this computer. */
 export function allReceivers(models) {
   const inHome = new Set(HOME.filter(entry => !entry.telnetOnly).map(entry => entry.model));
-  const others = Object.keys(models).filter(model => !inHome.has(model)).map(model => ({ model }));
+  const others = Object.keys(models).filter(model => !models[model].speaker && !inHome.has(model)).map(model => ({ model }));
   return [...HOME, ...others].map((entry, index) => ({ ...complete(entry, models), host: `127.0.0.${11 + index}` }));
 }
 

@@ -1,5 +1,5 @@
 /*
- * The test home: one fake receiver for every way in which the plugin has to work, for the Home app.
+ * The test home: one fake receiver for every way in which the plugin has to work and a HEOS speaker, for the Home app.
  * They run in Docker, each with its own hostname, next to a Homebridge that also runs in Docker.
  *
  *     node home.js start [homebridge container]   start the receivers, and let that Homebridge reach them
@@ -9,7 +9,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
-import { FAKE_DENON, homeReceivers, readModels, receiverConfig } from './receivers.js';
+import { FAKE_DENON, homeReceivers, homeSpeaker, readModels, receiverConfig, speakerConfig } from './receivers.js';
 
 const NETWORK = 'denon-test';
 const [action, argument] = process.argv.slice(2);
@@ -49,7 +49,7 @@ function composeFile(receivers) {
   });
 }
 
-function writeConfig(file, receivers) {
+function writeConfig(file, receivers, speaker) {
   const old = readFileSync(file, 'utf8');
   const config = JSON.parse(old);
   config.platforms ??= [];
@@ -66,26 +66,29 @@ function writeConfig(file, receivers) {
   for (const list of ['devices', 'switches', 'volumeControl', 'heosControl', 'heos']) {
     delete platform[list];
   }
-  platform.receivers = receivers.map(receiver => receiverConfig(receiver));
+  platform.receivers = [...receivers.map(receiver => receiverConfig(receiver)), speakerConfig(speaker)];
   writeFileSync(file, JSON.stringify(config, null, 4));
-  console.log(`Set up ${receivers.length} receivers in ${file}. The old config is in ${backup}. Restart Homebridge to use it.`);
+  console.log(`Set up ${receivers.length} receivers and a HEOS speaker in ${file}. The old config is in ${backup}. Restart Homebridge to use it.`);
 }
 
-const receivers = homeReceivers(readModels(process.env.PYTHON));
+const models = readModels(process.env.PYTHON);
+const receivers = homeReceivers(models);
+const speaker = homeSpeaker(models);
+const all = [...receivers, speaker];
 if (action === 'start') {
-  required(docker(['compose', '-f', '-', 'up', '--detach'], composeFile(receivers)));
+  required(docker(['compose', '-f', '-', 'up', '--detach'], composeFile(all)));
   if (argument) {
     const result = docker(['network', 'connect', NETWORK, argument]);
     required({ ...result, ok: result.ok || result.message.includes('already exists') });
   }
-  for (const { name, host, model, panelPort } of receivers) {
+  for (const { name, host, model, panelPort } of all) {
     console.log(`${name.padEnd(16)} ${model.padEnd(12)} ${host.padEnd(20)} front panel: http://localhost:${panelPort}`);
   }
 } else if (action === 'stop') {
   /* Homebridge can still be in the network, so that stays */
-  required(docker(['compose', '-f', '-', 'stop'], composeFile(receivers)));
+  required(docker(['compose', '-f', '-', 'stop'], composeFile(all)));
 } else if (action === 'config' && argument) {
-  writeConfig(argument, receivers);
+  writeConfig(argument, receivers, speaker);
 } else {
   console.error('Use: node home.js start [homebridge container] | config <config.json> | stop');
   process.exit(1);

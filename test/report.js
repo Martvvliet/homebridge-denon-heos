@@ -15,6 +15,8 @@ import { checkPhysical, guide, isPending, PHYSICAL_STEPS, RESULT_FORM } from './
 import { CLOSING, PREPARATION, readReceivers, STEPS } from './system/testcase.js';
 
 const RESULTS = join(REPOSITORY, 'test/results');
+/** The integration tests of the speakers have their own table, as a speaker can do other things */
+const SPEAKERS = 'HomeKit to HEOS speaker';
 const read = file => JSON.parse(readFileSync(join(RESULTS, file), 'utf8'));
 const readVersion = path => JSON.parse(readFileSync(join(REPOSITORY, path, 'package.json'), 'utf8')).version;
 
@@ -23,6 +25,7 @@ const UNIT_TESTS = {
   'http.test.js': ['HTTP control', 'recorded status pages of real receivers, and control through port 80 and 8080'],
   'subwoofer.test.js': ['Subwoofer', 'the level goes down and back, also after a restart'],
   'discovery.test.js': ['Finding the control', 'choosing between HTTP and Telnet, and reading the model'],
+  'heosSpeaker.test.js': ['HEOS speakers', 'a speaker without a receiver in HomeKit'],
   'heosClient.test.js': ['HEOS connection', 'everything that is sent and received, by paragraph of the specification'],
   'heos.test.js': ['HEOS in HomeKit', 'the music and favorite switches, the remote and instant updates'],
   'accessories.test.js': ['Accessories', 'saved accessories and their ids, and mistakes in the config'],
@@ -153,8 +156,10 @@ function modelsOf(python) {
 
 function integrationSection(integration, receivers) {
   /* The path is: everything > Homebridge 1 > check > receiver, with an extra level after the restart */
-  const perReceiver = integration.tests.filter(({ path }) => path.length >= 4);
-  const others = integration.tests.filter(({ path }) => path.length < 4);
+  const isSpeaker = ({ path }) => path[0] === SPEAKERS;
+  const ofReceivers = integration.tests.filter(test => !isSpeaker(test));
+  const perReceiver = ofReceivers.filter(({ path }) => path.length >= 4);
+  const others = ofReceivers.filter(({ path }) => path.length < 4);
   const label = test => test.path.at(-1).replace(/ \(.*\)$/, '');
   const checks = [...group(perReceiver, test => test.path.at(-2)).keys()];
   const homes = new Set(receivers.map(({ name }) => name));
@@ -178,6 +183,10 @@ ${table(['Receiver', ...checks], byReceiver.map(([name, tests]) => [models[name]
 "–" means that the model does not have this. The six receivers with a model in brackets are also used in the system test.
 
 ${table(['For all receivers together', 'Result'], [...group(others, test => test.path.at(-1))].map(([name, tests]) => [name, score(tests)]))}
+
+${table(['HEOS speakers without a receiver', 'Result'],
+    [...group(integration.tests.filter(isSpeaker), test => test.path[1])]
+      .map(([name, tests]) => [name, score(tests)]))}
 ${failures(integration.tests)}`;
 }
 

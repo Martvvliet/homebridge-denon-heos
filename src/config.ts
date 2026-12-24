@@ -91,6 +91,8 @@ export interface DenonConfig {
   subwooferControls: SubwooferConfig[];
   /** Hosts of the receivers that also get a HEOS connection */
   heosReceivers: Set<string>;
+  /** Hosts of the HEOS speakers without a receiver. They are not in `receivers`. */
+  heosSpeakers: Set<string>;
 }
 
 type Entry = Record<string, unknown>;
@@ -109,6 +111,9 @@ const LISTS = [
   'heosControl',
   'subwooferControl',
 ];
+
+/** What a HEOS speaker can have. It has no power switch, inputs or remote. */
+const SPEAKER_LISTS = ['volumeControl', 'heosControl'];
 
 const DEFAULT_POLL_INTERVAL = 3;
 /** For a limit that can't be read, as it protects ears and speakers */
@@ -179,24 +184,56 @@ function parseHost(value: unknown): string | undefined {
 interface Section {
   entries: Entry;
   /** Undefined if every accessory has its own address, like before version 3 */
-  receiver?: { host: string; idAddress: string; port: Port; heos: boolean };
+  receiver?: { host: string; idAddress: string; port: Port; heos: boolean; speaker: boolean };
 }
 
 function parseReceivers(value: unknown, log: Log): Section[] {
   const sections: Section[] = [];
+  const isFilled = (entry: Entry, key: string) => Array.isArray(entry[key]) && entry[key].length > 0;
   for (const entry of Array.isArray(value) ? value.filter(isEntry) : []) {
-    const name = text(entry.name) ?? 'Denon Receiver';
-    const host = parseHost(entry.host);
-    if (!host) {
-      log.warn(`Receiver "${name}" has no hostname or IP address. It will be ignored.`);
+    /* Always chosen by the user: a receiver that is off must never be mistaken for a speaker */
+    const type = text(entry.type)?.toLowerCase() ?? 'receiver';
+    const speaker = type === 'heos';
+    const name = text(entry.name) ?? (speaker ? 'HEOS Speaker' : 'Denon Receiver');
+    const label = `${speaker ? 'HEOS speaker' : 'Receiver'} "${name}"`;
+    if (!speaker && type !== 'receiver') {
+      log.error(`${label} has an unknown type: ${type}. Use receiver or heos. It will be ignored.`);
       continue;
     }
-    if (!LISTS.some(key => Array.isArray(entry[key]) && entry[key].length)) {
-      log.warn(`Nothing is selected for receiver "${name}". Choose what you want in HomeKit in the settings of this plugin.`);
+    const host = parseHost(entry.host);
+    if (!host) {
+      log.warn(`${label} has no hostname or IP address. It will be ignored.`);
+      continue;
     }
-    sections.push({ entries: entry, receiver: { host, idAddress: text(entry.id) ?? host, port: parsePort(entry.port), heos: flag(entry.heos) } });
+    const ignored = speaker ? LISTS.filter(key => !SPEAKER_LISTS.includes(key) && isFilled(entry, key)) : [];
+    if (ignored.length) {
+      log.warn(`${label} can only have volumeControl and heosControl, as it is not a receiver. Ignored: ${ignored.join(', ')}.`);
+    } else if (!LISTS.some(key => isFilled(entry, key))) {
+      log.warn(`Nothing is selected for ${speaker ? 'HEOS speaker' : 'receiver'} "${name}". Choose what you want in HomeKit in the settings of this plugin.`);
+    }
+    sections.push({
+      entries: speaker ? Object.fromEntries(SPEAKER_LISTS.map(key => [key, entry[key]])) : entry,
+      receiver: { host, idAddress: text(entry.id) ?? host, port: parsePort(entry.port), heos: !speaker && flag(entry.heos), speaker },
+    });
   }
   return sections;
+}
+
+/** A device is a receiver or a speaker, not both. The receiver goes first, as its accessories can be older. */
+function withoutMixedSpeakers(sections: Section[], log: Log): Section[] {
+  const receiverHosts = new Set(sections.flatMap(({ entries, receiver }) => {
+    if (receiver) {
+      return receiver.speaker ? [] : [receiver.host];
+    }
+    return LISTS.flatMap(key => Array.isArray(entries[key]) ? entries[key].map((item: unknown) => isEntry(item) ? text(item.ip) : undefined) : []);
+  }));
+  return sections.filter(({ receiver }) => {
+    const mixed = receiver?.speaker && receiverHosts.has(receiver.host);
+    if (mixed) {
+      log.error(`${receiver.host} is both a receiver and a HEOS speaker in the config. The HEOS speaker will be ignored.`);
+    }
+    return !mixed;
+  });
 }
 
 /** False if the user did not set up anything yet. */
@@ -210,7 +247,8 @@ export function isConfigured(config: PlatformConfig | undefined): config is Plat
  */
 export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
   const receivers = new Map<string, Port>();
-  const sections: Section[] = [{ entries: config }, ...parseReceivers(config.receivers, log)];
+  const heosSpeakers = new Set<string>();
+  const sections = withoutMixedSpeakers([{ entries: config }, ...parseReceivers(config.receivers, log)], log);
 
   const read = <T>(key: string, label: string, defaultName: string, parse: (entry: Entry, base: AccessoryConfig) => T | undefined): T[] => {
     const result: T[] = [];
@@ -226,9 +264,13 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
           continue;
         }
         const zone = Number(entry.zone ?? 1);
-        const parsed = parse(entry, { name, idName, host, idAddress: receiver?.idAddress ?? host, zone: isZone(zone) ? zone : 1 });
+        const parsed = parse(entry, { name, idName, host, idAddress: receiver?.idAddress ?? host, zone: isZone(zone) && !receiver?.speaker ? zone : 1 });
         if (parsed) {
-          addReceiver(receivers, host, receiver?.port ?? parsePort(entry.port), log);
+          if (receiver?.speaker) {
+            heosSpeakers.add(host);
+          } else {
+            addReceiver(receivers, host, receiver?.port ?? parsePort(entry.port), log);
+          }
           result.push(parsed);
         }
       }
@@ -310,7 +352,7 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
   });
 
   const heosReceivers = new Set(flag(config.heos) ? receivers.keys() : [
-    ...heosControls.map(entry => entry.host),
+    ...heosControls.map(entry => entry.host).filter(host => receivers.has(host)),
     ...sections.flatMap(({ receiver }) => receiver?.heos ? [receiver.host] : []),
   ]);
 
@@ -330,5 +372,6 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
     heosControls,
     subwooferControls,
     heosReceivers,
+    heosSpeakers,
   };
 }

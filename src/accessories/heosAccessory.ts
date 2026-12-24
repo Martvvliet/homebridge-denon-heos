@@ -1,7 +1,7 @@
 import type { PlatformAccessory, Service } from 'homebridge';
 
 import type { HeosConfig } from '../config.js';
-import type { Receiver } from '../denon/receiver.js';
+import type { AudioDevice } from '../denon/audioDevice.js';
 import type { HeosClient } from '../heos/heosClient.js';
 import type { DenonPlatform } from '../platform.js';
 import { DenonAccessory } from './denonAccessory.js';
@@ -11,13 +11,13 @@ import { homeKitName } from './names.js';
 const BUTTON_TIME = 1000;
 
 /** A switch that plays and pauses HEOS music, or one that starts a station from the HEOS Favorites. */
-export class HeosAccessory extends DenonAccessory {
+export class HeosAccessory extends DenonAccessory<AudioDevice> {
   private readonly service: Service;
   private buttonTimer?: NodeJS.Timeout;
 
   constructor(
     platform: DenonPlatform,
-    receiver: Receiver,
+    receiver: AudioDevice,
     accessory: PlatformAccessory,
     private readonly heos: HeosClient,
     private readonly config: HeosConfig,

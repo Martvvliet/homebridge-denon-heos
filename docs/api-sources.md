@@ -56,3 +56,10 @@ They were compared with these documents by reading, not by Denon or with a real 
 - **Only a real receiver can show**: which of the three it is, and if HDMI pass-through then follows the new input.
 
 <!-- HEOS speakers -->
+
+### HEOS speakers without a receiver (`"type": "heos"`)
+
+- **Documented**, with the paragraph of the HEOS document: finding the players (4.2.1), play state (4.2.3 and 4.2.4), volume from 0 to 100 (4.2.6 and 4.2.7), mute (4.2.10 and 4.2.11), HEOS Favorites (4.4.8), the events for state and volume (5.4 and 5.9), the error codes (6.2), and the order at the start (2.1.1).
+- **From recordings**: the address of a player, in the field `ip`. Without it, the plugin uses the serial number or model.
+- **Assumed**: a speaker with a fixed volume refuses the volume commands with error 15, and it describes itself on the network like a receiver does.
+- **Only a real speaker can show**: how stereo pairs and groups behave.

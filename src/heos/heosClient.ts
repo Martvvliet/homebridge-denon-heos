@@ -1,5 +1,5 @@
 /*
- * Connection with the HEOS part of a receiver, over the HEOS CLI on TCP port 1255.
+ * Connection with the HEOS part of a receiver or with a HEOS speaker, over the HEOS CLI on TCP port 1255.
  * Source: HEOS CLI Protocol Specification 1.14, the paragraph numbers below refer to it.
  * https://assets.denon.com/documentmaster/us/heos_cli_protocolspecification-version_04062020.pdf
  */
@@ -29,6 +29,8 @@ export interface HeosLog {
 export interface HeosClientOptions {
   /** Address of the receiver */
   host: string;
+  /** A HEOS speaker without a receiver. Its volume is read here too, as nothing else can tell it. */
+  speaker?: boolean;
   /** Used to recognise the receiver between other HEOS devices, if they do not report their address */
   device?: () => { serial?: string; model?: string };
   log: HeosLog;
@@ -37,9 +39,11 @@ export interface HeosClientOptions {
 interface HeosEvents {
   /** The player of this receiver is found, commands are possible */
   ready: [];
-  /** The connection is lost, it reconnects by itself */
+  /** The connection or the player is lost, it looks for it by itself */
   lost: [];
   playState: [state: PlayState];
+  /** Volume or mute is known, see `volume` and `mute`. The scale is not the one of a receiver. */
+  volume: [];
   /** Volume, mute, play state or music changed: a good moment to read the receiver */
   changed: [];
 }
@@ -108,6 +112,8 @@ export class HeosClient extends EventEmitter<HeosEvents> {
   private connected = false;
   private playerId?: string;
   private state: PlayState = 'stop';
+  private level?: number;
+  private muted = false;
 
   private queue: PendingCommand[] = [];
   private active?: PendingCommand;
@@ -129,8 +135,21 @@ export class HeosClient extends EventEmitter<HeosEvents> {
     return this.playerId !== undefined;
   }
 
+  private get kind(): string {
+    return this.options.speaker ? 'speaker' : 'receiver';
+  }
+
   get playState(): PlayState {
     return this.state;
+  }
+
+  /** 0 to 100, undefined until HEOS reports it. For a receiver, that is only after a change. */
+  get volume(): number | undefined {
+    return this.level;
+  }
+
+  get mute(): boolean {
+    return this.muted;
   }
 
   start(): void {
@@ -179,6 +198,19 @@ export class HeosClient extends EventEmitter<HeosEvents> {
     await this.sendToPlayer('browse/play_preset', { preset: String(position) });
   }
 
+  /** From 0 to 100 (4.2.7) */
+  async setVolume(volume: number): Promise<void> {
+    const level = String(Math.min(100, Math.max(0, Math.round(volume))));
+    await this.sendToPlayer('player/set_volume', { level });
+    this.updateVolume(level);
+  }
+
+  async setMute(mute: boolean): Promise<void> {
+    const state = mute ? 'on' : 'off';
+    await this.sendToPlayer('player/set_mute', { state });
+    this.updateVolume(undefined, state);
+  }
+
   private async setPlayState(state: PlayState): Promise<void> {
     await this.sendToPlayer('player/set_play_state', { state });
     this.updatePlayState(state);
@@ -189,6 +221,17 @@ export class HeosClient extends EventEmitter<HeosEvents> {
       this.state = state;
       this.emit('playState', state);
     }
+  }
+
+  /** Without a usable value, the known one stays. */
+  private updateVolume(level?: string, mute?: string): void {
+    if (level && Number(level) >= 0 && Number(level) <= 100) {
+      this.level = Math.round(Number(level));
+    }
+    if (mute === 'on' || mute === 'off') {
+      this.muted = mute === 'on';
+    }
+    this.emit('volume');
   }
 
   /* ---- Connection ---- */
@@ -255,7 +298,8 @@ export class HeosClient extends EventEmitter<HeosEvents> {
       this.failedAttempts++;
       this.log.debug(`No HEOS connection with ${this.options.host}: ${error?.message ?? 'closed'}`);
       if (this.failedAttempts === attemptsBeforeWarning) {
-        this.log.warn(`Can't connect to HEOS on ${this.options.host}. Check if this receiver has HEOS. It will keep trying.`);
+        this.log.warn(`Can't connect to HEOS on ${this.options.host}. ${this.options.speaker
+          ? 'Check the address, and if the speaker is connected to the network.' : 'Check if this receiver has HEOS.'} It will keep trying.`);
       }
     }
 
@@ -293,10 +337,14 @@ export class HeosClient extends EventEmitter<HeosEvents> {
     const player = this.selectPlayer(players);
 
     if (!player) {
+      const wasReady = this.ready;
       this.playerId = undefined;
+      if (wasReady) {
+        this.emit('lost');
+      }
       if (players.length && !this.reportedMissingPlayer) {
         this.reportedMissingPlayer = true;
-        this.log.warn(`HEOS on ${this.options.host} does not tell which player is this receiver. It found: `
+        this.log.warn(`HEOS on ${this.options.host} does not tell which player is this ${this.kind}. It found: `
           + players.map(({ name = 'unknown', model }) => `${decode(name)} (${model})`).join(', '));
       }
       this.findPlayerLater();
@@ -311,9 +359,26 @@ export class HeosClient extends EventEmitter<HeosEvents> {
     if (isPlayState(state)) {
       this.updatePlayState(state);
     }
+    if (this.options.speaker) {
+      await this.readVolume(playerId);
+    }
     if (!wasReady) {
-      this.log.info(`Using HEOS with receiver: ${this.options.host} (${decode(player.name ?? 'unknown')})`);
+      this.log.info(`Using HEOS with ${this.kind}: ${this.options.host} (${decode(player.name ?? 'unknown')})`);
       this.emit('ready');
+    }
+  }
+
+  /** Each value is used at once, so it never replaces a newer one from an event */
+  private async readVolume(pid: string): Promise<void> {
+    try {
+      this.updateVolume((await this.send('player/get_volume', { pid })).attributes.get('level'));
+      this.updateVolume(undefined, (await this.send('player/get_mute', { pid })).attributes.get('state'));
+    } catch (error) {
+      if (!(error instanceof HeosError)) {
+        throw error;
+      }
+      /* Music and favorites can still work */
+      this.log.debug(`HEOS on ${this.options.host} does not tell its volume: ${error.message}`);
     }
   }
 
@@ -337,7 +402,9 @@ export class HeosClient extends EventEmitter<HeosEvents> {
     const { serial, model } = this.options.device?.() ?? {};
     if (players.some(player => player.ip)) {
       const address = this.socket?.remoteAddress?.replace(/^::ffff:/, '');
-      return players.find(player => player.ip === host || player.ip === address);
+      const atAddress = players.filter(player => player.ip === host || player.ip === address);
+      /* Some HEOS amplifiers have several rooms at one address */
+      return this.options.speaker && atAddress.length > 1 ? undefined : atAddress[0];
     }
 
     const bySerial = players.find(player => player.serial && player.serial === serial);
@@ -462,6 +529,9 @@ export class HeosClient extends EventEmitter<HeosEvents> {
       break;
     }
     case 'event/player_volume_changed':
+      this.updateVolume(attributes.get('level'), attributes.get('mute'));
+      this.emit('changed');
+      break;
     case 'event/player_now_playing_changed':
       this.emit('changed');
       break;

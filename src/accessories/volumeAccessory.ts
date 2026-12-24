@@ -1,19 +1,19 @@
 import type { Characteristic, PlatformAccessory, Service, WithUUID } from 'homebridge';
 
 import type { VolumeConfig } from '../config.js';
+import type { AudioDevice } from '../denon/audioDevice.js';
 import type { ZoneState } from '../denon/control.js';
-import type { Receiver } from '../denon/receiver.js';
 import type { DenonPlatform } from '../platform.js';
 import { DenonAccessory } from './denonAccessory.js';
 import { homeKitName } from './names.js';
 
-/** The volume of the receiver as a light bulb, fan or speaker. A muted receiver is a bulb or fan that is off. */
-export class VolumeAccessory extends DenonAccessory {
+/** The volume of a receiver or HEOS speaker as a light bulb, fan or speaker. A muted one is a bulb or fan that is off. */
+export class VolumeAccessory extends DenonAccessory<AudioDevice> {
   private readonly service: Service;
   private readonly sound: WithUUID<new () => Characteristic>;
   private readonly level: WithUUID<new () => Characteristic>;
 
-  constructor(platform: DenonPlatform, receiver: Receiver, accessory: PlatformAccessory, private readonly config: VolumeConfig) {
+  constructor(platform: DenonPlatform, receiver: AudioDevice, accessory: PlatformAccessory, private readonly config: VolumeConfig) {
     super(platform, receiver, accessory, config.zone);
 
     const { Service, Characteristic } = platform;

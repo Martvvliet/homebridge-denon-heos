@@ -3,6 +3,8 @@
  * address. Now they belong to a receiver, so the address is set once.
  */
 
+import { isSpeaker } from './deviceType.js';
+
 /* Volume controls go first: with the same name on two receivers, the first one has an id without address */
 const LISTS = [
   'volumeControl',
@@ -59,7 +61,8 @@ export function convertConfig(saved) {
       }
       const { ip, port, ...entry } = item;
       const address = trimmed(ip);
-      let receiver = receivers.find(({ id, host }) => trimmed(host) === address && trimmed(id) === address);
+      /* These accessories are for a receiver, never for a HEOS speaker */
+      let receiver = receivers.find(entry => !isSpeaker(entry) && trimmed(entry.host) === address && trimmed(entry.id) === address);
       if (!receiver) {
         receiver = { name: '', host: address, ...(address && { id: address }) };
         receivers.push(receiver);
@@ -84,8 +87,8 @@ export function convertConfig(saved) {
         entry.name ||= DEFAULT_NAMES[key];
       });
     }
-    receiver.name ||= trimmed(receiver.devices?.[0]?.name) || 'Denon Receiver';
-    if (isTrue(config.heos)) {
+    receiver.name ||= trimmed(receiver.devices?.[0]?.name) || (isSpeaker(receiver) ? 'HEOS Speaker' : 'Denon Receiver');
+    if (isTrue(config.heos) && !isSpeaker(receiver)) {
       receiver.heos = true;
     }
   }

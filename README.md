@@ -13,6 +13,7 @@ Control your Denon receiver with the Home app, Siri and the remote in Control Ce
 * **Volume control**: a light bulb or fan that sets the volume, also with Siri.
 * **Volume buttons**: two switches, up and down, for automations with a button or remote.
 * **HEOS** (optional): play and pause music, or start a station from your HEOS Favorites.
+* **HEOS speakers** without a receiver: volume, play and pause, and HEOS Favorites. This is new, and not tested with a real speaker yet.
 * More than one receiver, and zones 2 and 3.
 <!-- Quick Select -->
 <!-- Sound modes -->
@@ -161,6 +162,7 @@ You only need this part if you write the config yourself. This is the config of 
 * `"host"`: the hostname or IP address.
 * `"port"`: optional, `"auto"` by default. Automatic is right for most receivers, and the Homebridge log shows what it chose. You can also set `80` (HTTP, before 2016), `8080` (HTTP, from 2016) or `"telnet"`.
 * `"heos"`: see [HEOS](#heos).
+* `"type"`: only for a HEOS speaker without a receiver, see [HEOS speakers](#heos-speakers).
 * `"id"`: the first address of the receiver. It is part of the id of the accessories in HomeKit, so they keep their rooms and automations if `"host"` changes. The settings screen fills it in. If you change `"host"` in the JSON config yourself and there is no `"id"` yet, add it with the old address.
 
 What a receiver shows in HomeKit is in lists, such as `"devices"` and `"switches"`. All of them are explained below. Leave out what you do not want. Set `"zone"` to 2 or 3 for another zone. The available inputs for those zones can be different from the ones for zone 1.
@@ -228,6 +230,29 @@ Receivers with HEOS can use it next to the normal control. This is optional and 
 * Play/pause, next and previous on the remote control HEOS music while the input is `NET`. On other inputs, and without HEOS connection, the receiver gets its normal commands.
 
 With `"heosControl"` you can add switches for HEOS music, also without `"heos"`. A switch without `"favorite"` plays and pauses the music. A switch with `"favorite"` starts that station from your HEOS Favorites (1 is the first one) and goes off again after a second, like a button. Playing favorites only works if you are signed in to your HEOS account in the HEOS app.
+
+### HEOS speakers
+You can also use a HEOS speaker without a receiver, like a HEOS 3 or Denon Home 150. Add it in the settings screen like a receiver: choose it from the list, or type its address. If the plugin is not sure if it is a speaker or a receiver in standby, it asks you. In the JSON config, set `"type"` to `"heos"`:
+
+```json
+{
+    "name": "Kitchen",
+    "type": "heos",
+    "host": "192.168.1.60",
+    "volumeControl": [{ "name": "Kitchen Volume", "volumeLimit": 40 }],
+    "heosControl": [
+        { "name": "Kitchen Music" },
+        { "name": "Kitchen Radio", "favorite": 1 }
+    ]
+}
+```
+
+* `"heosControl"`: switches to play and pause the music, or to start a HEOS Favorite. They work as described in [HEOS](#heos).
+* `"volumeControl"`: the volume as a light bulb or fan. Turning it off mutes the speaker. The volume goes from 0 to 100.
+* HEOS can not turn a speaker on or off, so there is no power switch. A speaker also has no TV with remote, inputs, zones or groups in this plugin. `"devices"`, `"switches"`, `"port"` and `"zone"` are ignored.
+* Changes in the HEOS app show up in HomeKit right away. If the speaker can not be reached, its switches are off and give an error when you use them. After it comes back, it can take a minute before it works again.
+
+This is made with Denon's HEOS document and tested with a simulated speaker. It is **not tested with a real speaker** yet, also not with a stereo pair or a group. Please tell in an [issue](https://github.com/Martvvliet/homebridge-denon-heos/issues) if it works for you. If you want your speakers as a TV in the Home app, look at [homebridge-heos-multiroom-audio](https://github.com/tplnet/homebridge-heos-multiroom-audio).
 
 ### Configs from before version 3
 In older configs, `"devices"`, `"switches"` and `"volumeControl"` are not in a receiver, and every accessory has its own `"ip"`. These configs keep working. If you open the settings screen and press Save, they are changed into the new form. HomeKit keeps all accessories, with their rooms and automations. An older version of the plugin can not read the new form, so make a backup of your config if you may want to go back.
@@ -306,10 +331,10 @@ You used an accessory while the plugin was reconnecting. HomeKit shows an error,
 The steps waited for more than 4 seconds. They are left out, so the volume does not change long after you pressed a button. Use fewer steps for one press.
 
 * `Can't connect to HEOS on xx.xx.xx.xx`
-HEOS is on in the config, but the receiver does not answer on port 1255. Check if your receiver has HEOS. Everything else keeps working.
+HEOS is on in the config, but the receiver or speaker does not answer on port 1255. Check if your receiver has HEOS. Everything else of a receiver keeps working. For a HEOS speaker, check the address and the network.
 
-* `HEOS on xx.xx.xx.xx does not tell which player is this receiver`
-There are more HEOS devices in your network, and the plugin can not see which one is your receiver. It then controls none of them, so it never changes the music in another room.
+* `HEOS on xx.xx.xx.xx does not tell which player is this receiver` (or `this speaker`)
+There are more HEOS devices in your network, and the plugin can not see which one is yours. It then controls none of them, so it never changes the music in another room.
 
 * Homebridge 2 warns about characters in a name
 HomeKit does not accept every character in a name, such as emoji, or a bracket at the end. The plugin cleans the names of new accessories, but leaves saved switches and volume controls as they are. Do not rename an existing switch or volume control in the config only for this, because HomeKit sees it as a new accessory then.

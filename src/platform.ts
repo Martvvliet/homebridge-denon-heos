@@ -12,10 +12,12 @@ import { TvAccessory } from './accessories/tvAccessory.js';
 import { VolumeAccessory } from './accessories/volumeAccessory.js';
 import { VolumeButtonAccessory } from './accessories/volumeButtonAccessory.js';
 import { isConfigured, parseConfig, type DenonConfig } from './config.js';
+import type { AudioDevice } from './denon/audioDevice.js';
 import { discoverReceivers } from './denon/discovery.js';
 import { Receiver } from './denon/receiver.js';
 import { connectHeos } from './heos/connectHeos.js';
 import type { HeosClient } from './heos/heosClient.js';
+import { HeosSpeaker } from './heos/heosSpeaker.js';
 import { createLog, errorMessage, type Log } from './log.js';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.js';
 
@@ -32,6 +34,8 @@ export class DenonPlatform implements DynamicPlatformPlugin {
   /** Accessories of this config, to find out which ones are not used anymore */
   private readonly usedUUIDs = new Set<string>();
   private readonly receivers = new Map<string, Receiver>();
+  /** The receivers, and the HEOS speakers without one */
+  private readonly devices = new Map<string, AudioDevice>();
   private readonly heosClients = new Map<string, HeosClient>();
   private stopped = false;
 
@@ -62,7 +66,7 @@ export class DenonPlatform implements DynamicPlatformPlugin {
   }
 
   private start(config: DenonConfig) {
-    if (!config.receivers.size) {
+    if (!config.receivers.size && !config.heosSpeakers.size) {
       /* Accessories of a receiver that was just removed from the settings must still go */
       this.log.warn('There is nothing to show in HomeKit yet. Set up a receiver in the settings of this plugin.');
       this.removeUnusedAccessories();
@@ -73,10 +77,17 @@ export class DenonPlatform implements DynamicPlatformPlugin {
       this.receivers.set(host, new Receiver(host, port, config.pollInterval, this.log));
     }
     this.receivers.forEach((receiver, host) => {
+      this.devices.set(host, receiver);
       if (config.heosReceivers.has(host)) {
         this.heosClients.set(host, connectHeos(receiver, this.log));
       }
     });
+
+    for (const host of config.heosSpeakers) {
+      const speaker = new HeosSpeaker(host, this.log);
+      this.devices.set(host, speaker);
+      this.heosClients.set(host, speaker.client);
+    }
 
     /* These do not wait for the receiver, so they keep working in HomeKit if it is not reachable */
     this.addSwitches(config);
@@ -102,14 +113,14 @@ export class DenonPlatform implements DynamicPlatformPlugin {
     this.heosClients.forEach(client => client.start());
   }
 
-  /** The network search only knows IP addresses, so look up the ones of receivers with a hostname. */
-  private async findAddresses(): Promise<Map<string, Receiver>> {
-    const found = await Promise.all([...this.receivers].map(async ([host, receiver]) => {
+  /** The network search only knows IP addresses, so look up the ones of devices with a hostname. */
+  private async findAddresses(): Promise<Map<string, AudioDevice>> {
+    const found = await Promise.all([...this.devices].map(async ([host, device]) => {
       try {
-        return [(await lookup(host, { family: 4 })).address, receiver] as const;
+        return [(await lookup(host, { family: 4 })).address, device] as const;
       } catch (error) {
         this.log.warn(`Can't find "${host}" in the network: ${errorMessage(error)}. Check the name, or use the IP address.`);
-        return [host, receiver] as const;
+        return [host, device] as const;
       }
     }));
     return new Map(found);
@@ -147,8 +158,8 @@ export class DenonPlatform implements DynamicPlatformPlugin {
       if (first && first.idAddress !== entry.idAddress) {
         id += entry.idAddress;
       }
-      this.addAccessory(id, entry,
-        (receiver, accessory) => new VolumeAccessory(this, receiver, accessory, entry));
+      this.addTo(this.devices, id, entry,
+        (device, accessory) => new VolumeAccessory(this, device, accessory, entry));
     }
   }
 
@@ -165,8 +176,8 @@ export class DenonPlatform implements DynamicPlatformPlugin {
     for (const entry of config.heosControls) {
       const heos = this.heosClients.get(entry.host);
       if (heos) {
-        this.addAccessory(`${entry.name}${entry.idAddress}heosControl`, entry,
-          (receiver, accessory) => new HeosAccessory(this, receiver, accessory, heos, entry));
+        this.addTo(this.devices, `${entry.name}${entry.idAddress}heosControl`, entry,
+          (device, accessory) => new HeosAccessory(this, device, accessory, heos, entry));
       }
     }
   }
@@ -183,7 +194,7 @@ export class DenonPlatform implements DynamicPlatformPlugin {
       return;
     }
     for (const entry of config.devices) {
-      this.create(`${entry.idAddress}${entry.idName}tvService`, entry, (receiver, uuid) => {
+      this.create(this.receivers, `${entry.idAddress}${entry.idName}tvService`, entry, (receiver, uuid) => {
         const accessory = this.newAccessory(receiver, entry.name, uuid);
         accessory.category = this.api.hap.Categories.AUDIO_RECEIVER;
         const names = new NameStore(join(this.api.user.storagePath(), PLUGIN_NAME), uuid, this.log);
@@ -196,12 +207,22 @@ export class DenonPlatform implements DynamicPlatformPlugin {
     this.receivers.forEach(receiver => void receiver.pollNow());
   }
 
-  /** Use the accessory from the cache, or register a new one. */
+  /** An accessory that only a receiver can have */
   private addAccessory(id: string, entry: { name: string; host: string }, setup: (receiver: Receiver, accessory: PlatformAccessory) => void) {
-    this.create(id, entry, (receiver, uuid) => {
+    this.addTo(this.receivers, id, entry, setup);
+  }
+
+  /** Use the accessory from the cache, or register a new one. */
+  private addTo<Device extends AudioDevice>(
+    devices: Map<string, Device>,
+    id: string,
+    entry: { name: string; host: string },
+    setup: (device: Device, accessory: PlatformAccessory) => void,
+  ) {
+    this.create(devices, id, entry, (device, uuid) => {
       const cached = this.cachedAccessories.get(uuid);
-      const accessory = cached ?? this.newAccessory(receiver, entry.name, uuid);
-      setup(receiver, accessory);
+      const accessory = cached ?? this.newAccessory(device, entry.name, uuid);
+      setup(device, accessory);
       if (cached) {
         this.api.updatePlatformAccessories([accessory]);
       } else {
@@ -211,17 +232,22 @@ export class DenonPlatform implements DynamicPlatformPlugin {
     });
   }
 
-  private newAccessory(receiver: Receiver, name: string, uuid: string): PlatformAccessory {
+  private newAccessory(device: AudioDevice, name: string, uuid: string): PlatformAccessory {
     const accessory = new this.api.platformAccessory(homeKitName(name), uuid);
-    setInformation(this, accessory, receiver.info);
+    setInformation(this, accessory, device.info);
     return accessory;
   }
 
   /** Never change the ids: HomeKit would see all accessories of existing users as new ones. */
-  private create(id: string, { name, host }: { name: string; host: string }, add: (receiver: Receiver, uuid: string) => void) {
+  private create<Device extends AudioDevice>(
+    devices: Map<string, Device>,
+    id: string,
+    { name, host }: { name: string; host: string },
+    add: (device: Device, uuid: string) => void,
+  ) {
     const uuid = this.api.hap.uuid.generate(id);
-    const receiver = this.receivers.get(host);
-    if (!receiver) {
+    const device = devices.get(host);
+    if (!device) {
       return;
     }
     if (this.usedUUIDs.has(uuid)) {
@@ -230,7 +256,7 @@ export class DenonPlatform implements DynamicPlatformPlugin {
     }
     this.usedUUIDs.add(uuid);
     try {
-      add(receiver, uuid);
+      add(device, uuid);
     } catch (error) {
       this.log.error(`Could not add accessory "${name}": ${errorMessage(error)}`);
     }

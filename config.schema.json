@@ -32,8 +32,8 @@
         "default": false
       },
       "receivers": {
-        "title": "Receivers",
-        "description": "Add each receiver once, then choose what it shows in HomeKit.",
+        "title": "Receivers and HEOS speakers",
+        "description": "Add each receiver or HEOS speaker once, then choose what it shows in HomeKit.",
         "type": "array",
         "items": {
           "type": "object",
@@ -48,6 +48,26 @@
               "type": "string",
               "placeholder": "denon-avr-x1400h.local",
               "minLength": 1
+            },
+            "type": {
+              "title": "Kind of device",
+              "description": "Choose HEOS speaker for a speaker without a receiver, like a HEOS 3 or Denon Home 150. It can only have volume controls and HEOS switches.",
+              "type": "string",
+              "default": "receiver",
+              "oneOf": [
+                {
+                  "title": "Receiver",
+                  "enum": [
+                    "receiver"
+                  ]
+                },
+                {
+                  "title": "HEOS speaker without a receiver",
+                  "enum": [
+                    "heos"
+                  ]
+                }
+              ]
             },
             "id": {
               "title": "Id",

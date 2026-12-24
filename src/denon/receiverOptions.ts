@@ -32,8 +32,10 @@ export interface InputOption {
 export interface ReceiverOptions {
   ip: string;
   model?: string;
-  /** How the plugin controls it with the port on automatic */
-  control: string;
+  /** 'unsure' if only HEOS answers: a speaker, or a receiver in standby. Then only the user knows. */
+  kind: 'receiver' | 'speaker' | 'unsure';
+  /** How the plugin controls a receiver with the port on automatic */
+  control?: string;
   heos: boolean;
   /** The names of the HEOS Favorites, in order */
   favorites: string[];
@@ -48,7 +50,12 @@ export interface FoundReceiver {
   host: string;
   ip: string;
   model?: string;
+  /** A HEOS speaker without a receiver */
+  speaker: boolean;
 }
+
+/** Models without the normal control of a receiver. The HEOS AVR is a receiver, or at least not certainly a speaker. */
+const SPEAKER_MODEL = /^((denon|marantz) )?(heos|home) (?!avr)/i;
 
 /** The names that receivers use for their inputs, if they are not the same as the code */
 const CODES: Record<string, string> = {
@@ -153,9 +160,13 @@ async function tryPage(address: string, body?: string): Promise<string> {
   }
 }
 
+function shortModel(model?: string): string | undefined {
+  return model?.replace(/^(denon|marantz)\s+/i, '').replace(/^\*/, '');
+}
+
 async function readModel(host: string): Promise<string | undefined> {
   const pages = await Promise.all(DESCRIPTIONS.map(path => tryPage(`http://${host}${path}`)));
-  return pages.map(page => elementText(page, 'modelName')?.replace(/^(denon|marantz)\s+/i, '').replace(/^\*/, '')).find(model => model);
+  return pages.map(page => shortModel(elementText(page, 'modelName'))).find(model => model);
 }
 
 async function readZones(host: string, port: number): Promise<Pick<ReceiverOptions, 'model' | 'zones' | 'allZones'>> {
@@ -177,7 +188,7 @@ async function readZones(host: string, port: number): Promise<Pick<ReceiverOptio
   return { model: info?.model, allZones: false, zones: inputs.length ? [{ zone: 1, inputs }] : [] };
 }
 
-/** Fails if there is no receiver at this address. */
+/** Fails if there is no receiver or HEOS speaker at this address. */
 export async function readReceiverOptions(host: string): Promise<ReceiverOptions> {
   let ip: string;
   try {
@@ -192,14 +203,19 @@ export async function readReceiverOptions(host: string): Promise<ReceiverOptions
   ]);
   const port = [80, 8080].find((_, index) => supported[index]);
   /* Receivers accept one Telnet connection, so leave it alone if it is not needed */
-  if (!port && !(await answers(host, TELNET_PORT))) {
+  const telnet = !port && await answers(host, TELNET_PORT);
+  if (!port && !telnet && !heos) {
     throw new Error(`No receiver answers on ${host}. Check the address, and if the receiver is connected to the network.`);
   }
   const [details, favorites] = await Promise.all([
     port ? readZones(host, port) : { model: undefined, zones: [], allZones: false },
     heos ? readFavorites(host).catch(() => []) : [],
   ]);
-  return { ...details, ip, model: details.model ?? model, control: port ? `HTTP on port ${port}` : 'Telnet', heos, favorites };
+  const control = port ? `HTTP on port ${port}` : telnet ? 'Telnet' : undefined;
+  const speaker = heos && SPEAKER_MODEL.test(model ?? '');
+  /* A speaker with an open Telnet port is strange, so that is not certain either */
+  const kind = port || (telnet && !speaker) ? 'receiver' : speaker && !telnet ? 'speaker' : 'unsure';
+  return { ...details, ip, model: details.model ?? model, kind, control, heos, favorites };
 }
 
 /** A name for this address, only if the network leads that name back to the same address. */
@@ -220,17 +236,21 @@ async function findHostname(ip: string, model?: string): Promise<string | undefi
   return undefined;
 }
 
-/** Search the network for a few seconds. */
-export async function findReceivers(log: Log): Promise<FoundReceiver[]> {
+/** Search the network for receivers and HEOS speakers, for a few seconds. */
+export async function findDevices(log: Log): Promise<FoundReceiver[]> {
   const found = new Map<string, Promise<FoundReceiver>>();
   await discoverReceivers(log, (ip, { model }) => {
-    /* HEOS speakers and soundbars answer too, but can not be controlled like a receiver */
-    if (!/^(denon )?(heos|home) /i.test(model ?? '')) {
-      found.set(ip, findHostname(ip, model).then(name => ({ host: name ?? ip, ip, model: model?.replace(/^(denon|marantz)\s+/i, '').replace(/^\*/, '') })));
-    }
+    const speaker = SPEAKER_MODEL.test(model ?? '');
+    /* Two speakers of the same model announce the same kind of name, so that name is not safe */
+    found.set(ip, findHostname(ip, speaker ? undefined : model).then(name => ({ host: name ?? ip, ip, model: shortModel(model), speaker })));
   });
   return Promise.all(found.values()).catch((error: unknown) => {
     log.warn(`Could not search the network for receivers: ${errorMessage(error)}`);
     return [];
   });
+}
+
+/** The receivers on the network. HEOS speakers and soundbars answer too, but can not be controlled like a receiver. */
+export async function findReceivers(log: Log): Promise<FoundReceiver[]> {
+  return (await findDevices(log)).filter(({ speaker }) => !speaker);
 }

@@ -1,8 +1,10 @@
 /*
  * The settings screen: add a receiver once, then choose what it shows in HomeKit. The receiver
  * itself tells which inputs and zones it has. Without an answer, everything can still be filled in.
+ * A HEOS speaker without a receiver is in the same list, with fewer choices.
  */
 import { convertConfig } from './convert.js';
+import { adviseType, isSpeaker, setType } from './deviceType.js';
 
 const homebridge = window.homebridge;
 
@@ -26,7 +28,11 @@ const PORTS = [['auto', 'Automatic'], ['80', 'HTTP, port 80 (before 2016)'], ['8
 const VOLUME_TYPES = [['bulb', 'Light bulb'], ['fan', 'Fan'], ['speaker', 'Speaker (not in the Home app)']];
 /** The highest volume of a receiver. It is the same as no limit. */
 const MAX_VOLUME = 98;
+/** HEOS has its own scale, up to 100 */
+const MAX_SPEAKER_VOLUME = 100;
+const TYPES = [['receiver', 'Receiver'], ['heos', 'HEOS speaker without a receiver']];
 const DEFAULT_NAME = 'Denon Receiver';
+const DEFAULT_SPEAKER_NAME = 'HEOS Speaker';
 
 let blocks = [];
 let config = {};
@@ -39,6 +45,8 @@ let found;
 const answers = new WeakMap();
 /** Entries whose name was filled in by this screen, so it may follow another choice */
 const autoNamed = new WeakSet();
+/** Entries that became a speaker because the network said so. Another address can change that again. */
+const autoTyped = new WeakSet();
 /** Entries that were switched off by mistake come back as they were */
 const removed = new WeakMap();
 /** The function that draws each receiver again */
@@ -155,16 +163,16 @@ function checkbox(label, checked, onchange, explanation) {
     label, explanation ? hint(explanation) : undefined));
 }
 
-function volumeSlider(entry) {
-  const describe = value => value >= MAX_VOLUME ? 'no limit' : String(value);
-  const current = Math.min(MAX_VOLUME, Number(entry.volumeLimit ?? MAX_VOLUME));
+function volumeSlider(entry, highest) {
+  const describe = value => value >= highest ? 'no limit' : String(value);
+  const current = Math.min(highest, Number(entry.volumeLimit ?? highest));
   const shown = h('output', {}, describe(current));
   const slider = h('input', {
-    type: 'range', className: 'form-range', min: 0, max: MAX_VOLUME, 'aria-label': 'Highest volume',
+    type: 'range', className: 'form-range', min: 0, max: highest, 'aria-label': 'Highest volume',
     oninput: () => {
       const value = Number(slider.value);
       shown.textContent = describe(value);
-      set(entry, 'volumeLimit', value >= MAX_VOLUME ? undefined : value);
+      set(entry, 'volumeLimit', value >= highest ? undefined : value);
     },
   });
   slider.value = String(current);
@@ -183,7 +191,7 @@ const dataOf = receiver => answers.get(receiver)?.data;
 
 const tellsInputs = receiver => !!dataOf(receiver)?.zones.length;
 
-const zonesOf = receiver => dataOf(receiver)?.allZones ? dataOf(receiver).zones.map(({ zone }) => zone) : [1, 2, 3];
+const zonesOf = receiver => isSpeaker(receiver) ? [1] : dataOf(receiver)?.allZones ? dataOf(receiver).zones.map(({ zone }) => zone) : [1, 2, 3];
 
 /** The inputs of a zone, or a standard list if the receiver does not tell them. */
 function inputsOf(receiver, zone) {
@@ -361,9 +369,27 @@ function newTelevision(receiver) {
   return { ...entry, inputs: inputs.map(({ inputID, name }, index) => ({ inputID, name, identifier: index + 1 })) };
 }
 
+/** What a HEOS switch does */
+function favoriteSelect(receiver, entry, redraw) {
+  const favorites = dataOf(receiver)?.favorites ?? [];
+  return favorites.length
+    ? dropdown('HEOS Favorite', [['', 'Play and pause'], ...favorites.map((title, index) => [String(index + 1), `Start ${title}`])],
+      String(entry.favorite ?? ''), value => {
+        suggestName(entry, favorites[Number(value) - 1] ?? 'HEOS Music');
+        set(entry, 'favorite', value ? Number(value) : undefined);
+        redraw();
+      })
+    : input(entry, 'favorite', { label: 'HEOS Favorite', type: 'number', min: 1, placeholder: 'Favorite number, or empty' });
+}
+
+function newHeosSwitch(switches) {
+  const entry = {};
+  suggestName(entry, freeName(switches, 'HEOS Music'));
+  return entry;
+}
+
 function heosChoice(receiver, redraw) {
   const switches = listOf(receiver, 'heosControl');
-  const favorites = dataOf(receiver)?.favorites ?? [];
   const enabled = isTrue(receiver.heos) || switches.length > 0;
   if (dataOf(receiver)?.heos === false && !enabled) {
     return undefined;
@@ -374,14 +400,6 @@ function heosChoice(receiver, redraw) {
     set(receiver, 'heosControl', list.length ? list : undefined);
     redraw();
   };
-  const favorite = entry => favorites.length
-    ? dropdown('HEOS Favorite', [['', 'Play and pause'], ...favorites.map((title, index) => [String(index + 1), `Start ${title}`])],
-      String(entry.favorite ?? ''), value => {
-        suggestName(entry, favorites[Number(value) - 1] ?? 'HEOS Music');
-        set(entry, 'favorite', value ? Number(value) : undefined);
-        redraw();
-      })
-    : input(entry, 'favorite', { label: 'HEOS Favorite', type: 'number', min: 1, placeholder: 'Favorite number, or empty' });
 
   return h('div', { className: 'choice' },
     checkbox('HEOS', enabled, on => {
@@ -393,13 +411,10 @@ function heosChoice(receiver, redraw) {
       }
       redraw();
     }, 'Changes show up right away, and the remote controls HEOS music.'),
-    switches.map(entry => h('div', { className: 'indent mt-1 row-fields' }, favorite(entry), homeKitName(entry, true),
+    switches.map(entry => h('div', { className: 'indent mt-1 row-fields' }, favoriteSelect(receiver, entry, redraw), homeKitName(entry, true),
       removeButton('Remove switch', () => change(switches.filter(other => other !== entry))))),
-    enabled ? h('div', { className: 'indent mt-1' }, addButton('Add HEOS music switch', () => {
-      const entry = {};
-      suggestName(entry, freeName(switches, 'HEOS Music'));
-      change([...switches, entry]);
-    })) : undefined);
+    enabled ? h('div', { className: 'indent mt-1' }, addButton('Add HEOS music switch',
+      () => change([...switches, newHeosSwitch(switches)]))) : undefined);
 }
 
 /* Quick Select */
@@ -413,11 +428,34 @@ function heosChoice(receiver, redraw) {
 /* All Zone Stereo */
 
 function drawChoices(receiver, redraw) {
-  const name = receiver.name || DEFAULT_NAME;
+  const speaker = isSpeaker(receiver);
+  const name = receiver.name || (speaker ? DEFAULT_SPEAKER_NAME : DEFAULT_NAME);
   const nameField = entry => field('Name', input(entry, 'name', { label: 'Name', required: true }));
   const startInput = (entry, key) => field('Input when switched on',
     inputSelect(receiver, entry, key, { label: 'Input when switched on', empty: 'Last used' }, redraw));
   const freeZone = zonesOf(receiver).some(zone => !listOf(receiver, 'devices').some(entry => zoneOf(entry) === zone));
+
+  const volumeControl = choice(receiver, redraw, {
+    label: 'Volume control', explanation: 'A light bulb or fan that sets the volume, also with Siri.', key: 'volumeControl',
+    create: () => ({ ...inFreeZone(receiver, listOf(receiver, 'volumeControl'), `${name} Volume`), volumeLimit: 60 }), more: 'Add volume control',
+    draw: (entry, remove, removable) => item(remove, removable, h('div', { className: 'fields' },
+      nameField(entry), speaker ? undefined : zoneField(receiver, entry, redraw),
+      field('Show as', dropdown('Show as', VOLUME_TYPES, String(entry.controlType ?? 'bulb').toLowerCase(),
+        value => set(entry, 'controlType', value === 'bulb' ? undefined : value))),
+      volumeSlider(entry, speaker ? MAX_SPEAKER_VOLUME : MAX_VOLUME))),
+  });
+  if (speaker) {
+    return [
+      choice(receiver, redraw, {
+        label: 'Music switches', key: 'heosControl',
+        explanation: 'A switch that plays and pauses the music, or starts a station from your HEOS Favorites.',
+        create: () => newHeosSwitch(listOf(receiver, 'heosControl')), more: 'Add HEOS music switch',
+        draw: (entry, remove) => h('div', { className: 'indent mt-1 row-fields' },
+          favoriteSelect(receiver, entry, redraw), homeKitName(entry, true), removeButton('Remove switch', remove)),
+      }),
+      volumeControl,
+    ];
+  }
 
   return [
     choice(receiver, redraw, {
@@ -429,15 +467,7 @@ function drawChoices(receiver, redraw) {
         h('div', { className: 'mt-2' }, checkbox('Open the settings menu with the ⓘ button', entry.switchInfoMenu === true,
           on => set(entry, 'switchInfoMenu', on), 'Swaps the info and menu buttons of the remote.'))),
     }),
-    choice(receiver, redraw, {
-      label: 'Volume control', explanation: 'A light bulb or fan that sets the volume, also with Siri.', key: 'volumeControl',
-      create: () => ({ ...inFreeZone(receiver, listOf(receiver, 'volumeControl'), `${name} Volume`), volumeLimit: 60 }), more: 'Add volume control',
-      draw: (entry, remove, removable) => item(remove, removable, h('div', { className: 'fields' },
-        nameField(entry), zoneField(receiver, entry, redraw),
-        field('Show as', dropdown('Show as', VOLUME_TYPES, String(entry.controlType ?? 'bulb').toLowerCase(),
-          value => set(entry, 'controlType', value === 'bulb' ? undefined : value))),
-        volumeSlider(entry))),
-    }),
+    volumeControl,
     choice(receiver, redraw, {
       label: 'Power switch', explanation: 'On if the receiver is on, with any input.', key: 'switches', mine: isPower,
       create: () => ({ ...inFreeZone(receiver, listOf(receiver, 'switches').filter(isPower), `${name} Power`), pollAllInput: true }),
@@ -483,17 +513,41 @@ function drawChoices(receiver, redraw) {
   ];
 }
 
+/** The network can not tell for sure, or something else than the config. Only the user knows. */
+function askType(receiver, { kind, model }, changeType) {
+  const name = model ?? 'the device at this address';
+  const texts = {
+    unsure: `Only HEOS answers on ${name}. Is it a HEOS speaker, or a receiver that is in standby?`,
+    speaker: `It looks like ${name} is a HEOS speaker, not a receiver.`,
+    receiver: `It looks like ${name} is a receiver, not a HEOS speaker.`,
+  };
+  return [h('div', { className: 'mb-1' }, texts[kind]),
+    h('div', { className: 'row-fields' }, TYPES.filter(([type]) => kind === 'unsure' || isSpeaker(receiver) !== (type === 'heos'))
+      .map(([type, text]) => button(type === 'heos' ? text : 'Receiver', () => changeType(type), 'btn-primary'))),
+    ...(kind === 'receiver' ? [] : [hint('A speaker has a volume control and music switches, but no TV, power or inputs.')])];
+}
+
 /** What is known about the connection. */
-function describeAnswer(receiver, connect) {
+function describeAnswer(receiver, connect, changeType) {
   const { loading, error, data } = answers.get(receiver) ?? {};
   if (loading) {
-    return [hint('Reading the receiver…')];
+    return [hint(isSpeaker(receiver) ? 'Reading the speaker…' : 'Reading the receiver…')];
   }
   if (error) {
-    return [h('div', { className: 'text-danger' }, error), hint('You can still choose everything below, from a standard list.'),
+    return [h('div', { className: 'text-danger' }, error), hint(`You can still choose everything below${isSpeaker(receiver) ? '' : ', from a standard list'}.`),
       button('Try again', connect, 'btn-link p-0')];
   }
   if (data) {
+    if (adviseType(receiver, data.kind) === 'ask') {
+      return askType(receiver, data, changeType);
+    }
+    if (isSpeaker(receiver)) {
+      return [h('div', {}, h('span', { className: 'text-success' }, '✓ '), `${data.model ?? 'Found'}, HEOS speaker`)];
+    }
+    if (data.kind !== 'receiver') {
+      return [h('div', { className: 'text-danger' }, `Only HEOS answers on ${data.model ?? 'this address'}, not the receiver itself.`),
+        hint('It can be in standby. You can still choose everything below, from a standard list.'), button('Try again', connect, 'btn-link p-0')];
+    }
     const details = [data.model ?? 'Receiver found', data.control, data.zones.length > 1 ? `${data.zones.length} zones` : '', data.heos ? 'HEOS' : ''];
     return [h('div', {}, h('span', { className: 'text-success' }, '✓ '), details.filter(Boolean).join(', ')),
       ...(tellsInputs(receiver) ? [] : [hint('This receiver does not tell which inputs it has, so you see a standard list.')])];
@@ -504,13 +558,14 @@ function describeAnswer(receiver, connect) {
 /** The receivers on the network. Typing an address is always possible. */
 function describeFound(receiver, choose) {
   if (!found?.length) {
-    return receiver.host ? [] : [hint(found ? 'No receiver was found on the network. Type its hostname or IP address below.'
-      : 'Searching the network for receivers…')];
+    return receiver.host ? [] : [hint(found
+      ? 'No receiver or HEOS speaker was found on the network. Type its hostname or IP address below.'
+      : 'Searching the network for receivers and HEOS speakers…')];
   }
   const current = found.find(({ host, ip }) => host === receiver.host || ip === receiver.host || ip === dataOf(receiver)?.ip);
-  const text = ({ host, ip, model }) => `${model ?? 'Receiver'} (${host === ip ? ip : `${host}, ${ip}`})`;
+  const text = ({ host, ip, model, speaker }) => `${model ?? 'Receiver'}${speaker ? ', HEOS speaker' : ''} (${host === ip ? ip : `${host}, ${ip}`})`;
   return [field('Found on your network', dropdown('Found on your network',
-    [['', current || !receiver.host ? 'Choose a receiver' : 'Another address'], ...found.map(option => [option.ip, text(option)])],
+    [['', current || !receiver.host ? 'Choose a receiver or speaker' : 'Another address'], ...found.map(option => [option.ip, text(option)])],
     current?.ip ?? '', value => choose(found.find(({ ip }) => ip === value))))];
 }
 
@@ -539,22 +594,40 @@ function receiverCard(receiver, remove) {
   const card = h('div', { className: 'receiver' });
   const status = h('div', { className: 'status' });
 
+  const changeType = type => {
+    autoTyped.delete(receiver);
+    setType(receiver, type);
+    save();
+    cards.get(receiver)?.();
+  };
+
   const connect = async () => {
     const host = String(receiver.host ?? '').trim();
     const answer = { loading: true };
     answers.set(receiver, host ? answer : {});
     /* Only this line, as the user may just be clicking on something else in the card */
-    status.replaceChildren(...describeAnswer(receiver, connect));
+    status.replaceChildren(...describeAnswer(receiver, connect, changeType));
     if (!host) {
       return;
     }
     const result = await homebridge.request('/options', { host })
-      .then(data => ({ data }), error => ({ error: error?.message || 'The receiver could not be read.' }));
+      .then(data => ({ data }), error => ({ error: error?.message || 'The device could not be read.' }));
     /* Another address may have been filled in, or the receiver removed */
     if (answers.get(receiver) !== answer) {
       return;
     }
     answers.set(receiver, result);
+    if (result.data) {
+      if (autoTyped.delete(receiver)) {
+        setType(receiver, undefined);
+        save();
+      }
+      if (adviseType(receiver, result.data.kind) === 'speaker') {
+        setType(receiver, 'heos');
+        autoTyped.add(receiver);
+        save();
+      }
+    }
     if (result.data?.model && autoNamed.has(receiver)) {
       suggestName(receiver, result.data.model);
       save();
@@ -573,7 +646,8 @@ function receiverCard(receiver, remove) {
   function redraw() {
     keepPlace(card, () => {
       const control = dataOf(receiver)?.control;
-      status.replaceChildren(...describeAnswer(receiver, connect));
+      const speaker = isSpeaker(receiver);
+      status.replaceChildren(...describeAnswer(receiver, connect, changeType));
       card.replaceChildren(
         h('div', { className: 'mb-2' }, describeFound(receiver, choose)),
         h('div', { className: 'fields' },
@@ -582,16 +656,18 @@ function receiverCard(receiver, remove) {
             /* Not at once: this is also the start of a click on something else, which must not move away */
             onchange: () => window.setTimeout(connect, 300),
           })),
-          field('Name', input(receiver, 'name', { label: 'Receiver', placeholder: DEFAULT_NAME }))),
+          field('Name', input(receiver, 'name', { label: 'Receiver', placeholder: speaker ? DEFAULT_SPEAKER_NAME : DEFAULT_NAME }))),
         status,
         h('div', { className: 'mt-3' }, h('strong', {}, 'Show in HomeKit')),
         ...drawChoices(receiver, redraw).filter(Boolean),
         h('details', {}, h('summary', {}, 'Connection'),
-          field('Control through', dropdown('Control through',
+          speaker ? undefined : field('Control through', dropdown('Control through',
             PORTS.map(([value, text]) => [value, value === 'auto' && control ? `${text} (now ${control})` : text]),
             String(receiver.port ?? 'auto').toLowerCase(), value => set(receiver, 'port', value === 'auto' ? undefined : value)),
-          'Automatic is right for most receivers.')),
-        h('div', { className: 'mt-3 text-end' }, button('Remove receiver', remove, 'btn-danger')));
+          'Automatic is right for most receivers.'),
+          field('Kind of device', dropdown('Kind of device', TYPES, String(receiver.type ?? 'receiver').toLowerCase(), changeType),
+            'A HEOS speaker has no TV, power or inputs. What you chose for those is removed.')),
+        h('div', { className: 'mt-3 text-end' }, button(speaker ? 'Remove speaker' : 'Remove receiver', remove, 'btn-danger')));
     });
     check();
   }
@@ -630,7 +706,7 @@ function draw() {
   document.getElementById('settings').replaceChildren(
     receivers.length ? h('p', { className: 'hint' },
       'You can change the address of a receiver at any time. HomeKit sees an accessory with another name as a new one.')
-      : h('p', {}, 'Add your receiver, then choose what you want to see in HomeKit.'),
+      : h('p', {}, 'Add your receiver or HEOS speaker, then choose what you want to see in HomeKit.'),
     ...receivers.map(receiver => receiverCard(receiver, () => {
       receivers.splice(receivers.indexOf(receiver), 1);
       save();

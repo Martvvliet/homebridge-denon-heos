@@ -91,6 +91,11 @@ export const STEPS = [
       + 'Within 20 seconds after the cable is back, the TV is on again by itself.',
   },
   /* New in version 3.1, volume */
+  {
+    id: '11', title: 'Volume buttons',
+    action: 'With the TV on, tap the switch "Volume Up" of this receiver three times quickly, and then "Volume Down" once.',
+    expected: () => 'The volume on the panel goes up by 3, and then down by 1. Each switch goes off again by itself within a second.',
+  },
   /* New in version 3.1, inputs */
   /* New in version 3.1, sound */
 ];

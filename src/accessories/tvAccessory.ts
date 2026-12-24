@@ -107,7 +107,7 @@ export class TvAccessory extends DenonAccessory {
       .setCharacteristic(Characteristic.Active, Characteristic.Active.ACTIVE)
       .setCharacteristic(Characteristic.VolumeControlType, Characteristic.VolumeControlType.ABSOLUTE);
     speaker.getCharacteristic(Characteristic.VolumeSelector)
-      .onSet(this.command(value => this.receiver.stepVolume(this.zone, value === Characteristic.VolumeSelector.INCREMENT)));
+      .onSet(this.command(value => this.receiver.stepVolume(this.zone, value === Characteristic.VolumeSelector.INCREMENT ? 1 : -1)));
     speaker.getCharacteristic(Characteristic.Volume)
       .onGet(() => this.state.volume ?? 0)
       .onSet(this.command(value => this.receiver.setVolume(this.zone, Number(value))));

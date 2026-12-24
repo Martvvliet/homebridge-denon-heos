@@ -16,6 +16,7 @@ It uses all models of the fake receiver at the same time, and takes about a minu
 For every receiver it checks that:
 
 - the plugin chooses the right control (HTTP on port 80 or 8080, or Telnet), and shows the inputs, model and brand
+- the switches of the volume buttons change the volume, also when they are pressed fast, in zone 2, and not in standby
 - power, inputs, volume, volume limit, mute and the volume buttons in HomeKit change the receiver
 - buttons and knobs on the receiver change HomeKit, without asking for it
 - zones work on their own, and stay on when the main zone goes off

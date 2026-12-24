@@ -9,6 +9,7 @@ import { homeKitName, NameStore } from './accessories/names.js';
 import { SwitchAccessory } from './accessories/switchAccessory.js';
 import { TvAccessory } from './accessories/tvAccessory.js';
 import { VolumeAccessory } from './accessories/volumeAccessory.js';
+import { VolumeButtonAccessory } from './accessories/volumeButtonAccessory.js';
 import { isConfigured, parseConfig, type DenonConfig } from './config.js';
 import { discoverReceivers } from './denon/discovery.js';
 import { Receiver } from './denon/receiver.js';
@@ -84,6 +85,7 @@ export class DenonPlatform implements DynamicPlatformPlugin {
     /* Dynamic Volume */
     /* All Zone Stereo */
     this.addVolumeControls(config);
+    this.addVolumeButtons(config);
     this.addHeosSwitches(config);
     this.removeUnusedAccessories();
 
@@ -145,6 +147,15 @@ export class DenonPlatform implements DynamicPlatformPlugin {
       }
       this.addAccessory(id, entry,
         (receiver, accessory) => new VolumeAccessory(this, receiver, accessory, entry));
+    }
+  }
+
+  private addVolumeButtons(config: DenonConfig) {
+    for (const entry of config.volumeButtons) {
+      for (const [direction, label] of [['up', 'Up'], ['down', 'Down']] as const) {
+        this.addAccessory(`${entry.idName}${entry.idAddress}${direction}volumeButton`, { name: `${entry.name} ${label}`, host: entry.host },
+          (receiver, accessory) => new VolumeButtonAccessory(this, receiver, accessory, entry, direction === 'up'));
+      }
     }
   }
 

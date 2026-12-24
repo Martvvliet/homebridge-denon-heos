@@ -32,6 +32,12 @@ They were compared with these documents by reading, not by Denon or with a real 
 
 <!-- Volume buttons -->
 
+### Volume buttons (`volumeButtons`)
+
+- **Documented**: `MVUP` and `MVDOWN`, `Z2UP` and `Z2DOWN` (and `Z3`), with the new volume as the answer. At least 50 ms between two commands, and 1 second after `PWON`.
+- **Assumed**: a step is 0.5 in the main zone and 1 in the others.
+- **Only a real receiver can show**: if the HTTP page keeps up with fast steps.
+
 <!-- Subwoofer -->
 
 <!-- Inputs in standby -->

@@ -45,6 +45,7 @@ The expected results come from Denon's documentation and from recorded answers o
 - `accessories.test.js`: saved accessories, a receiver that can't be reached, and mistakes in the config
 - `settings.test.js`: receivers with a hostname, and changing an older config without losing HomeKit accessories
 - `receiverOptions.test.js`: what the settings screen reads from a receiver
+- `volumeButtons.test.js`: volume buttons, and how fast volume steps are sent
 - `heosClient.test.js`: the HEOS connection, with everything it sends and receives
 - `settingLines.test.js`: how a setting like the sound mode is asked and followed
 <!-- Quick Select -->
@@ -85,6 +86,7 @@ The expected results come from Denon's documentation and from recorded answers o
 
 - Denon does not publish documents for the HTTP pages. Those tests rely on the recordings and on what other projects found.
 - The recordings are of `...XmlStatus.xml`. The plugin reads the shorter `...XmlStatusLite.xml`, which is assumed to hold the same values. For the AVR-4810 it is assumed that this page is missing too.
+- The documents only show whole volumes for zone 2 and 3, so the simulated receiver changes them by 1 for each step.
 - Denon does not say what `PWON` does for the main zone while another zone is on. The simulated receiver then leaves the main zone off, so the plugin has to use `ZMON`.
 - HEOS devices send an `ip` field in their list of players that is not in the document. The document also does not say if HEOS switches on a receiver in standby, so neither is certain.
 - The commands of these tests come from documents up to the AVR-X2000. The documents of 2015, 2019 and 2022 were compared with them by reading. See [what is documented](../docs/api-sources.md).

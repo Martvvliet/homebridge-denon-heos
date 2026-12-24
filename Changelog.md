@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- Dynamic Volume -->
 - A switch for Dynamic Volume, with `dynamicVolume`. On softens loud peaks, with the strength (light, medium or heavy) that you choose in the settings. For receivers with Audyssey from 2012 on. With HTTP, the switch shows what was last chosen in HomeKit; with Telnet, it shows the real state. Not tested on a real receiver yet.
 <!-- All Zone Stereo -->
+- A switch for the same music in all zones (All Zone Stereo), with `allZoneStereo`. It only uses zones that are on. Through HTTP it shows what you last chose in HomeKit, through Telnet the real state. It is made from Denon's documents, and not tested on a real receiver yet.
 <!-- Volume buttons, #90 -->
 - Volume buttons, with `volumeButtons`: two switches that change the volume a few steps up or down, for automations with a button or remote. They are not tested with a real receiver yet.
 <!-- Subwoofer, #81 -->

@@ -24,6 +24,7 @@ Control your Denon receiver with the Home app, Siri and the remote in Control Ce
 <!-- Dynamic Volume -->
 * **Dynamic Volume** (optional): a switch that softens loud peaks, for example at night.
 <!-- All Zone Stereo -->
+* **Same music in all zones** (optional): a switch for All Zone Stereo.
 
 The plugin finds out by itself if it can control your receiver through HTTP or Telnet, so it works with old and new models. Marantz receivers probably work too: some are tested with positive results.
 
@@ -98,6 +99,9 @@ A slider starts the sleep timer of your receiver: 30% is 30 minutes, and off can
 Turn this switch on to soften loud peaks, such as explosions and commercials, for example at night. You choose the strength once, in the settings of the plugin. This is new, and **not tested on a real receiver yet**. Read [how it works](#dynamic-volume) before you use it.
 
 <!-- All Zone Stereo -->
+### Same music in all zones
+
+This switch turns on All Zone Stereo, a function of the receiver: the other zones then play what the main zone plays. The plugin only uses zones that are already on, so turn on the zones you want first, or do it in the same scene. This is new, and **not tested on a real receiver yet**. Read [how it works](#all-zone-stereo) before you use it.
 
 ### Volume control
 
@@ -348,6 +352,16 @@ Good to know:
 * **The receiver does not allow a change in the sound mode Direct,** says Denon's manual. With Telnet the switch then goes back, but with HTTP it can't show that.
 
 <!-- All Zone Stereo -->
+### All Zone Stereo
+A switch for the same music in all zones is in `"allZoneStereo"`, for example `"allZoneStereo": [{ "name": "Same Music" }]`. It only has a name, and there is no switch without this list.
+
+* **The plugin never turns on a zone for this.** Denon's documents do not say if the receiver itself turns on zones that are off.
+* **HTTP or Telnet makes a difference.** Through HTTP, the receiver does not tell if All Zone Stereo is on, so the switch shows what you last chose in HomeKit. If you use the menu or another app, it can be wrong. If you want to see the real state, set `"port"` to `"telnet"`. Models from before 2015 may only tell a change there.
+* **If the receiver is off,** the switch does not turn it on. It waits 30 seconds, for a scene that also turns the receiver on, and then goes off again. After turning on, the receiver gets 10 seconds to start.
+* When the main zone goes off, All Zone Stereo ends and the switch goes off.
+* You can only choose the sound modes Stereo and Multi Ch Stereo at the same time.
+* The receiver needs a second zone, and not every model with one has this function.
+* If the log says `the receiver did not start All Zone Stereo`, the receiver got the command but tells that it is still off. In the menu of the receiver, `HDMI Audio Out` must not be `TV`. This message only appears through Telnet, and once after every start.
 
 ### Input codes
 The settings screen knows the codes of your receiver. If you write the config yourself, select the input on the receiver and open one of these pages in your browser, with the IP address of your receiver:

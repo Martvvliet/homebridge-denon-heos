@@ -59,6 +59,7 @@ The expected results come from Denon's documentation and from recorded answers o
 <!-- Dynamic Volume -->
 - `dynamicVolume.test.js`: the switch for Dynamic Volume, through HTTP and Telnet
 <!-- All Zone Stereo -->
+- `allZoneStereo.test.js`: the switch for the same music in all zones, through HTTP and Telnet
 - `heos.test.js`: HEOS in HomeKit, next to the normal control
 - `heosSpeaker.test.js`: a HEOS speaker without a receiver, in HomeKit and in the config
 - `helpers/`: a simulated receiver, a simulated HEOS device, and a minimal Homebridge that uses the real HomeKit library

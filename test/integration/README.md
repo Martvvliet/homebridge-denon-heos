@@ -31,6 +31,7 @@ For every receiver it checks that:
 <!-- Dynamic Volume -->
 - the Dynamic Volume switch goes on with the chosen strength and off, for each input, follows the receiver through Telnet, and waits while it is in standby
 <!-- All Zone Stereo -->
+- the switch for the same music in all zones gives them the input of the main zone, leaves zones off that are off, and goes off with the main zone
 - HEOS music starts and stops from both sides, also with a favorite and with the remote
 - the subwoofer switch goes to -12 dB and back to the old level, follows the receiver, waits while it is in standby, and survives a restart
 - a receiver without network is shown as off, a command then gives "No Response", and it comes back by itself

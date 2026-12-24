@@ -43,6 +43,7 @@ const UNIT_TESTS = {
   /* Dynamic Volume */
   'dynamicVolume.test.js': ['Dynamic Volume', 'on and off with the chosen strength, for each input, through HTTP and Telnet'],
   /* All Zone Stereo */
+  'allZoneStereo.test.js': ['Same music in all zones', 'All Zone Stereo goes on and off, and never switches on a zone'],
   'robustness.test.js': ['Robustness', 'errors never stop Homebridge, and HomeKit always gets an answer'],
 };
 

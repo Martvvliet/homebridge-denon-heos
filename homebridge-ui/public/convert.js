@@ -18,6 +18,7 @@ const LISTS = [
   /* Dynamic Volume */
   'dynamicVolume',
   /* All Zone Stereo */
+  'allZoneStereo',
   'switches',
   'volumeButtons',
   'heosControl',
@@ -36,6 +37,7 @@ const DEFAULT_NAMES = {
   /* Dynamic Volume */
   dynamicVolume: 'Dynamic Volume',
   /* All Zone Stereo */
+  allZoneStereo: 'All Zone Stereo',
   switches: 'Denon Input',
   volumeButtons: 'Denon Volume',
   heosControl: 'HEOS Music',

@@ -109,6 +109,7 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
         /* Dynamic Volume */
         dynamicVolume: () => inBridge(`${name} Dynamic Volume`, 'Switch', 'On'),
         /* All Zone Stereo */
+        everywhere: features.all_zone && inBridge(`${name} All Zones`, 'Switch', 'On'),
         level: inBridge(`${name} Volume`, kind.service, kind.level),
         sound: inBridge(`${name} Volume`, kind.service, kind.sound),
         subwoofer: inBridge(`${name} Subwoofer`, 'Switch', 'On'),
@@ -154,6 +155,7 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
         /* Dynamic Volume */
         ...config.dynamicVolume,
         /* All Zone Stereo */
+        ...config.allZoneStereo,
         ...config.heosControl,
         ...config.subwooferControl,
       ];
@@ -376,6 +378,44 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
     }, ({ features }) => features.year >= 2012 && !features.speaker);
 
     /* All Zone Stereo */
+    forAll('the same music plays in all zones', async ({ turnOn, fake, power, input, inputs, everywhere, zones, zoneSwitch }, { control }) => {
+      const inputOf = zone => () => fake.zone(zone).input;
+      await turnOn();
+      await input.set(1);
+      await becomes(inputOf(1), inputs[0], 'input');
+      await zoneSwitch(2).set(true);
+      await becomes(() => fake.zone(2).power, true, 'zone 2 on');
+      await fake.press('raw', `Z2${inputs[1]}`);
+      await becomes(inputOf(2), inputs[1], 'another input in zone 2');
+      /* The command waits until the receiver had time to start */
+      await everywhere.set(true);
+      await eventually(() => assert.equal(fake.state.allZone, true, 'All Zone Stereo on'), 20_000);
+      await becomes(inputOf(2), inputs[0], 'zone 2 plays the same');
+      await input.set(3);
+      await becomes(inputOf(2), inputs[2], 'zone 2 follows the main zone');
+      for (const zone of zones.slice(1)) {
+        assert.equal(fake.zone(zone).power, false, `zone ${zone} stays off`);
+      }
+      await becomesOneOf(everywhere.get, [true, 1], 'the switch stays on');
+      await everywhere.set(false);
+      await becomes(() => fake.state.allZone, false, 'All Zone Stereo off');
+      assert.equal(fake.zone(2).power, true, 'zone 2 stays on');
+
+      if (control === 'Telnet') {
+        await fake.press('allZone');
+        await becomesOneOf(everywhere.event, [true, 1], 'switched on at the receiver');
+        await fake.press('allZone');
+        await becomesOneOf(everywhere.event, [false, 0], 'switched off at the receiver');
+      }
+
+      await everywhere.set(true);
+      await becomes(() => fake.state.allZone, true, 'on again');
+      await power.set(0);
+      await becomes(() => [fake.zone(1).power, fake.state.allZone], [false, false], 'ends with the main zone');
+      await becomesOneOf(everywhere.event, [false, 0], 'the switch goes off with the main zone');
+      await zoneSwitch(2).set(false);
+      await becomes(() => fake.zone(2).power, false, 'zone 2 off');
+    }, ({ features }) => features.all_zone);
 
     forAll('the receiver updates the Home app', async ({ turnOn, fake, inputs, power, input, volume, mute, level, sound, kind, inputSwitch }) => {
       await turnOn();

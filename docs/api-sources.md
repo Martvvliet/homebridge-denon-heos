@@ -58,6 +58,12 @@ They were compared with these documents by reading, not by Denon or with a real 
 - **Only a real receiver can show**: if it accepts the command through HTTP, and what it does while Direct is on.
 
 <!-- All Zone Stereo -->
+### Same music in all zones (`allZoneStereo`)
+
+- **Documented**: `MNZST ON` and `MNZST OFF`, since the AVR-4520 of 2012, with the same text as the answer. The question `MNZST?` is in the documents of 2015 and 2019, not in the ones of 2012 and 2013. The sound mode is then `MSALL ZONE STEREO`. The AVR-1713, AVR-3313 and AVR-S650H do not have the command. The document of 2022 was not checked for it.
+- **From the owner's manual** ([SR6012](https://manuals.marantz.com/SR6012/EU/en/GFNFSYecctxnhb.php)): the other zone gets the input of the main zone, it ends when the main zone goes off, only the sound modes Stereo and Multi Ch Stereo can be chosen, and it is not possible if "HDMI Audio Out" is "TV".
+- **Assumed**: `MNZST` also works through HTTP, it does nothing in standby, and the other zones follow another input of the main zone.
+- **Only a real receiver can show**: if it switches on zones that are off. The plugin never does. The front panel of the fake receiver can try both.
 
 <!-- Volume buttons -->
 

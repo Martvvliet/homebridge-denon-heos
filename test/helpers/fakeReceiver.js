@@ -60,6 +60,30 @@ class FakeReceiver {
     this.dynamicVolume = {};
     this.ignoresDynamicVolume = false;
     /* All Zone Stereo */
+    /*
+     * All Zone Stereo. The documents of the AVR-4520 and AVR-X2000 have it, without a question for the state.
+     * The ones of 2015 and 2019 also have MNZST?, set `question` for that.
+     */
+    this.allZoneStereo = {
+      on: false,
+      exists: ['AVR-4520', 'AVR-X2000'].includes(protocol.model),
+      question: false,
+      /* The owner's manual: not possible while HDMI Audio Out is TV. Guess: the command then does nothing. */
+      refuses: false,
+      /* Not documented: true if the receiver also switches on zones that are off */
+      startsZones: false,
+    };
+  }
+
+  /* The other zones play the input of the main zone. The owner's manual says that this ends when the main zone goes off. */
+  switchAllZoneStereo(on) {
+    this.allZoneStereo.on = on;
+    for (const [number, zone] of on ? Object.entries(this.zones) : []) {
+      if (number !== '1' && (zone.power || this.allZoneStereo.startsZones)) {
+        zone.power = true;
+        zone.input = this.zones['1'].input;
+      }
+    }
   }
 
   sent(command) {
@@ -101,6 +125,7 @@ class FakeReceiver {
       for (const zone of Object.values(zones)) {
         zone.power = false;
       }
+      this.switchAllZoneStereo(false);
       return ['PWSTANDBY'];
     }
     if (command === 'ZM?') {
@@ -108,6 +133,9 @@ class FakeReceiver {
     }
     if (command === 'ZMON' || command === 'ZMOFF') {
       main.power = command === 'ZMON';
+      if (!main.power) {
+        this.switchAllZoneStereo(false);
+      }
       return [command, systemOn() ? 'PWON' : 'PWSTANDBY'];
     }
     if (command === 'SI?') {
@@ -235,6 +263,17 @@ class FakeReceiver {
     }
 
     /* All Zone Stereo */
+    if ((match = /^MNZST(\?| ON| OFF)$/.exec(command)) && this.allZoneStereo.exists) {
+      if (match[1] === '?') {
+        return this.allZoneStereo.question ? [`MNZST ${this.allZoneStereo.on ? 'ON' : 'OFF'}`] : null;
+      }
+      /* Guess: in standby it does nothing */
+      if (this.allZoneStereo.refuses || !main.power) {
+        return [];
+      }
+      this.switchAllZoneStereo(match[1] === ' ON');
+      return [command];
+    }
 
     if ((match = /^Z([23])(ON|OFF|\?)$/.exec(command))) {
       const zone = zones[match[1]];

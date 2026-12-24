@@ -3,6 +3,7 @@ import type { API, Characteristic, DynamicPlatformPlugin, Logging, PlatformAcces
 import { lookup } from 'node:dns/promises';
 import { join } from 'node:path';
 
+import { AllZoneStereoAccessory } from './accessories/allZoneStereoAccessory.js';
 import { setInformation } from './accessories/denonAccessory.js';
 import { DynamicVolumeAccessory } from './accessories/dynamicVolumeAccessory.js';
 import { HeosAccessory } from './accessories/heosAccessory.js';
@@ -104,6 +105,7 @@ export class DenonPlatform implements DynamicPlatformPlugin {
     /* Dynamic Volume */
     this.addDynamicVolumeSwitches(config);
     /* All Zone Stereo */
+    this.addAllZoneStereoSwitches(config);
     this.addVolumeControls(config);
     this.addVolumeButtons(config);
     this.addHeosSwitches(config);
@@ -181,6 +183,12 @@ export class DenonPlatform implements DynamicPlatformPlugin {
   }
 
   /* All Zone Stereo */
+  private addAllZoneStereoSwitches(config: DenonConfig) {
+    for (const entry of config.allZoneStereos) {
+      this.addAccessory(`${entry.name}${entry.idAddress}allZoneStereo`, entry,
+        (receiver, accessory) => new AllZoneStereoAccessory(this, receiver, accessory, entry));
+    }
+  }
 
   private addVolumeControls(config: DenonConfig) {
     for (const entry of config.volumeControls) {

@@ -74,6 +74,25 @@
               "description": "Part of the id of the accessories in HomeKit. The settings screen fills it in and keeps it when the host changes. Do not change it.",
               "type": "string"
             },
+            "allZoneStereo": {
+              "title": "Same music in all zones",
+              "description": "A switch for All Zone Stereo. Zones that are on play what the main zone plays. The plugin does not switch on other zones. Through HTTP, the switch shows what was last chosen in HomeKit. For the real state, choose Telnet as the port.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "title": "Name",
+                    "type": "string",
+                    "default": "All Zone Stereo",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            },
             "port": {
               "title": "Port",
               "description": "How to control the receiver. Automatic is right for most receivers.",

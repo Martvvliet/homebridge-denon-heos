@@ -70,6 +70,8 @@ export interface DynamicVolumeConfig extends AccessoryConfig {
 }
 
 /* All Zone Stereo */
+/** Only a name, as it is about all zones */
+export type AllZoneStereoConfig = AccessoryConfig;
 
 export type VolumeControlType = 'bulb' | 'fan' | 'speaker';
 
@@ -109,6 +111,7 @@ export interface DenonConfig {
   /* Dynamic Volume */
   dynamicVolumes: DynamicVolumeConfig[];
   /* All Zone Stereo */
+  allZoneStereos: AllZoneStereoConfig[];
   volumeControls: VolumeConfig[];
   volumeButtons: VolumeButtonConfig[];
   heosControls: HeosConfig[];
@@ -134,6 +137,7 @@ const LISTS = [
   /* Dynamic Volume */
   'dynamicVolume',
   /* All Zone Stereo */
+  'allZoneStereo',
   'volumeControl',
   'volumeButtons',
   'heosControl',
@@ -368,6 +372,8 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
   });
 
   /* All Zone Stereo */
+  const allZoneStereos = read<AllZoneStereoConfig>('allZoneStereo', 'All Zone Stereo switch', 'All Zone Stereo',
+    (_entry, base) => ({ ...base, zone: 1 }));
 
   const volumeControls = read<VolumeConfig>('volumeControl', 'Volume control', 'Denon Input', (entry, base) => {
     const controlType = (text(entry.controlType) ?? 'bulb').toLowerCase();
@@ -431,6 +437,7 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
     /* Dynamic Volume */
     dynamicVolumes,
     /* All Zone Stereo */
+    allZoneStereos,
     volumeControls,
     volumeButtons,
     heosControls,

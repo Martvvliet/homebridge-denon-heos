@@ -100,6 +100,7 @@ export function receiverConfig({ name, host, home, features }, volumeType = 'bul
     /* Older models have other commands for it, or none. The strength is not the default one, to see that the setting is used. */
     dynamicVolume: features.year >= 2012 && !features.speaker ? [{ name: `${name} Dynamic Volume`, strength: 'heavy' }] : [],
     /* All Zone Stereo */
+    allZoneStereo: features.all_zone ? [{ name: `${name} All Zones` }] : [],
     volumeControl: zones.filter(zone => zone === 1 || features.zone_volume)
       .map(zone => ({ name: `${label(zone)} Volume`, zone, controlType: zone === 1 ? volumeType : 'bulb', volumeLimit: 80 })),
     volumeButtons: zones.filter(zone => zone === 1 || (zone === 2 && features.zone_volume))

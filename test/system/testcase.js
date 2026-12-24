@@ -150,6 +150,15 @@ STEPS.push(
     skip: ({ features }) => features.year >= 2012 && !features.speaker ? undefined : 'Dynamic Volume has other commands, or none',
   },
   /* All Zone Stereo */
+  {
+    id: '18', title: 'Same music in all zones',
+    action: 'Switch the TV and zone 2 on, and wait 15 seconds. Give zone 2 another input on the front panel. Switch "All Zones" of this receiver on, '
+      + 'choose another input for the TV, and then switch the TV off.',
+    expected: ({ features, control }) => `"Same music (All Zone Stereo)" lights up on the front panel, and zone 2 gets the input of the TV, also after the change. ${
+      features.zones > 2 ? 'Zone 3 stays off. ' : ''}With the TV, the switch and the light on the panel go off too, and zone 2 stays on.${
+      control === 'Telnet' ? ' With the TV on, the button on the panel also changes the switch in the Home app.' : ''}`,
+    skip: ({ features }) => features.all_zone ? undefined : 'no All Zone Stereo',
+  },
 );
 
 /** Once, after the receivers */

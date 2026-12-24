@@ -13,6 +13,7 @@ const BUTTON_TIME = 1000;
 /** A switch that plays and pauses HEOS music, or one that starts a station from the HEOS Favorites. */
 export class HeosAccessory extends DenonAccessory {
   private readonly service: Service;
+  private buttonTimer?: NodeJS.Timeout;
 
   constructor(
     platform: DenonPlatform,
@@ -48,8 +49,13 @@ export class HeosAccessory extends DenonAccessory {
     if (favorite === undefined) {
       await (on ? this.heos.play() : this.heos.pause());
     } else if (on) {
-      setTimeout(() => this.show(), BUTTON_TIME);
-      await this.heos.playFavorite(favorite);
+      try {
+        await this.heos.playFavorite(favorite);
+      } finally {
+        /* Not earlier: HomeKit shows the switch as on when this command ends, so it would stay on */
+        clearTimeout(this.buttonTimer);
+        this.buttonTimer = setTimeout(() => this.show(), BUTTON_TIME);
+      }
     }
   }
 }

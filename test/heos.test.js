@@ -127,6 +127,17 @@ describe('HEOS in HomeKit', { concurrency: true }, () => {
       assert.equal(heos.state[1].play, 'play');
     });
 
+    it('goes off again, also if the station starts slowly', async () => {
+      const { heos, sw, home } = await start({ heosControl: [{ name: 'Radio', favorite: 2 }] });
+      /* If music already plays, there is no change of HEOS that would also switch it off */
+      heos.setPlay(1, 'play');
+      await sleep(200);
+      heos.presetDelay = 1500;
+      await sw('Radio').set(On, true);
+      const shown = home.find('Radio').getService(Service.Switch).getCharacteristic(On);
+      await eventually(() => assert.equal(shown.value, false), 2000);
+    });
+
     it('gives an error if the favorite does not exist', async () => {
       const { sw } = await start({ heosControl: [{ name: 'Radio', favorite: 9 }] });
       await assert.rejects(sw('Radio').set(On, true));

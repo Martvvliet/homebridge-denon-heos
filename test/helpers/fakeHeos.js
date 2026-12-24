@@ -28,6 +28,8 @@ export default class FakeHeos {
     this.emptyPlayerLists = 0;
     /* 3.2: first answer with 'command under process' */
     this.slowPreset = false;
+    /* Milliseconds before the answer to play_preset */
+    this.presetDelay = 0;
     this.silent = false;
 
     this.commands = [];
@@ -140,8 +142,11 @@ export default class FakeHeos {
       if (this.slowPreset) {
         this.write(socket, { command, result: 'success', message: 'command under process' });
       }
-      success();
-      return this.setPlay(args.pid, 'play');
+      setTimeout(() => {
+        success();
+        this.setPlay(args.pid, 'play');
+      }, this.presetDelay);
+      return;
     }
     this.undocumented.push(line);
     return fail(1, 'Command not recognized.');

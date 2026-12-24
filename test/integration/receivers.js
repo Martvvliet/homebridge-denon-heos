@@ -69,6 +69,8 @@ export function receiverConfig({ name, host, home, features }, volumeType = 'bul
     /* All Zone Stereo */
     volumeControl: zones.filter(zone => zone === 1 || features.zone_volume)
       .map(zone => ({ name: `${label(zone)} Volume`, zone, controlType: zone === 1 ? volumeType : 'bulb', volumeLimit: 80 })),
+    volumeButtons: zones.filter(zone => zone === 1 || (zone === 2 && features.zone_volume))
+      .map(zone => ({ name: `${label(zone)} Volume`, zone, step: 2 })),
     switches: [
       { name: `${name} ${inputs[1].replace('/', ' ')}`, zone: 1, inputID: configured(inputs[1]) },
       ...zones.slice(1).map(zone => ({ name: `${label(zone)} Power`, zone, pollAllInput: true })),

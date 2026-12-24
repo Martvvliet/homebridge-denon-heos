@@ -25,6 +25,7 @@ const UNIT_TESTS = {
   'heosClient.test.js': ['HEOS connection', 'everything that is sent and received, by paragraph of the specification'],
   'heos.test.js': ['HEOS in HomeKit', 'the music and favorite switches, the remote and instant updates'],
   'accessories.test.js': ['Accessories', 'saved accessories and their ids, and mistakes in the config'],
+  'volumeButtons.test.js': ['Volume buttons', 'how fast steps are sent, and what stops them'],
   'settings.test.js': ['Settings', 'hostnames, and converting an older config'],
   'receiverOptions.test.js': ['Options of a receiver', 'what the settings screen reads from a receiver'],
   'settingLines.test.js': ['Settings of a receiver', 'asking a setting like the sound mode, and following its changes'],

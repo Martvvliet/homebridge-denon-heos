@@ -286,6 +286,41 @@
                 ]
               }
             },
+            "volumeButtons": {
+              "title": "Volume buttons",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "title": "Name",
+                    "description": "HomeKit gets two switches with this name, followed by Up and Down.",
+                    "type": "string",
+                    "default": "Denon Volume",
+                    "minLength": 1
+                  },
+                  "zone": {
+                    "title": "Zone",
+                    "description": "Set if you want to use a specific zone.",
+                    "type": "integer",
+                    "default": 1,
+                    "maximum": 3,
+                    "minimum": 1
+                  },
+                  "step": {
+                    "title": "Steps for one press",
+                    "description": "In the main zone, a step is usually 0.5.",
+                    "type": "integer",
+                    "default": 2,
+                    "maximum": 10,
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            },
             "switches": {
               "title": "Switches",
               "type": "array",

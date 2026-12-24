@@ -9,6 +9,7 @@ import {
 import type { Control, ZoneState } from './control.js';
 import { HttpControl } from './httpControl.js';
 import { TelnetControl } from './telnetControl.js';
+import { VolumeSteps } from './volumeSteps.js';
 
 /** The receiver needs a moment to change its input before it accepts a volume */
 const DEFAULT_VOLUME_DELAY = 2000;
@@ -64,6 +65,7 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
   /** Questions about settings, and the zone they belong to */
   private readonly questions = new Map<string, Zone>();
   private readonly inputTimers = new Map<Zone, NodeJS.Timeout>();
+  private readonly volumeSteps = new VolumeSteps((zone, up) => this.requireControl().send(volumeStepCommand(zone, up)));
 
   private control?: Control;
   private stopped = false;
@@ -115,6 +117,7 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
   stop() {
     this.stopped = true;
     clearTimeout(this.timer);
+    this.volumeSteps.clear();
     [...this.volumeTimers.values(), ...this.inputTimers.values()].forEach(timer => clearTimeout(timer));
     this.control?.stop();
   }
@@ -134,6 +137,9 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
 
   async setPower(zone: Zone, on: boolean): Promise<void> {
     clearTimeout(this.inputTimers.get(zone));
+    if (!on) {
+      this.volumeSteps.clear(zone);
+    }
     await this.execute(control => control.setPower(zone, on));
     if (!on) {
       clearTimeout(this.volumeTimers.get(zone));
@@ -169,15 +175,17 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
   }
 
   async setVolume(zone: Zone, volume: number): Promise<void> {
+    /* Older steps must not change the volume that is chosen now */
+    this.volumeSteps.clear(zone);
     const level = limitVolume(volume);
     await this.send(volumeCommand(zone, level));
     this.update(zone, { volume: level });
   }
 
-  /** The new volume is not known here, the next poll reads it. */
-  async stepVolume(zone: Zone, up: boolean): Promise<void> {
+  /** Above 0 is up, below 0 is down. The new volume is not known here, the next poll reads it. */
+  async stepVolume(zone: Zone, steps: number): Promise<void> {
     if (this.states[zone].power) {
-      await this.requireControl().send(volumeStepCommand(zone, up));
+      await this.volumeSteps.add(zone, steps);
     }
   }
 
@@ -279,6 +287,9 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
    */
   private update(zone: Zone, state: Partial<ZoneState>) {
     Object.assign(this.states[zone], state);
+    if (!this.states[zone].power) {
+      this.volumeSteps.clear(zone);
+    }
     this.log.trace(`Receiver ${this.host} zone ${zone}: ${JSON.stringify(this.states[zone])}`);
     this.emit('state', zone, this.states[zone]);
   }

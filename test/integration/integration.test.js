@@ -139,6 +139,7 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
       assert.deepEqual(identifiers, sources.map(source => HomeKitDevice.value(source, 'Identifier')), 'order of the inputs');
       const others = [
         ...config.volumeControl,
+        ...config.volumeButtons.flatMap(({ name }) => [{ name: `${name} Up` }, { name: `${name} Down` }]),
         ...config.switches,
         /* Quick Select */
         /* Sound modes */
@@ -300,6 +301,47 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
       }
       await power.set(0);
     }, ({ features }) => features.keys > 0);
+
+    forAll('the volume buttons work in automations', async ({ turnOn, fake, power, volume, volumeButton, zoneSwitch, inBridge, features }, { name }) => {
+      const button = (label, zone = '') => inBridge(`${name}${zone} Volume ${label}`, 'Switch', 'On');
+      const [up, down] = [button('Up'), button('Down')];
+      const main = () => fake.zone(1).volume;
+      await turnOn();
+      await volume.set(30);
+      await becomes(main, 30, 'volume');
+
+      await up.set(true);
+      await becomes(main, 31, 'two steps up');
+      await becomesOneOf(up.event, [false, 0], 'the switch goes off like a button');
+      await down.set(true);
+      await becomes(main, 30, 'two steps down');
+      await becomes(volume.event, 30, 'volume in the Home app');
+      /* A rotary controller, and somebody with the remote at the same time */
+      await Promise.all([up.set(true), up.set(true), up.set(true), up.set(true), volumeButton.set(0)]);
+      await becomes(main, 34.5, 'nine steps at once');
+      await up.set(false);
+      await sleep(300);
+      assert.equal(main(), 34.5, 'switching the button off does nothing');
+
+      if (features.zone_volume) {
+        await zoneSwitch(2).set(true);
+        await becomes(() => fake.zone(2).power, true, 'zone 2 on');
+        await fake.press('raw', 'Z220');
+        await button('Up', ' Zone 2').set(true);
+        await becomes(() => fake.zone(2).volume, 22, 'volume of zone 2');
+        await button('Down', ' Zone 2').set(true);
+        await becomes(() => fake.zone(2).volume, 20, 'volume of zone 2');
+        assert.equal(main(), 34.5, 'zone 2 leaves the main zone alone');
+        await zoneSwitch(2).set(false);
+        await becomes(() => fake.zone(2).power, false, 'zone 2 off');
+      }
+
+      await power.set(0);
+      await becomes(() => fake.zone(1).power, false, 'off');
+      await up.set(true);
+      await becomesOneOf(up.event, [false, 0], 'the button goes off in standby too');
+      assert.deepEqual([main(), fake.zone(1).power], [34.5, false], 'nothing happens in standby');
+    });
 
     forAll('HEOS plays music', async ({ turnOn, fake, inBridge, inputs, power, input, key }, { name }) => {
       const music = inBridge(`${name} Music`, 'Switch', 'On');

@@ -12,12 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- Dynamic Volume -->
 <!-- All Zone Stereo -->
 <!-- Volume buttons, #90 -->
+- Volume buttons, with `volumeButtons`: two switches that change the volume a few steps up or down, for automations with a button or remote. They are not tested with a real receiver yet.
 <!-- Subwoofer, #81 -->
 <!-- Inputs in standby, #76 -->
 <!-- HEOS speakers, #53 and #96 -->
 
 ### Changed
 <!-- Volume buttons, #90 -->
+- Volume steps, also the ones of the remote, are sent one at a time. If you press fast, waiting steps are added up, and up and down cancel out. Before, over HTTP, every press opened its own connection at the same moment.
 <!-- Inputs in standby, #76 -->
 
 ## [3.0.0-beta.10]

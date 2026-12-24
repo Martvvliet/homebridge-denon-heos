@@ -10,6 +10,7 @@ Control your Denon receiver with the Home app, Siri and the remote in Control Ce
 * **TV with remote**: power, inputs, volume and the remote in one tile.
 * **Switches**: for the power, or for one input each.
 * **Volume control**: a light bulb or fan that sets the volume, also with Siri.
+* **Volume buttons**: two switches, up and down, for automations with a button or remote.
 * **HEOS** (optional): play and pause music, or start a station from your HEOS Favorites.
 * More than one receiver, and zones 2 and 3.
 <!-- Quick Select -->
@@ -77,6 +78,12 @@ The Home app does not show the volume of a TV, so the plugin can add a light bul
 | A volume above the limit of 60% goes back to 60% | Tapping the volume control mutes the receiver |
 | --- | --- |
 | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Home_Volume.gif" alt="A volume of 89% goes back to the limit of 60%" width="300"> | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Home_Mute.gif" alt="Tapping the volume control mutes the receiver, and tapping it again turns the sound on" width="300"> |
+
+### Volume buttons
+
+With volume buttons, the volume can also be changed by an automation. HomeKit gets two switches, for example `Living Room Volume Up` and `Living Room Volume Down`. Let your button or remote turn on one of them. The volume then changes a few steps, and the switch goes off again by itself. Nothing happens while the zone is off.
+
+The highest volume of a volume control does not count here, just like with the remote in Control Center. If you want a limit for the buttons too, set one in the menu of the receiver itself, if it has that option. The volume buttons are tested with simulated receivers, not with a real one yet.
 
 <!-- More accessories for the sound -->
 
@@ -168,6 +175,17 @@ TVs are in `"devices"`.
 * `"volumeLimit"`: the highest volume you can set with this control.
 * `"controlType"`: `"bulb"` (default), `"fan"` or `"speaker"`. With a fan, "Turn on all lights" does not change the sound of your receiver. The Home app does not support the speaker, but other apps like Home+ do.
 
+### Volume buttons
+Each entry in `"volumeButtons"` gives two switches, with `Up` and `Down` after the name:
+
+```json
+"volumeButtons": [{ "name": "Living Room Volume", "zone": 1, "step": 2 }]
+```
+
+* `"step"`: the number of volume steps for one press, from 1 to 10. It is 2 by default. In the main zone, a step is usually 0.5, so 2 steps change the volume by 1. In other zones a step can be bigger.
+
+If you press fast, the steps are sent one after another. At most 20 steps wait, and the rest is left out. Up and down cancel out.
+
 <!-- More accessories for the sound -->
 
 ### HEOS
@@ -216,7 +234,7 @@ Many receivers switch off their network in standby. Look in the menu of the rece
 Change the address in the settings of the plugin. The accessories stay in HomeKit, with their rooms and automations. With a hostname, you do not have to do this.
 
 **Can I change a name later?**
-In the Home app, always. If you change the name of a TV, switch or volume control in the settings, HomeKit sees it as a new accessory, so you lose its room and automations. The names of the inputs can be changed in both places.
+In the Home app, always. If you change the name of a TV, switch, volume control or volume button in the settings, HomeKit sees it as a new accessory, so you lose its room and automations. The names of the inputs can be changed in both places.
 
 **The remote in Control Center does not find my receiver. What can I do?**
 If you have more than one home in the Home app, your iPhone can think that you are in another one. Open the Home app, tap the three dots at the top, and choose the home with your receiver. If the Home Settings have an option to switch homes automatically, turn it off. Then open the remote again, and choose the receiver at the top.
@@ -225,7 +243,7 @@ If you have more than one home in the Home app, your iPhone can think that you a
 Close the Home app completely and open it again. In our test, the iPhone sometimes closed its connection with the switches and volume controls while the Home app was open, and then it does not get changes until it connects again. This was in a home without a home hub (an Apple TV or HomePod). The plugin itself reads the receiver every few seconds.
 
 **Can I hold the volume button in the remote?**
-No. HomeKit tells the plugin about a long press in the same way as a short one, so both give one step. Use a volume control accessory for bigger changes.
+No. HomeKit tells the plugin about a long press in the same way as a short one, so both give one step. Use a volume control accessory for bigger changes, or [volume buttons](#volume-buttons) with more steps for one press.
 
 ## Possible errors
 The following messages can appear in the log:
@@ -246,6 +264,9 @@ The receiver does not allow control through this port. Try `8080` for HEOS model
 
 * `No Telnet connection with receiver xx.xx.xx.xx. Command xx is not sent`
 You used an accessory while the plugin was reconnecting. HomeKit shows an error, and the command is not sent later.
+
+* `The receiver is too slow. Volume steps that are not sent: xx`
+The steps waited for more than 4 seconds. They are left out, so the volume does not change long after you pressed a button. Use fewer steps for one press.
 
 * `Can't connect to HEOS on xx.xx.xx.xx`
 HEOS is on in the config, but the receiver does not answer on port 1255. Check if your receiver has HEOS. Everything else keeps working.

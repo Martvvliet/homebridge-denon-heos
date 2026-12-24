@@ -446,6 +446,14 @@ function drawChoices(receiver, redraw) {
         nameField(entry), zoneField(receiver, entry, redraw), startInput(entry, 'inputID'), field('Start volume', startVolume(entry)))),
     }),
     choice(receiver, redraw, {
+      label: 'Volume buttons', explanation: 'Two switches, up and down, for automations with a button or remote. They go off by themselves.',
+      key: 'volumeButtons', create: () => inFreeZone(receiver, listOf(receiver, 'volumeButtons'), `${name} Volume`), more: 'Add volume buttons',
+      draw: (entry, remove, removable) => item(remove, removable, h('div', { className: 'fields' },
+        field('Name', input(entry, 'name', { label: 'Name', required: true }), '"Up" and "Down" are added to it.'), zoneField(receiver, entry, redraw),
+        field('Steps for one press', input(entry, 'step', { label: 'Steps for one press', type: 'number', min: 1, max: 10, placeholder: '2' }),
+          '1 to 10. In the main zone, a step is usually 0.5.'))),
+    }),
+    choice(receiver, redraw, {
       label: 'Input switches', explanation: 'A switch for each input you choose.', key: 'switches', mine: entry => !isPower(entry),
       create: () => ({}), more: 'Add input switch',
       draw: (entry, remove) => h('div', { className: 'indent mt-1 row-fields' },

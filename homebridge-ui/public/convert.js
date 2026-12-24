@@ -13,6 +13,7 @@ const LISTS = [
   /* Dynamic Volume */
   /* All Zone Stereo */
   'switches',
+  'volumeButtons',
   'heosControl',
 ];
 /* What the plugin uses for an accessory without a name. The name is part of its id in HomeKit. */
@@ -25,6 +26,7 @@ const DEFAULT_NAMES = {
   /* Dynamic Volume */
   /* All Zone Stereo */
   switches: 'Denon Input',
+  volumeButtons: 'Denon Volume',
   heosControl: 'HEOS Music',
 };
 

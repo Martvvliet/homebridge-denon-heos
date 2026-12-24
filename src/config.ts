@@ -56,6 +56,11 @@ export interface VolumeConfig extends AccessoryConfig {
   volumeLimit: number;
 }
 
+export interface VolumeButtonConfig extends AccessoryConfig {
+  /** Number of volume steps for one press */
+  step: number;
+}
+
 export interface HeosConfig extends AccessoryConfig {
   /** Position in the HEOS Favorites, from 1. Without it, the switch plays and pauses the music. */
   favorite?: number;
@@ -74,6 +79,7 @@ export interface DenonConfig {
   /* Dynamic Volume */
   /* All Zone Stereo */
   volumeControls: VolumeConfig[];
+  volumeButtons: VolumeButtonConfig[];
   heosControls: HeosConfig[];
   /** Hosts of the receivers that also get a HEOS connection */
   heosReceivers: Set<string>;
@@ -91,12 +97,15 @@ const LISTS = [
   /* Dynamic Volume */
   /* All Zone Stereo */
   'volumeControl',
+  'volumeButtons',
   'heosControl',
 ];
 
 const DEFAULT_POLL_INTERVAL = 3;
 /** For a limit that can't be read, as it protects ears and speakers */
 const SAFE_VOLUME_LIMIT = 60;
+const DEFAULT_VOLUME_STEP = 2;
+const MAX_VOLUME_STEP = 10;
 
 function isEntry(value: unknown): value is Entry {
   return typeof value === 'object' && value !== null;
@@ -259,6 +268,15 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
     return { ...base, controlType, volumeLimit };
   });
 
+  const volumeButtons = read<VolumeButtonConfig>('volumeButtons', 'Volume buttons', 'Denon Volume', (entry, base) => {
+    let step = entry.step === undefined ? DEFAULT_VOLUME_STEP : Number(text(entry.step) ?? NaN);
+    if (!(Number.isInteger(step) && step >= 1 && step <= MAX_VOLUME_STEP)) {
+      step = DEFAULT_VOLUME_STEP;
+      log.warn(`Volume buttons "${base.name}" have a step that is not a number from 1 to ${MAX_VOLUME_STEP}. ${DEFAULT_VOLUME_STEP} is used.`);
+    }
+    return { ...base, step };
+  });
+
   const heosControls = read<HeosConfig>('heosControl', 'HEOS switch', 'HEOS Music', (entry, base) => {
     const favorite = text(entry.favorite) === undefined ? undefined : Number(entry.favorite);
     if (favorite !== undefined && !(Number.isInteger(favorite) && favorite >= 1)) {
@@ -284,6 +302,7 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
     /* Dynamic Volume */
     /* All Zone Stereo */
     volumeControls,
+    volumeButtons,
     heosControls,
     heosReceivers,
   };

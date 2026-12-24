@@ -23,6 +23,7 @@ flowchart TB
       tv["TvAccessory"]
       sw["SwitchAccessory"]
       vol["VolumeAccessory"]
+      btn["VolumeButtonAccessory"]
       heosacc["HeosAccessory"]
     end
     acc <-->|"commands down, state up"| receiver["Receiver<br/>one for each host"]
@@ -53,6 +54,7 @@ Several accessories can belong to the same receiver, such as a TV, three switche
 | `accessories/tvAccessory.ts` | The receiver as a TV: power, inputs, volume and the remote |
 | `accessories/switchAccessory.ts` | A switch for one input, or for the power of a zone (`pollAllInput`) |
 | `accessories/volumeAccessory.ts` | The volume as a bulb, fan or speaker, with a volume limit |
+| `accessories/volumeButtonAccessory.ts` | A switch that changes the volume a few steps up or down, and goes off again |
 | `accessories/names.ts` | Names that HomeKit accepts, and names of TVs and inputs that were changed in the Home app |
 | `accessories/heosAccessory.ts` | A switch that plays and pauses HEOS music, or starts a HEOS Favorite |
 | `denon/receiver.ts` | The state of each zone, polling, finding a way to connect, and delayed commands |
@@ -60,6 +62,7 @@ Several accessories can belong to the same receiver, such as a TV, three switche
 | `denon/httpControl.ts`, `denon/httpClient.ts`, `denon/xml.ts` | Control through the web pages of the receiver |
 | `denon/telnetControl.ts`, `denon/telnetConnection.ts` | Control through Telnet, with a queue and automatic reconnection |
 | `denon/commands.ts` | Denon's command codes, the same for HTTP and Telnet |
+| `denon/volumeSteps.ts` | Sends the volume steps of one receiver one at a time |
 | `denon/discovery.ts` | Searches the network for the model, serial number and firmware |
 | `denon/receiverOptions.ts` | For the settings screen: finds receivers, and reads the model, zones, inputs and HEOS Favorites of one |
 | `heos/favorites.ts` | Reads the names of the HEOS Favorites for the settings screen |
@@ -91,7 +94,7 @@ sequenceDiagram
   H->>P: didFinishLaunching
   P->>P: check the config
   P->>R: create one for each host
-  P->>H: restore or add switches and volume controls
+  P->>H: restore or add switches, volume controls and buttons
   P->>H: remove saved accessories that are not in the config
   par
     P->>N: search for receiver details (3 seconds)
@@ -132,7 +135,7 @@ The choice is kept until Homebridge restarts.
 | --- | --- | --- |
 | Connection | A new one for each request | One that stays open, and reconnects after 2 seconds |
 | State | Read with every poll | Read with every poll, and the receiver also reports changes itself |
-| Commands | Sent right away | Queued, 50 ms apart, and 1 second after switching on |
+| Commands | Sent right away, only volume steps wait for each other | Queued, 50 ms apart, and 1 second after switching on |
 | "Done" means | The receiver accepted the request | The command is in the queue of an open connection |
 
 ## A command from HomeKit
@@ -166,6 +169,9 @@ sequenceDiagram
 - "Off" is always sent, even if the zone seems to be off, because the known state can be a few seconds old. It never comes with an input or volume.
 - A TV with a default input selects it 8 seconds after switching on, as the receiver needs time to start. HomeKit does not wait for that. Another input, or any power command, cancels it.
 - Remote keys and volume steps do nothing while the zone is off.
+- Volume steps, of the remote and of the volume buttons, go through `VolumeSteps`. It sends one at a time for each receiver, with 50 ms rest after each, because fast presses over HTTP would otherwise open many connections at once. Steps that wait are added up for each zone, so up and down cancel out, with a maximum of 20. They are forgotten if the zone goes off, a volume is set, a step fails, or they wait longer than 4 seconds. The 50 ms, 20 steps and 4 seconds are our own choice.
+- Volume buttons only send steps, never a volume based on the known one. That can be a few seconds old, so the sound could suddenly be much louder. The volume limit of a volume control does not apply.
+- A button, such as a volume button or a HEOS Favorite, goes off a moment after its command ended, not after it started. HomeKit shows a switch as on when its command ends, so an earlier reset would leave it on.
 
 ## Keeping the state up to date
 
@@ -220,14 +226,15 @@ HomeKit recognises an accessory by its id. **A different id is a new accessory t
 | TV | receiver id + name + `tvService` |
 | Switch | name + receiver id + `[object Undefined]switch` |
 | Volume control | name + type + `volumeControl`, and the receiver id if an earlier volume control on another receiver has the same name and type |
+| Volume button | name + receiver id + `up` or `down` + `volumeButton` |
 | HEOS switch | name + receiver id + `heosControl` |
 
 - The receiver id is the first address of the receiver. It is `id` in the config, or `host` if there is no `id`. The settings screen writes `id` before the user can change `host`. In a config from before version 3, it is the `ip` of the accessory.
 - `[object Undefined]` comes from a mistake in an old version. It has to stay.
-- For TVs, switches and volume controls, the name is used exactly as written in the config, including spaces around it (`idName`).
+- For TVs, switches, volume controls and volume buttons, the name is used exactly as written in the config, including spaces around it (`idName`).
 - The inputs of a TV are numbered by their `identifier`, or else by their position in the config, starting from 0. Scenes store that number. The settings screen writes the `identifier` before it changes the list, so adding or removing an input does not change what a scene selects. It gives new inputs a number from 1, because the Home app shows number 0 as the last input, whatever `DisplayOrder` says. Existing inputs keep their 0.
 
-`test/accessories.test.js` fails if an id of a TV, switch, bulb or fan changes.
+`test/accessories.test.js` fails if an id of a TV, switch, bulb or fan changes, and `test/volumeButtons.test.js` does that for volume buttons.
 
 ## Names
 

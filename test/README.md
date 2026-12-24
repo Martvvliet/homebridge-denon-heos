@@ -52,6 +52,7 @@ The expected results come from Denon's documentation and from recorded answers o
 <!-- Sleep timer -->
 <!-- Dynamic Volume -->
 <!-- All Zone Stereo -->
+- `allZoneStereo.test.js`: the switch for the same music in all zones, through HTTP and Telnet
 - `heos.test.js`: HEOS in HomeKit, next to the normal control
 - `helpers/`: a simulated receiver, a simulated HEOS device, and a minimal Homebridge that uses the real HomeKit library
 - `fixtures/`: the data taken from the sources below

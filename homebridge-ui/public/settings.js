@@ -461,6 +461,12 @@ function drawChoices(receiver, redraw) {
     /* Sleep timer */
     /* Dynamic Volume */
     /* All Zone Stereo */
+    zonesOf(receiver).length > 1 || listOf(receiver, 'allZoneStereo').length ? choice(receiver, redraw, {
+      label: 'Same music in all zones', key: 'allZoneStereo', create: () => ({ name: `${name} All Zones` }),
+      explanation: 'A switch for All Zone Stereo: zones that are on play what the main zone plays. The plugin does not switch on other zones. '
+        + 'Through HTTP, the switch shows what you last chose in HomeKit. For the real state, choose Telnet as the port.',
+      draw: (entry, remove, removable) => item(remove, removable, h('div', { className: 'fields' }, nameField(entry))),
+    }) : undefined,
   ];
 }
 

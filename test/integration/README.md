@@ -25,6 +25,7 @@ For every receiver it checks that:
 <!-- Sleep timer -->
 <!-- Dynamic Volume -->
 <!-- All Zone Stereo -->
+- the switch for the same music in all zones gives them the input of the main zone, leaves zones off that are off, and goes off with the main zone
 - HEOS music starts and stops from both sides, also with a favorite and with the remote
 - a receiver without network is shown as off, a command then gives "No Response", and it comes back by itself
 - the pairing and all states survive a restart of Homebridge

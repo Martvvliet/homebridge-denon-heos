@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- Sleep timer -->
 <!-- Dynamic Volume -->
 <!-- All Zone Stereo -->
+- A switch for the same music in all zones (All Zone Stereo), with `allZoneStereo`. It only uses zones that are on. Through HTTP it shows what you last chose in HomeKit, through Telnet the real state. It is made from Denon's documents, and not tested on a real receiver yet.
 <!-- Volume buttons, #90 -->
 <!-- Subwoofer, #81 -->
 <!-- Inputs in standby, #76 -->

@@ -147,6 +147,9 @@ QUICK_SELECT = {"1": "SAT/CBL", "2": "BD", "3": "MPLAY", "4": "NET"}
 
 SERIAL = "FAKE0001"
 
+for entry in MODELS.values():
+    entry["all_zone"] = not entry["speaker"] and (entry["year"] >= 2013 or entry["name"] == "AVR-4520")      # All Zone Stereo
+
 
 def device_uuid():
     """Every serial number gives another device in the network."""
@@ -209,9 +212,54 @@ class Receiver:
         # Sleep timer
         # Dynamic Volume
         # All Zone Stereo
+        self.all_zone = False           # All Zone Stereo
+        self.all_zone_input = None      # the input that it gave to the other zones
+        self.all_zone_start = "on"      # see ALL_ZONE_START
         self.notice = {"id": 0, "text": ""}     # short text on the display
         self.on_lines = lambda lines: None        # changes, for all Telnet connections
         self.on_heos = lambda name, message: None
+
+    # All Zone Stereo (MNZST). Documented: the commands and answers, the sound mode, that the other zones get the input of
+    # the main zone, that it ends when the main zone goes off, and that only two sound modes can be chosen.
+    # Guesses: it does nothing in standby, another input of the main zone also goes to the zones that are on, zones stay on
+    # with that input when it ends, the order of the events, and which models have it without a document of their own (all
+    # from 2013) or know the question MNZST? (from 2015). No source tells if it switches on zones that are off, so the
+    # front panel can change that: on (only zones that are on, the default), all (it starts the others too) or
+    # refuse (nothing happens, for HDMI Audio Out set to TV).
+    ALL_ZONE_START = ("on", "all", "refuse")
+
+    def change_all_zone(self, on):
+        if not self.zones[1]["power"] or (on and self.all_zone_start == "refuse"):
+            return []
+        command = "MNZST ON" if on else "MNZST OFF"
+        if on == self.all_zone:
+            return [command]
+        self.all_zone = on
+        self.notify("All Zone Stereo " + ("On" if on else "Off"))
+        return [command, "MSALL ZONE STEREO" if on else "MS" + self.sound_mode,
+                *(self.start_all_zone(self.all_zone_start == "all") if on else [])]
+
+    def start_all_zone(self, start):
+        """Give the other zones the input of the main zone. Returns the events of the ones that change."""
+        lines = []
+        self.all_zone_input = self.zones[1]["input"]
+        for number, zone in list(self.zones.items())[1:]:
+            if not zone["power"] and start:
+                zone["power"] = True
+                lines.append(f"Z{number}ON")
+            if zone["power"] and zone["input"] != self.all_zone_input:
+                zone["input"] = self.all_zone_input
+                lines.append(f"Z{number}{self.all_zone_input}")
+        return lines
+
+    def follow_all_zone(self, lines):
+        """What All Zone Stereo does after a command that changed the main zone. Returns all events."""
+        if self.all_zone and not self.zones[1]["power"]:
+            self.all_zone = False
+            return ["MNZST OFF", *lines]
+        if self.all_zone and self.zones[1]["input"] != self.all_zone_input:
+            return [*lines, *self.start_all_zone(False)]
+        return lines
 
     def system_on(self):
         return any(zone["power"] for zone in self.zones.values())
@@ -270,6 +318,7 @@ class Receiver:
         volume = (self.zones[1]["volume"], self.zones[1]["mute"])
         lines = self.change(command)
         if lines:
+            lines = self.follow_all_zone(lines)
             self.on_lines(lines)
         main = self.zones[1]
         if (main["volume"], main["mute"]) != volume:
@@ -295,6 +344,10 @@ class Receiver:
         # Sleep timer
         # Dynamic Volume
         # All Zone Stereo
+        if command == "MNZST?" and self.model["all_zone"] and self.model["year"] >= 2015:
+            return ["MNZST ON" if self.all_zone else "MNZST OFF"]
+        if command == "MS?" and self.all_zone:
+            return ["MSALL ZONE STEREO"]
         if command == "MV?" and self.model["heos"]:
             return [answers[command], f"MVMAX {self.limit or 98}"]
         if command in answers:
@@ -320,6 +373,8 @@ class Receiver:
             for zone in self.zones.values():
                 zone["power"] = False
             return ["PWSTANDBY"]
+        if self.all_zone and re.match(r"MS(?!QUICK|SMART|STEREO$|MCH STEREO$)", command):
+            return []       # the owner's manual allows only these two during All Zone Stereo
         key = self.key_name(command)
         if key:
             self.notify(key)
@@ -343,6 +398,8 @@ class Receiver:
         # Sleep timer
         # Dynamic Volume
         # All Zone Stereo
+        if command in ("MNZST ON", "MNZST OFF") and self.model["all_zone"]:
+            return self.change_all_zone(command == "MNZST ON")
         match = re.fullmatch(r"(ZM|Z2|Z3)(ON|OFF)", command)
         if match:
             zone = self.zones.get(1 if match[1] == "ZM" else int(match[1][1]))
@@ -951,6 +1008,7 @@ class Panel:
             # Sleep timer
             # Dynamic Volume
             # All Zone Stereo
+            "hasAllZone": entry["all_zone"], "allZone": receiver.all_zone, "allZoneStart": receiver.all_zone_start,
             "zones": [{**zone, "number": number, "name": receiver.input_name(zone["input"]),
                        "hasVolume": receiver.has_volume(number)} for number, zone in receiver.zones.items()],
             "inputs": [{"code": code, "name": receiver.input_name(code)} for code in entry["inputs"]],
@@ -1040,6 +1098,10 @@ class Panel:
         # Sleep timer
         # Dynamic Volume
         # All Zone Stereo
+        elif action == "allZoneStart" and value in receiver.ALL_ZONE_START:
+            receiver.all_zone_start = value
+        elif action == "allZone" and receiver.model["all_zone"]:
+            self.command("MNZST OFF" if receiver.all_zone else "MNZST ON")
         elif action == "raw":
             self.command(str(value).strip().upper()[:50])
         elif not zone:
@@ -1276,6 +1338,10 @@ header span:empty { display: none; }
     <!-- Sleep timer -->
     <!-- Dynamic Volume -->
     <!-- All Zone Stereo -->
+    <div class="row" id="allZoneRow"><span>All zones</span><button data-action="allZone" id="allZone">Same music (All Zone Stereo)</button></div>
+    <div class="row" id="allZoneStartRow"><span>To test: it</span><select id="allZoneStart" aria-label="What All Zone Stereo does">
+      <option value="on">Uses zones that are on</option><option value="all">Also starts the other zones</option>
+      <option value="refuse">Does not start (HDMI Audio Out is TV)</option></select></div>
     <div id="zones"></div>
   </section>
   <section class="panel">
@@ -1476,6 +1542,7 @@ $('model').onchange = event => { statusPage = 0; send('model', event.target.valu
 /* Sleep timer */
 /* Dynamic Volume */
 /* All Zone Stereo */
+$('allZoneStart').onchange = event => send('allZoneStart', event.target.value);
 $('plug').onclick = () => send('plug', !state.plugged);
 for (const id of ['networkStandby', 'decibels', 'limit']) {
   $(id).onchange = event => send(id, id === 'limit' ? Number(event.target.value) : !!event.target.value);
@@ -1564,6 +1631,11 @@ function update(next) {
   /* Sleep timer */
   /* Dynamic Volume */
   /* All Zone Stereo */
+  if (next.allZone) { next.soundMode = 'ALL ZONE STEREO'; }
+  for (const id of ['allZoneRow', 'allZoneStartRow']) { $(id).style.display = next.hasAllZone ? '' : 'none'; }
+  $('allZone').setAttribute('aria-pressed', next.allZone);
+  $('allZone').disabled = !main.power;
+  $('allZoneStart').value = next.allZoneStart;
 
   const log = $('log'), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
   for (const line of next.log) {

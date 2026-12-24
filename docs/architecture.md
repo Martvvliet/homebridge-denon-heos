@@ -250,6 +250,15 @@ Some accessories follow a setting that is not in the state of a zone, like the s
 <!-- Dynamic Volume -->
 
 <!-- All Zone Stereo -->
+### All Zone Stereo
+
+`allZoneStereo` makes a switch (`accessories/allZoneStereoAccessory.ts`) that sends `MNZST ON` or `MNZST OFF`, and nothing else. It never switches on a zone.
+
+- **The state**: Telnet asks `MNZST?`. Through HTTP the switch keeps the last choice, also in `accessory.context` for a restart.
+- **The main zone** ends it when it goes off, so the switch then goes off too.
+- **A receiver that is off or just starting:** the switch stays on and waits. The command goes out 10 seconds after the main zone went on, later than the default input of a TV. If the main zone is still off after 30 seconds, the switch goes off. Unlike the subwoofer, it does not wait longer, as music in other rooms hours later would be a surprise.
+- **A refused command** shows as off at the next poll through Telnet, with one warning in the log.
+- **The accessory id** is made from name + receiver id + `allZoneStereo`.
 
 ## Errors
 

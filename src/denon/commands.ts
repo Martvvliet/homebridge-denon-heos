@@ -65,6 +65,10 @@ export function limitVolume(volume: number): number {
 /* Dynamic Volume */
 
 /* All Zone Stereo */
+/** All Zone Stereo: the other zones play what the main zone plays. */
+export function allZoneStereoCommand(on: boolean): string {
+  return `MNZST ${on ? 'ON' : 'OFF'}`;
+}
 
 /**
  * The code that selects an input, or undefined if there is none. Codes have no spaces, and the

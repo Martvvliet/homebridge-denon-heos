@@ -37,6 +37,7 @@ const UNIT_TESTS = {
   /* Quick Select */
   'quickSelect.test.js': ['Quick Select', 'the buttons, switching on first, and what goes before what in a scene'],
   /* Sound modes */
+  'soundModes.test.js': ['Sound modes', 'every documented mode, and nothing while the receiver is off'],
   /* Sleep timer */
   'sleepTimer.test.js': ['Sleep timer', 'the minutes that are sent, and what the slider shows'],
   /* Dynamic Volume */

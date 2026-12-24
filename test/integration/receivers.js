@@ -92,6 +92,8 @@ export function receiverConfig({ name, host, home, features }, volumeType = 'bul
     quickSelect: zones.filter(zone => zone === 1 ? features.quick[0] : zone === 2 && zones.length === 2 && features.quick[1])
       .map(zone => ({ name: `${label(zone)} Quick Select`, zone, number: zone === 1 ? 2 : 3 })),
     /* Sound modes */
+    /* One that is reported with another name, and one that is reported as it is. The oldest models have no MOVIE. */
+    soundModes: [features.year >= 2011 ? 'MOVIE' : 'DOLBY DIGITAL', 'DIRECT'].map(mode => ({ name: `${name} ${mode} Sound`, mode })),
     /* Sleep timer */
     sleepTimer: features.sleep_zones.includes(1) ? [{ name: `${name} Sleep Timer` }] : [],
     /* Dynamic Volume */

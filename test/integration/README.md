@@ -25,6 +25,7 @@ For every receiver it checks that:
 <!-- Quick Select -->
 - a Quick Select button loads what is saved on the receiver, also in zone 2, and after switching on the receiver
 <!-- Sound modes -->
+- the sound mode buttons choose their mode, go off again by themselves, and do nothing in standby
 <!-- Sleep timer -->
 - the sleep timer starts, can be cancelled and switches the receiver off, and only Telnet shows the time that is left
 <!-- Dynamic Volume -->

@@ -53,6 +53,7 @@ The expected results come from Denon's documentation and from recorded answers o
 <!-- Quick Select -->
 - `quickSelect.test.js`: Quick Select buttons, also while the receiver is off
 <!-- Sound modes -->
+- `soundModes.test.js`: the sound mode buttons, with every mode of the documents, through HTTP and Telnet
 <!-- Sleep timer -->
 - `sleepTimer.test.js`: the slider for the sleep timer, through HTTP and Telnet. The simulated receiver ignores `SLP` in standby, what a real one does then is not documented
 <!-- Dynamic Volume -->

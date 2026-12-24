@@ -32,6 +32,14 @@ They were compared with these documents by reading, not by Denon or with a real 
 
 <!-- Sound modes -->
 
+### Sound mode buttons (`soundModes`)
+
+- **Documented**: `MS` with the name of the mode, such as `MSMOVIE` or `MSPURE DIRECT`, and which modes a model has. `test/fixtures/sound-modes.json` has them for 19 models, with their document. A receiver first answers with the mode it was in, and then with the new one. After `MSMOVIE`, `MSMUSIC` and `MSGAME` it reports the format of the sound, such as `MSDOLBY AUDIO-DSUR`.
+- **Not clear in the document of 2022**: Pure Direct is marked for all five models, with the note that only the North American ones have it.
+- **Assumed**: the commands also work through HTTP. Models without their own document, also the AVR-X1400H, have the modes of the models around them. Which format a mode gives for which sound is assumed too, but the plugin does not use it.
+- **Not documented**: what a receiver does with a mode that it does not have, or with one in standby. The plugin sends nothing while the main zone is off.
+- **Only a real receiver can show**: which modes yours has.
+
 <!-- Sleep timer -->
 
 ### Sleep timer (`sleepTimer`)

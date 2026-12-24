@@ -12,6 +12,7 @@ const LISTS = [
   /* Quick Select */
   'quickSelect',
   /* Sound modes */
+  'soundModes',
   /* Sleep timer */
   'sleepTimer',
   /* Dynamic Volume */
@@ -28,6 +29,7 @@ const DEFAULT_NAMES = {
   /* Quick Select */
   quickSelect: 'Quick Select',
   /* Sound modes */
+  soundModes: 'Sound Mode',
   /* Sleep timer */
   sleepTimer: 'Sleep Timer',
   /* Dynamic Volume */

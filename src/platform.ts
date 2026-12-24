@@ -11,6 +11,7 @@ import { SubwooferAccessory } from './accessories/subwooferAccessory.js';
 import { SwitchAccessory } from './accessories/switchAccessory.js';
 import { SleepTimerAccessory } from './accessories/sleepTimerAccessory.js';
 import { TvAccessory } from './accessories/tvAccessory.js';
+import { SoundModeAccessory } from './accessories/soundModeAccessory.js';
 import { VolumeAccessory } from './accessories/volumeAccessory.js';
 import { VolumeButtonAccessory } from './accessories/volumeButtonAccessory.js';
 import { isConfigured, parseConfig, type DenonConfig } from './config.js';
@@ -96,6 +97,7 @@ export class DenonPlatform implements DynamicPlatformPlugin {
     /* Quick Select */
     this.addQuickSelects(config);
     /* Sound modes */
+    this.addSoundModes(config);
     /* Sleep timer */
     this.addSleepTimers(config);
     /* Dynamic Volume */
@@ -153,6 +155,12 @@ export class DenonPlatform implements DynamicPlatformPlugin {
   }
 
   /* Sound modes */
+  private addSoundModes(config: DenonConfig) {
+    for (const entry of config.soundModes) {
+      this.addAccessory(`${entry.idName}${entry.idAddress}soundMode`, entry,
+        (receiver, accessory) => new SoundModeAccessory(this, receiver, accessory, entry));
+    }
+  }
 
   /* Sleep timer */
   private addSleepTimers(config: DenonConfig) {

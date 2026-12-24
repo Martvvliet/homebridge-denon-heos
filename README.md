@@ -18,6 +18,7 @@ Control your Denon receiver with the Home app, Siri and the remote in Control Ce
 <!-- Quick Select -->
 * **Quick Select** (optional): a button for each Quick Select of your receiver.
 <!-- Sound modes -->
+* **Sound mode buttons** (optional): a switch for each sound mode you choose, like Movie or Stereo.
 <!-- Sleep timer -->
 * **Sleep timer** (optional): a slider for the minutes until the receiver goes off.
 <!-- Dynamic Volume -->
@@ -74,6 +75,14 @@ An input switch can also leave the power alone, see [HDMI pass-through](#hdmi-pa
 Many receivers have Quick Select buttons on the front or the remote. Each one remembers an input, and on most models also the volume and sound mode. You choose which of them you want in the Home app. If the receiver is off, the button turns it on first. This is new, and **not tested on a real receiver yet**. Read [how it works](#quick-select-buttons) before you use it.
 
 <!-- Sound modes -->
+
+### Sound mode buttons
+
+Choose the sound modes that you use, like Movie, Music, Stereo or Direct. Each one becomes a switch in HomeKit, for example `Movie Sound`. Turn it on, by hand or with a scene or automation, and the receiver changes to that mode. The switch goes off again by itself after a second.
+
+The switch does not show which mode is on. After Movie, for example, a receiver reports the format it uses for the sound of that moment, like `DOLBY SURROUND`, and not that you chose Movie. Nothing happens while the receiver is off, and the buttons only work for the main zone.
+
+**Not every receiver has all modes.** Try each button once, and look at the display of the receiver. The sound mode buttons are tested with simulated receivers, not with a real one yet.
 
 <!-- Sleep timer -->
 
@@ -287,6 +296,24 @@ Good to know:
 * **On a Marantz** this is called Smart Select. The plugin only knows that your receiver is a Marantz if it finds it in the network. In Docker that often does not work.
 
 <!-- Sound modes -->
+
+### Sound modes
+Each entry in `"soundModes"` gives one switch:
+
+```json
+"soundModes": [
+    { "name": "Movie Sound", "mode": "MOVIE" },
+    { "name": "Stereo Sound", "mode": "STEREO" }
+]
+```
+
+* `"mode"`: the name that Denon uses for the sound mode:
+  * On many receivers: `MOVIE`, `MUSIC`, `GAME`, `STEREO`, `MCH STEREO`, `DIRECT`, `PURE DIRECT` and `AUTO`.
+  * On some receivers: `DOLBY DIGITAL`, `DTS SURROUND`, `AURO3D`, `AURO2DSURR`, `VIRTUAL`, `ROCK ARENA`, `JAZZ CLUB`, `MONO MOVIE`, `MATRIX` and `VIDEO GAME`.
+  * `STANDARD`: on receivers from about 2010 to 2013, and again from 2022.
+  * On receivers from before 2013: `WIDE SCREEN`, `SUPER STADIUM`, `CLASSIC CONCERT`, `5CH STEREO` and `7CH STEREO`.
+
+The buttons work in the same way through HTTP and Telnet. On many receivers, `PURE DIRECT` is only there in North America.
 
 <!-- Sleep timer -->
 

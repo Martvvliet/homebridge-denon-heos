@@ -157,8 +157,58 @@ MENU_KEYS = {
 }
 PLAYER_KEYS = {"NS94": "Play/Pause", "NS9A": "Play", "NS9B": "Pause", "NS9C": "Stop", "NS9D": "Next", "NS9E": "Previous",
                "NS9F": "Fast Forward", "NS9G": "Rewind"}
-SOUND_MODES = {"STEREO", "DIRECT", "PURE DIRECT", "MOVIE", "MUSIC", "GAME", "AUTO", "MCH STEREO", "VIRTUAL",
-               "DOLBY DIGITAL", "DTS SURROUND"}
+
+
+def sound_modes(entry):
+    """
+    The modes that Denon's documents let you choose on this model. test/fixtures/sound-modes.json has the documents.
+    Guess: a model without a document has the modes of the documented models around it. What a receiver does with a mode
+    that it does not have is not documented. Here it is unknown: no answer, and nothing changes.
+    """
+    year = entry["year"]
+    modes = ["STEREO", "DIRECT", "PURE DIRECT"]
+    if entry["speaker"]:
+        return []
+    if year >= 2011:
+        modes = ["MOVIE", "MUSIC", "GAME"] + modes
+    if year >= 2014:
+        modes += ["AUTO"]
+    if 2010 <= year < 2014 or year >= 2022:
+        modes += ["STANDARD"]
+    modes += (["5CH STEREO", "7CH STEREO"] if year < 2008 else ["7CH STEREO"] if year < 2010 else ["MCH STEREO"])
+    modes += ["DOLBY DIGITAL", "DTS SURROUND", "ROCK ARENA", "JAZZ CLUB", "MONO MOVIE", "MATRIX", "VIDEO GAME"]
+    if 2008 <= year < 2022 or entry["name"] in ("AVR-A1H", "AVC-A10H"):
+        modes += ["VIRTUAL"]
+    if year < 2011 or entry["name"] == "AVR-4520":
+        modes += ["WIDE SCREEN", "SUPER STADIUM", "CLASSIC CONCERT"]
+    if entry["name"] in WITH_AURO:
+        modes += ["AURO3D", "AURO2DSURR"]
+    if entry["name"] in WITHOUT_PURE_DIRECT:
+        modes.remove("PURE DIRECT")
+    return modes
+
+
+# Documented for the AVR-X4200W with an upgrade, and for the AVR-X3800H, X4800H and A1H. Assumed for the others.
+WITH_AURO = {"AVR-X4500H", "AVC-X8500H", "AVR-X3800H", "AVR-X4800H", "AVR-A1H", "AVC-A10H", "AVR-X3900H"}
+# Documented for the smallest models outside North America (AVR-1713, AVR-X1200W, AVR-X1600H). Assumed for the ones like them.
+# The document of 2022 marks Pure Direct for all models, with the note that it is only for North America. They have it here.
+WITHOUT_PURE_DIRECT = {"AVR-1713", "AVR-X1100W", "AVR-X1400H", "AVR-X1700H", "AVR-X1800H"}
+
+
+def sound_format(mode, year):
+    """
+    What the receiver reports after a mode is chosen. The documents have no answer like MSMOVIE, only the names of formats.
+    Guess: which format belongs to which mode. This is for stereo sound, and every input keeps the same mode.
+    """
+    if mode in ("MOVIE", "MUSIC", "GAME", "STANDARD", "DOLBY DIGITAL"):
+        if year >= 2016:
+            return "DOLBY AUDIO-DSUR"
+        return "DOLBY SURROUND" if year >= 2014 else {"MUSIC": "DOLBY PL2 M", "GAME": "DOLBY PL2 G"}.get(mode, "DOLBY PL2 C")
+    if mode == "DTS SURROUND":
+        return "NEURAL:X" if year >= 2014 else "DTS NEO:6 C"
+    return mode
+
+
 # Factory settings from the manual of the AVR-X1400H: input and volume 40
 QUICK_SELECT = {"1": "SAT/CBL", "2": "BD", "3": "MPLAY", "4": "NET"}
 
@@ -249,6 +299,7 @@ class Receiver:
         self.quick = {number: 0 for number in self.zones}
         self.quick_input = {}
         # Sound modes
+        self.chosen_mode = "STEREO"     # self.sound_mode is what it reports, this is only for the front panel
         # Sleep timer
         # Minutes until a zone goes off. Denon's documents have SLP from 2010 on. The one of the AVR-3312 has it for the main
         # zone only. For models without a document it is assumed to work for all zones.
@@ -428,10 +479,12 @@ class Receiver:
         if key:
             self.notify(key)
             return [command] if command.startswith("MNMEN") else []
-        if command.startswith("MS") and command[2:] in SOUND_MODES:
+        if command.startswith("MS") and command[2:] in sound_modes(self.model):
             # Point F or G of the documents: first the old mode is told, and then the new one
-            before, self.sound_mode = "MS" + self.sound_mode, command[2:]
-            self.notify(command[2:].title())
+            self.chosen_mode = command[2:]
+            before, self.sound_mode = "MS" + self.sound_mode, sound_format(self.chosen_mode, self.model["year"])
+            command = "MS" + self.sound_mode
+            self.notify(self.chosen_mode.title())
             return [command] if before == command else [before, command]
 
         # Quick Select
@@ -1164,6 +1217,7 @@ class Panel:
             # Quick Select
             "quick": entry["quick"],
             # Sound modes
+            "chosenMode": receiver.chosen_mode, "soundModes": sound_modes(entry),
             # Sleep timer
             "sleepZones": entry["sleep_zones"], "sleep": {number: receiver.sleep_minutes(number) for number in receiver.zones},
             # Dynamic Volume
@@ -1260,6 +1314,8 @@ class Panel:
             receiver.decibels = bool(value)
         # Quick Select
         # Sound modes
+        elif action == "soundMode":
+            self.command("MS" + str(value))
         # Sleep timer
         elif action == "sleep":
             self.command(("" if number == 1 else f"Z{number}") + (f"SLP{int(value):03d}" if value else "SLPOFF"))
@@ -1519,6 +1575,7 @@ header span:empty { display: none; }
       <button data-action="heos" data-value="pause">Pause</button><button data-action="heos" data-value="stop">Stop</button></div>
     <!-- Quick Select -->
     <!-- Sound modes -->
+    <div class="row receiver-only"><span>Sound mode</span><select id="soundMode" aria-label="Sound mode"></select><span id="soundFormat"></span></div>
     <!-- Sleep timer -->
     <div class="row receiver-only" id="sleepRow"><span>Sleep timer</span><select id="sleep" aria-label="Sleep timer"><option value="0">Off</option></select>
       <button data-action="later" data-value="10">10 minutes later</button><button data-action="later" data-value="1">1 minute later</button><b id="sleepLeft"></b></div>
@@ -1728,6 +1785,7 @@ $('input').onchange = event => send('input', event.target.value);
 $('model').onchange = event => { statusPage = 0; send('model', event.target.value); };
 /* Quick Select */
 /* Sound modes */
+$('soundMode').onchange = event => send('soundMode', event.target.value);
 /* Sleep timer */
 $('sleep').append(...Array.from({ length: 12 }, (_, index) => new Option(`${(index + 1) * 10} minutes`, (index + 1) * 10)));
 $('sleep').onchange = event => { send('sleep', Number(event.target.value)); event.target.blur(); };
@@ -1828,6 +1886,12 @@ function update(next) {
     button.disabled = !main.power || button.dataset.value > next.quick[0];
   });
   /* Sound modes */
+  if ($('soundMode').options.length !== next.soundModes.length || before?.model !== next.model) {
+    $('soundMode').replaceChildren(...next.soundModes.map(mode => new Option(mode, mode)));
+  }
+  $('soundMode').value = next.chosenMode;
+  $('soundMode').disabled = !main.power;
+  $('soundFormat').textContent = next.soundMode === next.chosenMode ? '' : `Reports ${next.soundMode}`;
   /* Sleep timer */
   $('sleepRow').style.display = next.sleepZones.length ? '' : 'none';
   $('sleep').disabled = !main.power;

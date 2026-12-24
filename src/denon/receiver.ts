@@ -4,9 +4,9 @@ import type { Port } from '../config.js';
 import { errorMessage, type Log } from '../log.js';
 import { PLUGIN_NAME, PLUGIN_VERSION } from '../settings.js';
 import {
-  inputCommand, limitVolume, muteCommand, REMOTE_KEYS, volumeCommand, volumeStepCommand, type RemoteKey, type Zone,
+  inputCommand, limitVolume, muteCommand, REMOTE_KEYS, subwooferCommand, volumeCommand, volumeStepCommand, type RemoteKey, type Subwoofer, type Zone,
 } from './commands.js';
-import type { Control, ZoneState } from './control.js';
+import type { Control, SubwooferLevels, ZoneState } from './control.js';
 import { HttpControl } from './httpControl.js';
 import { TelnetControl } from './telnetControl.js';
 import { VolumeSteps } from './volumeSteps.js';
@@ -33,6 +33,8 @@ export type MediaKey = Extract<RemoteKey, 'playPause' | 'next' | 'previous'>;
 interface ReceiverEvents {
   /** The receiver reported its state, or a command changed it */
   state: [zone: Zone, state: Readonly<ZoneState>];
+  /** The levels of the subwoofers for the selected input. Reported by the receiver, or else as a command set them */
+  subwoofers: [levels: SubwooferLevels, reported: boolean];
   /** Details were found on the network, only the ones that are known */
   info: [info: Partial<DeviceInfo>];
   /**
@@ -61,6 +63,7 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
   private deviceInfo: DeviceInfo = { manufacturer: 'Denon', model: PLUGIN_NAME, serialNumber: 'MVV123', firmware: PLUGIN_VERSION };
   private readonly states: Record<Zone, ZoneState> = { 1: unknownState(), 2: unknownState(), 3: unknownState() };
   private readonly zones = new Set<Zone>();
+  private usesSubwoofers = false;
   private readonly volumeTimers = new Map<Zone, NodeJS.Timeout>();
   /** Questions about settings, and the zone they belong to */
   private readonly questions = new Map<string, Zone>();
@@ -110,6 +113,11 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
     this.zones.add(zone);
   }
 
+  /** The levels of the subwoofers are only read if an accessory uses them. */
+  useSubwoofers() {
+    this.usesSubwoofers = true;
+  }
+
   start() {
     this.connect().catch((error: unknown) => this.log.error(`Could not start receiver ${this.host}: ${errorMessage(error)}`));
   }
@@ -130,6 +138,9 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
     this.polling = true;
     for (const zone of [...this.zones].sort()) {
       await this.pollZone(this.control, zone);
+      if (zone === 1) {
+        await this.pollSubwoofers(this.control);
+      }
     }
     await this.askSettings(this.control);
     this.polling = false;
@@ -194,6 +205,14 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
     this.update(zone, { mute });
   }
 
+  /** The levels belong to the selected input of the main zone. */
+  async setSubwoofers(levels: SubwooferLevels): Promise<void> {
+    for (const [subwoofer, level] of Object.entries(levels) as [Subwoofer, number][]) {
+      await this.send(subwooferCommand(subwoofer, level));
+    }
+    this.emit('subwoofers', levels, false);
+  }
+
   /** The menu and the player belong to the whole receiver, but only react if the zone is on. */
   async sendKey(zone: Zone, key: RemoteKey): Promise<void> {
     if (!this.states[zone].power) {
@@ -227,6 +246,18 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
         /* Many receivers switch off their network in standby, so this is not shown as an error */
         this.update(zone, { power: false });
       }
+    }
+  }
+
+  /** Never fails. The levels are an extra, so they do not count for whether the receiver can be reached. */
+  private async pollSubwoofers(control: Control): Promise<void> {
+    if (!this.usesSubwoofers || !this.states[1].power) {
+      return;
+    }
+    try {
+      await control.pollSubwoofers();
+    } catch (error) {
+      this.log.debug(`Can't read the subwoofer level of receiver ${this.host}: ${errorMessage(error)}`);
     }
   }
 
@@ -281,6 +312,13 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
     }
   }
 
+  private handleSubwoofers(levels: SubwooferLevels) {
+    if (this.usesSubwoofers && this.states[1].power && !this.ignoreReports && !this.stopped) {
+      this.log.trace(`Receiver ${this.host} subwoofers: ${JSON.stringify(levels)}`);
+      this.emit('subwoofers', levels, true);
+    }
+  }
+
   /**
    * Always tell the accessories, also without a change: HomeKit can still show a value that the
    * receiver did not accept, like a volume above the limit.
@@ -321,7 +359,8 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
 
   private async findControl(): Promise<Control | undefined> {
     const report = this.handleReport.bind(this);
-    const telnet = () => new TelnetControl(this.host, this.pollInterval, report, () => void this.pollNow(), this.log);
+    const levels = this.handleSubwoofers.bind(this);
+    const telnet = () => new TelnetControl(this.host, this.pollInterval, report, levels, () => void this.pollNow(), this.log);
 
     if (this.port === 'telnet') {
       const control = telnet();
@@ -332,10 +371,10 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
       if (this.port !== 80 && this.port !== 8080) {
         this.log.warn(`Port ${this.port} of receiver ${this.host} is unusual. Most receivers use 80 or 8080.`);
       }
-      return new HttpControl(this.host, this.port, report);
+      return new HttpControl(this.host, this.port, report, levels);
     }
 
-    const candidates = [80, 8080].map(port => new HttpControl(this.host, port, report));
+    const candidates = [80, 8080].map(port => new HttpControl(this.host, port, report, levels));
     const supported = await Promise.all(candidates.map(control => control.isSupported()));
     const http = candidates.find((_, index) => supported[index]);
     if (http || this.stopped) {

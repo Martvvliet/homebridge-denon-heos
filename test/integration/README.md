@@ -27,6 +27,7 @@ For every receiver it checks that:
 <!-- Dynamic Volume -->
 <!-- All Zone Stereo -->
 - HEOS music starts and stops from both sides, also with a favorite and with the remote
+- the subwoofer switch goes to -12 dB and back to the old level, follows the receiver, waits while it is in standby, and survives a restart
 - a receiver without network is shown as off, a command then gives "No Response", and it comes back by itself
 - the pairing and all states survive a restart of Homebridge
 - the receivers understood every command, and Homebridge reports no warnings or errors

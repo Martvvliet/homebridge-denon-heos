@@ -98,6 +98,12 @@ export const STEPS = [
   },
   /* New in version 3.1, inputs */
   /* New in version 3.1, sound */
+  {
+    id: '13', title: 'Subwoofer',
+    action: 'Switch the TV on, set Subwoofer on the front panel to -3.0 dB, and wait 15 seconds. Switch "Subwoofer" of this receiver off in the Home app, and on again.',
+    expected: ({ control }) => `The front panel shows -12.0 dB, and then ${control === 'HTTP on port 80'
+      ? '-2.0 dB: this receiver does not tell its level, so the plugin uses the one of the settings' : '-3.0 dB again'}.`,
+  },
 ];
 
 /* New in version 3.1, after the steps above */

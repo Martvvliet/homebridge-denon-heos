@@ -25,6 +25,7 @@ flowchart TB
       vol["VolumeAccessory"]
       btn["VolumeButtonAccessory"]
       heosacc["HeosAccessory"]
+      sub["SubwooferAccessory"]
     end
     acc <-->|"commands down, state up"| receiver["Receiver<br/>one for each host"]
     receiver <--> control{{"Control<br/>HTTP or Telnet"}}
@@ -51,6 +52,7 @@ Several accessories can belong to the same receiver, such as a TV, three switche
 | `config.ts` | Turns the user's config into checked settings; reports mistakes and skips wrong entries |
 | `log.ts` | The log levels, with the options `debugToInfo` and `debugTrace` |
 | `accessories/denonAccessory.ts` | What all accessories share: follow the receiver, show its details, report errors to HomeKit |
+| `accessories/subwooferAccessory.ts` | A switch that turns the subwoofer down to -12 dB and back |
 | `accessories/tvAccessory.ts` | The receiver as a TV: power, inputs, volume and the remote |
 | `accessories/switchAccessory.ts` | A switch for one input, or for the power of a zone (`pollAllInput`) |
 | `accessories/volumeAccessory.ts` | The volume as a bulb, fan or speaker, with a volume limit |
@@ -195,6 +197,18 @@ flowchart TB
 - **Unreachable is shown as off,** not as "No Response", because many receivers switch off their network in standby.
 - **HomeKit gets an answer right away.** Reading a value always uses the known state and never waits for the receiver.
 
+## Subwoofer
+
+`subwooferControl` makes a switch that sets the channel level of the subwoofer (`CVSW 38`, -12 dB) and restores it. Denon documents this command on more models than the separate menu "Subwoofer Level" (`PSSWL`). `CVZRL` is never sent, as it resets the levels of all speakers.
+
+- **Reading the level** is an extra after the poll of the main zone, only with this accessory and while the zone is on. Telnet asks `CV?`. HTTP asks `GetChLevel` on `AppCommand.xml`, and stops after 3 answers without a list of levels, until the zone was off. A failure here does not count for the zone.
+- **The level is not in the state of the zone.** `Receiver` has a separate event for it, so other accessories do not notice it.
+- **The receiver keeps a level for each input,** so the accessory does too. It works on the selected input only and never follows a change of input with a command.
+- **`accessory.context` has the memory:** the levels before the switch turned them down, which inputs are down, and a wish. -12 dB is never saved as a level to go back to. The old level stays saved after going back, because the receiver can ignore that command.
+- **A wish** is what HomeKit asked while the zone was off or just starting. It is sent once, 10 seconds after the zone went on: later than the default input of a TV. If that fails, the next time the zone goes on is the next try.
+- **An ignored command** shows as the real level at the next poll, with one warning in the log. There are no retries.
+- **More subwoofers** (`CVSW2` and higher) are only changed if the receiver itself reports them.
+
 ## HEOS
 
 HEOS is used for a receiver if `heos` is on for it in the config, or if it has HEOS switches (`heosControl`). It does three things:
@@ -228,6 +242,7 @@ HomeKit recognises an accessory by its id. **A different id is a new accessory t
 | Volume control | name + type + `volumeControl`, and the receiver id if an earlier volume control on another receiver has the same name and type |
 | Volume button | name + receiver id + `up` or `down` + `volumeButton` |
 | HEOS switch | name + receiver id + `heosControl` |
+| Subwoofer switch | name + receiver id + `subwooferControl` |
 
 - The receiver id is the first address of the receiver. It is `id` in the config, or `host` if there is no `id`. The settings screen writes `id` before the user can change `host`. In a config from before version 3, it is the `ip` of the accessory.
 - `[object Undefined]` comes from a mistake in an old version. It has to stay.

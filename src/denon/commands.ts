@@ -8,6 +8,17 @@ export type Zone = 1 | 2 | 3;
 /** Highest volume of a receiver, +18 dB. Older receivers use 99 for no sound at all. */
 export const MAX_VOLUME = 98;
 
+/** The channel levels of a subwoofer, in dB. -12 is the lowest one: quiet, but not silent. */
+export const MIN_SUBWOOFER_LEVEL = -12;
+export const MAX_SUBWOOFER_LEVEL = 12;
+
+/** Most receivers have one level. Newer ones can have more, for subwoofers that are set separately. */
+export type Subwoofer = 'SW' | 'SW2' | 'SW3' | 'SW4';
+
+export function isSubwoofer(channel: string): channel is Subwoofer {
+  return /^SW[234]?$/.test(channel);
+}
+
 export type RemoteKey = keyof typeof REMOTE_KEYS;
 
 export const REMOTE_KEYS = {
@@ -50,6 +61,11 @@ export function volumeStepCommand(zone: Zone, up: boolean): string {
 
 export function muteCommand(zone: Zone, mute: boolean): string {
   return `${prefix(zone, '')}MU${mute ? 'ON' : 'OFF'}`;
+}
+
+/** 0 dB is 50 and -12 dB is 38. A half step has a third digit: -11.5 dB is 385. */
+export function subwooferCommand(subwoofer: Subwoofer, level: number): string {
+  return `CV${subwoofer} ${String(level + 50).replace('.', '')}`;
 }
 
 export function limitVolume(volume: number): number {

@@ -9,6 +9,7 @@ Control your Denon receiver with the Home app, Siri and the remote in Control Ce
 
 * **TV with remote**: power, inputs, volume and the remote in one tile.
 * **Switches**: for the power, or for one input each.
+* **Subwoofer** (optional): a switch that turns the subwoofer down, for example every night.
 * **Volume control**: a light bulb or fan that sets the volume, also with Siri.
 * **Volume buttons**: two switches, up and down, for automations with a button or remote.
 * **HEOS** (optional): play and pause music, or start a station from your HEOS Favorites.
@@ -87,6 +88,10 @@ The highest volume of a volume control does not count here, just like with the r
 
 <!-- More accessories for the sound -->
 
+### Subwoofer switch
+
+Turn this switch off to set the subwoofer to -12 dB, and on to give it back the level it had. An automation in the Home app can do this every night. -12 dB is the lowest level of the receiver: it is quieter, but not silent. This is new, and **not tested on a real receiver yet**. Read [how it works](#subwoofer) before you use it.
+
 ## Settings
 
 You set up everything in the Homebridge UI. You add a receiver once, and then tick what you want to see in HomeKit.
@@ -103,7 +108,7 @@ You set up everything in the Homebridge UI. You add a receiver once, and then ti
 
 <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Settings_3_TV.png" alt="The TV with its inputs, names and start volume" width="600">
 
-**4. Add what else you like.** This can be a volume control with a highest volume, a power switch, switches for inputs, or [HEOS](#heos) music with your own HEOS Favorites.
+**4. Add what else you like.** This can be a volume control with a highest volume, a power switch, switches for inputs, a [subwoofer switch](#subwoofer), or [HEOS](#heos) music with your own HEOS Favorites.
 
 <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Settings_4_More.png" alt="Volume control, power switch, input switches and HEOS" width="600">
 
@@ -188,6 +193,17 @@ If you press fast, the steps are sent one after another. At most 20 steps wait, 
 
 <!-- More accessories for the sound -->
 
+### Subwoofer
+Subwoofer switches are in `"subwooferControl"`, for example `"subwooferControl": [{ "name": "Subwoofer" }]`. They only work for the main zone.
+* `"normalLevel"`: optional, a level in dB from -11.5 to 12, and 0 by default. The switch goes back to the level that the subwoofer had. This one is only used if the plugin does not know that level.
+
+Good to know:
+* **Every input has its own level.** The receiver works like that, so the switch only changes the input that is selected at that moment. If you choose another input, the switch shows the level of that input. Turn it off again if that one must be quieter too. In a scene that also changes the input of a receiver that is already on, the old input can get the change.
+* **If the receiver is off,** the plugin remembers what you asked, also after a restart of Homebridge. It does it once, 10 seconds after the receiver is on, for the input of that moment.
+* **The receiver can ignore the change,** for example while nothing is playing. The switch then goes back to the real level if the receiver tells it, and the log explains it once. The plugin does not try again by itself.
+* **Not every receiver tells its level.** The switch then shows what was sent last, and goes back to `"normalLevel"`.
+* Turn the switch on before you remove it from the settings. Otherwise the subwoofer stays at -12 dB until you change it in the menu of the receiver.
+
 ### HEOS
 Receivers with HEOS can use it next to the normal control. This is optional and off by default. Set `"heos"` to true to use it:
 * Changes of the volume, mute and music show up in HomeKit right away instead of at the next poll.
@@ -258,6 +274,9 @@ Homebridge can not find the hostname of the receiver. Check the name, or use the
 
 * `Can't read the state of receiver xx.xx.xx.xx`
 The connection with the receiver is lost, or it has a wrong manual port. The receiver is shown as off until it answers again. If your receiver switches off its network in standby, look for a setting like `Network Control` and set it to `Always On`.
+
+* `the receiver did not change the level of the subwoofer`
+The receiver got the command of the [subwoofer switch](#subwoofer), but still has the old level. Try it while something is playing. If that does not help, try another sound mode, and look in the audio menu of the receiver for a setting of the subwoofer level. This message appears once after every start.
 
 * `xx.xx.xx.xx refused the request (403)`
 The receiver does not allow control through this port. Try `8080` for HEOS models, `80` for older ones, or `telnet`.

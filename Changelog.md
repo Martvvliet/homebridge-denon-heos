@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- Volume buttons, #90 -->
 - Volume buttons, with `volumeButtons`: two switches that change the volume a few steps up or down, for automations with a button or remote. They are not tested with a real receiver yet.
 <!-- Subwoofer, #81 -->
+- A switch for the subwoofer, with `subwooferControl`. Off turns the subwoofer down to -12 dB, for example with an automation at night, and on gives it back the level it had. This is quieter, not silent. It is made from Denon's documents and recordings of other projects, and not tested on a real receiver yet.
 <!-- Inputs in standby, #76 -->
 <!-- HEOS speakers, #53 and #96 -->
 

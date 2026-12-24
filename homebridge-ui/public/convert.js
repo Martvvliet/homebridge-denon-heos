@@ -15,6 +15,7 @@ const LISTS = [
   'switches',
   'volumeButtons',
   'heosControl',
+  'subwooferControl',
 ];
 /* What the plugin uses for an accessory without a name. The name is part of its id in HomeKit. */
 const DEFAULT_NAMES = {
@@ -28,6 +29,7 @@ const DEFAULT_NAMES = {
   switches: 'Denon Input',
   volumeButtons: 'Denon Volume',
   heosControl: 'HEOS Music',
+  subwooferControl: 'Subwoofer',
 };
 
 const isTrue = value => String(value).trim().toLowerCase() === 'true' || value === 1;

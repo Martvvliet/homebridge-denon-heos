@@ -1,6 +1,6 @@
 import type { PlatformConfig } from 'homebridge';
 
-import { inputCode, isZone, type Zone } from './denon/commands.js';
+import { inputCode, isZone, MAX_SUBWOOFER_LEVEL, MIN_SUBWOOFER_LEVEL, type Zone } from './denon/commands.js';
 import type { Log } from './log.js';
 
 /** 'auto' finds out what the receiver supports. */
@@ -66,6 +66,11 @@ export interface HeosConfig extends AccessoryConfig {
   favorite?: number;
 }
 
+export interface SubwooferConfig extends AccessoryConfig {
+  /** In dB, for when the plugin does not know which level the subwoofer had */
+  normalLevel: number;
+}
+
 export interface DenonConfig {
   /** In milliseconds */
   pollInterval: number;
@@ -81,6 +86,7 @@ export interface DenonConfig {
   volumeControls: VolumeConfig[];
   volumeButtons: VolumeButtonConfig[];
   heosControls: HeosConfig[];
+  subwooferControls: SubwooferConfig[];
   /** Hosts of the receivers that also get a HEOS connection */
   heosReceivers: Set<string>;
 }
@@ -99,6 +105,7 @@ const LISTS = [
   'volumeControl',
   'volumeButtons',
   'heosControl',
+  'subwooferControl',
 ];
 
 const DEFAULT_POLL_INTERVAL = 3;
@@ -285,6 +292,17 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
     }
     return { ...base, zone: 1, favorite };
   });
+
+  const subwooferControls = read<SubwooferConfig>('subwooferControl', 'Subwoofer switch', 'Subwoofer', (entry, base) => {
+    /* The receiver has half steps */
+    let normalLevel = entry.normalLevel === undefined ? 0 : Math.round(Number(text(entry.normalLevel) ?? NaN) * 2) / 2;
+    if (!(normalLevel > MIN_SUBWOOFER_LEVEL && normalLevel <= MAX_SUBWOOFER_LEVEL)) {
+      normalLevel = 0;
+      log.warn(`Subwoofer switch "${base.name}" has a normal level that is not a number from -11.5 to 12. 0 is used.`);
+    }
+    return { ...base, zone: 1, normalLevel };
+  });
+
   const heosReceivers = new Set(flag(config.heos) ? receivers.keys() : [
     ...heosControls.map(entry => entry.host),
     ...sections.flatMap(({ receiver }) => receiver?.heos ? [receiver.host] : []),
@@ -304,6 +322,7 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
     volumeControls,
     volumeButtons,
     heosControls,
+    subwooferControls,
     heosReceivers,
   };
 }

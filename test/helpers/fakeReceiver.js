@@ -24,6 +24,17 @@ class FakeReceiver {
       this.zones[zone] = { power: true, mute: false, input: protocol.inputs[0], volume: 40 };
     }
 
+    /*
+     * The channel levels of the subwoofers in dB, for each input. An input without its own ones gets the first ones.
+     * An empty list is a receiver without a subwoofer.
+     */
+    this.subwoofers = { SW: 0 };
+    this.subwoofersOfInput = {};
+    /* Guess: a receiver can accept a level and not use it, for example while nothing is playing */
+    this.ignoresLevels = false;
+    /* What AppCommand.xml tells: 'playing', 'idle' (no levels) or 'unknown' (an error). Undefined if there is no such page. */
+    this.levelPage = undefined;
+
     this.commands = [];			/* { command, time, via } */
     this.undocumented = [];
     this.sockets = new Set();
@@ -47,6 +58,11 @@ class FakeReceiver {
   }
 
   /* ---- Protocol ---- */
+
+  /* The levels of the selected input */
+  levels() {
+    return this.subwoofersOfInput[this.zones['1'].input] ??= { ...this.subwoofers };
+  }
 
   static volumeParameter(volume) {
     /* 40 -> '40', 40.5 -> '405' */
@@ -93,6 +109,26 @@ class FakeReceiver {
     }
     if (command === 'MV?') {
       return ['MV' + parameter(main.volume)];
+    }
+
+    /* 50 is 0 dB, a third digit is a half step. Models up to 2013 do not send CVEND, that is not simulated. */
+    const channelLines = names => names.map(name => 'CV' + name + ' ' + parameter(this.levels()[name] + 50));
+    if (command === 'CV?') {
+      return ['CVFL 50', 'CVFR 50', ...channelLines(Object.keys(this.levels())), 'CVEND'];
+    }
+    if ((match = /^CV(SW[234]?) (UP|DOWN|\d\d5?)$/.exec(command)) && match[1] in this.levels()) {
+      /* The documents give no size of a step. 00 is off, and the lowest level is 38. */
+      const steps = { UP: 0.5, DOWN: -0.5 };
+      const level = match[2] in steps ? Math.min(12, Math.max(-12, this.levels()[match[1]] + steps[match[2]]))
+        : parseInt(match[2].slice(0, 2)) + (match[2].length === 3 ? 0.5 : 0) - 50;
+      if ((level < -12 && level !== -50) || level > 12) {
+        return null;
+      }
+      if (this.ignoresLevels) {
+        return [];
+      }
+      this.levels()[match[1]] = level;
+      return channelLines([match[1]]);
     }
 
     if ((match = /^(?:(MU)|Z([23])MU)(ON|OFF|\?)$/.exec(command))) {
@@ -152,8 +188,11 @@ class FakeReceiver {
     if ((match = /^(SI|Z([23]))(.+)$/.exec(command))) {
       const zone = zones[match[2] || '1'];
       if (zone && (protocol.inputs.includes(match[3]) || (match[2] && match[3] === 'SOURCE'))) {
+        const before = channelLines(Object.keys(this.levels())).join();
         zone.input = match[3];
-        return [command];
+        const after = channelLines(Object.keys(this.levels()));
+        /* Point B to D of the documents: every input has its own levels, and they are only told if they are different */
+        return match[2] || this.ignoresLevels || after.join() === before ? [command] : [command, ...after];
       }
     }
 
@@ -220,6 +259,20 @@ class FakeReceiver {
   }
 
   /*
+   * The answer to GetChLevel, with only the elements of one input. Its form is recorded from an AVR-X1700H, see test/README.md.
+   * The name SW2 is a guess, as that receiver has one subwoofer.
+   */
+  levelsXml() {
+    const playing = this.levelPage === 'playing';
+    const channel = (name, level) => `<ch>\n<name>${name}</name>\n<status>${level === '' ? 0 : 1}</status>\n<sptype>${level === '' ? 0 : 1}</sptype>\n`
+      + `<level>${level === '' ? '' : level.toFixed(1) + 'dB'}</level>\n<value>${level === '' ? '' : (level + 12) * 2}</value>\n</ch>\n`;
+    return this.levelPage === 'unknown' ? '<?xml version="1.0" encoding="utf-8" ?>\n<rx>\n<error>2</error>\n</rx>\n'
+      : `<?xml version="1.0" encoding="utf-8" ?>\n<rx>\n<cmd>\n<status>${playing ? 1 : 0}</status>\n<chlists>\n${channel('C', '')}`
+        + Object.entries(this.levels()).map(([name, level]) => channel(name, playing ? level : '')).join('')
+        + `${channel('FL', 0)}${channel('FR', 0)}</chlists>\n</cmd>\n</rx>\n`;
+  }
+
+  /*
 	 * style 'web':       the page works
 	 * style 'forbidden': port 80 of models from 2016 and later
 	 * style 'undefined': a web server that does not know the status page (AVR-4810)
@@ -253,6 +306,13 @@ class FakeReceiver {
           return answer(404, 'Not found');
         }
         return answer(200, this.statusXml(match[1] || '1'));
+      }
+      if (form === 'AppCommand.xml' && this.levelPage) {
+        const chunks = [];
+        request.on('data', chunk => chunks.push(chunk));
+        request.on('end', () => /<tx><cmd id="1">GetChLevel<\/cmd><\/tx>$/.test(Buffer.concat(chunks).toString())
+          ? answer(200, this.levelsXml()) : answer(400, 'Bad request'));
+        return;
       }
       if (form === 'formiPhoneAppDirect.xml') {
         if (this.commandStatus === 200) {

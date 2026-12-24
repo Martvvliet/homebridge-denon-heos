@@ -80,7 +80,7 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
 
     /** Everything of one receiver in HomeKit, and the receiver itself */
     function setup(receiver) {
-      const { name, features, volumeType } = receiver;
+      const { name, features, volumeType, control } = receiver;
       const config = receiverConfig(receiver, volumeType);
       const tv = (service, characteristic) => homes.televisions.get(name).item(name, service, characteristic);
       const inBridge = (...item) => homes.bridge.item(...item);
@@ -110,6 +110,9 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
         /* All Zone Stereo */
         level: inBridge(`${name} Volume`, kind.service, kind.level),
         sound: inBridge(`${name} Volume`, kind.service, kind.sound),
+        subwoofer: inBridge(`${name} Subwoofer`, 'Switch', 'On'),
+        /* A receiver with only the pages of port 80 does not tell the level, so then the one of the config is used */
+        normalLevel: control === 'HTTP on port 80' ? -2 : -3,
         inputSwitch: inBridge(config.switches[0].name, 'Switch', 'On'),
         zoneSwitch: zone => inBridge(`${name} Zone ${zone} Power`, 'Switch', 'On'),
       };
@@ -147,6 +150,7 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
         /* Dynamic Volume */
         /* All Zone Stereo */
         ...config.heosControl,
+        ...config.subwooferControl,
       ];
       for (const { name: accessory } of others) {
         assert.ok(homes.bridge.accessory(accessory));
@@ -223,6 +227,8 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
       }
       await becomes(() => fake.zone(1).volume, 80, 'volume limit');
       await becomes(level.event, 80, 'volume limit in the Home app');
+      /* Telnet sends one command at a time, so the last ones can still wait */
+      await sleep(1000);
       await fake.press('raw', 'MV30');
       await becomes(level.event, 30, 'volume accessory after the limit');
       await becomes(level.get, 30, 'volume accessory after the limit');
@@ -369,10 +375,45 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
       await becomesOneOf(music.event, [false, 0], 'music switch after the receiver goes off');
     }, ({ features }) => features.heos);
 
+    forAll('the subwoofer goes down and back', async ({ turnOn, fake, power, input, inputs, subwoofer, normalLevel }, { control }) => {
+      const level = () => fake.state.subwoofer;
+      await turnOn();
+      await input.set(2);
+      await becomes(() => fake.zone(1).input, inputs[1], 'input');
+      await fake.press('raw', 'CVSW 47');
+      await becomes(level, -3, 'level at the receiver');
+      /* The plugin reads the level, but only sends one if the receiver had time to start. */
+      await sleep(12_000);
+      await subwoofer.set(false);
+      await becomes(level, -12, 'down');
+      await subwoofer.set(true);
+      await becomes(level, normalLevel, 'the level that it had');
+
+      if (control !== 'HTTP on port 80') {
+        await fake.press('raw', 'CVSW 38');
+        await becomesOneOf(subwoofer.event, [false, 0], 'turned down at the receiver');
+        await fake.press('raw', 'CVSW 47');
+        await becomesOneOf(subwoofer.event, [true, 1], 'turned up at the receiver');
+      }
+
+      /* In standby, the switch keeps the wish until the receiver is on */
+      await power.set(0);
+      await becomes(() => fake.zone(1).power, false, 'off');
+      await subwoofer.set(false);
+      await sleep(1500);
+      assert.deepEqual([level(), fake.zone(1).power], [normalLevel, false], 'nothing is sent in standby');
+      await becomesOneOf(subwoofer.get, [false, 0], 'the switch shows the wish');
+      await turnOn();
+      await eventually(() => assert.equal(level(), -12, 'down after switching on'), 20_000);
+      /* It stays down, for the check after a restart */
+    });
+
     test('the receivers understood every command', () => {
       const errors = group.flatMap(({ name }) => fakes.get(name).errors.map(error => `${name}: ${error}`))
         /* The plugin tries both ports to find out what the receiver has */
-        .filter(error => !error.includes('port 8080: /goform/formMainZone_MainZoneXmlStatusLite.xml   <- does not exist'));
+        .filter(error => !error.includes('port 8080: /goform/formMainZone_MainZoneXmlStatusLite.xml   <- does not exist'))
+        /* It also tries if the receiver tells the subwoofer level */
+        .filter(error => !error.includes('port 80: /goform/AppCommand.xml   <- does not exist'));
       assert.deepEqual(errors, []);
     });
 
@@ -402,10 +443,13 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
         await connect((previous, port) => HomeKitDevice.reconnect(previous, port));
       });
 
-      forAll('the pairing stays, and everything has the right state', async ({ fake, power, volume, level }) => {
+      forAll('the pairing stays, and everything has the right state', async ({ fake, power, volume, level, subwoofer, normalLevel }) => {
         await becomes(power.get, 1, 'power');
         await becomes(volume.get, 61, 'volume');
         await becomes(level.get, 61, 'volume accessory');
+        await becomesOneOf(subwoofer.get, [false, 0], 'subwoofer still down');
+        await subwoofer.set(true);
+        await eventually(() => assert.equal(fake.state.subwoofer, normalLevel, 'the level from before the restart'), 20_000);
         await power.set(0);
         await becomes(() => fake.zone(1).power, false, 'still controllable');
       });

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { setInformation } from './accessories/denonAccessory.js';
 import { HeosAccessory } from './accessories/heosAccessory.js';
 import { homeKitName, NameStore } from './accessories/names.js';
+import { SubwooferAccessory } from './accessories/subwooferAccessory.js';
 import { SwitchAccessory } from './accessories/switchAccessory.js';
 import { TvAccessory } from './accessories/tvAccessory.js';
 import { VolumeAccessory } from './accessories/volumeAccessory.js';
@@ -87,6 +88,7 @@ export class DenonPlatform implements DynamicPlatformPlugin {
     this.addVolumeControls(config);
     this.addVolumeButtons(config);
     this.addHeosSwitches(config);
+    this.addSubwooferSwitches(config);
     this.removeUnusedAccessories();
 
     /* A television is published once, so first try to find its model and serial number */
@@ -166,6 +168,13 @@ export class DenonPlatform implements DynamicPlatformPlugin {
         this.addAccessory(`${entry.name}${entry.idAddress}heosControl`, entry,
           (receiver, accessory) => new HeosAccessory(this, receiver, accessory, heos, entry));
       }
+    }
+  }
+
+  private addSubwooferSwitches(config: DenonConfig) {
+    for (const entry of config.subwooferControls) {
+      this.addAccessory(`${entry.name}${entry.idAddress}subwooferControl`, entry,
+        (receiver, accessory) => new SubwooferAccessory(this, receiver, accessory, entry));
     }
   }
 

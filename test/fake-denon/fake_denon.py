@@ -29,8 +29,11 @@ These points are guesses:
   - The AVR-X1800H and the models of 2026 use the same input codes as Denon's document of 2022.
     Only the AVC-X3900H is confirmed by a recording.
   - Every model has the front panel of the AVR-X1400H. The biggest models hide the buttons behind a door.
+  - Every model has one subwoofer, and takes half steps for its level. Without a playing signal, a choice on the front
+    panel, it tells no level and ignores a new one. UP and DOWN change it by 0.5. Only an AVR-X1700H is recorded (project denonavr): it tells no level then.
+  - Every model with AppCommand.xml here knows the question GetChLevel. Other questions about levels are not simulated.
   - Every model says "Denon" or "Marantz" when a program searches the network for it.
-AppCommand.xml, the other HTTP interface of newer models, only reports the names and use of the inputs.
+AppCommand.xml, the other HTTP interface of newer models, only reports the names and use of the inputs, and the subwoofer level.
 The owner of this receiver renamed the Media Player to Apple TV, and does not use AUX2 and PHONO.
 """
 import argparse
@@ -187,6 +190,10 @@ def changed():
         watcher()
 
 
+# CVSW 00. The lowest level is CVSW 38, -12 dB.
+SUBWOOFER_OFF = -50.0
+
+
 class Receiver:
     """The state of the receiver, and the commands of Denon's "AVR control protocol"."""
 
@@ -200,8 +207,10 @@ class Receiver:
         self.unreported = False         # changed since the last log_state()
         self.sound_mode = "STEREO"
         self.preset = 1
+        self.subwoofer = {}             # level in dB for each input, 0 if it is not here
         # Settings of the receiver's own menu
         self.limit = None               # 60, 70, 80 or None
+        self.signal = True              # False: nothing is playing, so there is no subwoofer level
         self.network_standby = True     # False: the network is off in standby
         self.decibels = False           # how the display shows the volume
         # Quick Select
@@ -255,6 +264,9 @@ class Receiver:
         """40 -> '40', 40.5 -> '405'"""
         return f"{int(volume):02d}" + ("5" if volume % 1 else "")
 
+    def subwoofer_level(self):
+        return self.subwoofer.get(self.zones[1]["input"], 0.0)
+
     def step(self, volume, up, size):
         if volume == 99:
             return 0.0 if up else 99.0
@@ -268,7 +280,11 @@ class Receiver:
             return self.query(command)
         before = json.dumps([self.zones, self.play_state])
         volume = (self.zones[1]["volume"], self.zones[1]["mute"])
+        subwoofer = self.subwoofer_level()
         lines = self.change(command)
+        # Point B to D of the documents: every input has its own levels, and they are only told if they are different
+        if lines and re.match("SI|MSQUICK", command) and self.signal and self.subwoofer_level() != subwoofer:
+            lines = [*lines, "CVSW " + self.digits(self.subwoofer_level() + 50)]
         if lines:
             self.on_lines(lines)
         main = self.zones[1]
@@ -299,6 +315,9 @@ class Receiver:
             return [answers[command], f"MVMAX {self.limit or 98}"]
         if command in answers:
             return [answers[command]]
+        if command == "CV?":        # the end mark is there since 2014
+            levels = ["CVFL 50", "CVFR 50", "CVSW " + self.digits(self.subwoofer_level() + 50)] if self.signal else []
+            return levels + ["CVEND"] * (self.model["year"] >= 2014)
         match = re.fullmatch(r"Z([23])(MU)?\?", command)
         zone = match and self.zones.get(int(match[1]))
         if not zone:
@@ -362,6 +381,20 @@ class Receiver:
                 return None
             zone["mute"] = match[2] == "ON"
             return [command]
+
+        match = re.fullmatch(r"CVSW (?:(UP|DOWN)|(\d\d)(5?))", command)
+        if match:
+            if match[1]:
+                level = min(12.0, max(-12.0, self.subwoofer_level() + (0.5 if match[1] == "UP" else -0.5)))
+            else:
+                level = int(match[2]) + (0.5 if match[3] else 0.0) - 50
+            if not -12 <= level <= 12 and level != SUBWOOFER_OFF:
+                return None
+            if not self.signal:
+                return []
+            self.subwoofer[main["input"]] = level
+            self.notify("Subwoofer off" if level == SUBWOOFER_OFF else f"Subwoofer {level:+.1f}dB")
+            return ["CVSW " + self.digits(level + 50)]
 
         match = re.fullmatch(r"(MV|Z[23])(UP|DOWN|\d\d5?)", command)
         if match:
@@ -574,9 +607,8 @@ class FakeDenon:
             head = (await reader.readuntil(b"\r\n\r\n")).decode("latin-1")
             target = head.split(" ")[1]
             length = re.search(r"^content-length:\s*(\d+)", head, re.I | re.M)
-            if length and int(length[1]) < 100000:
-                await reader.readexactly(int(length[1]))
-            status, body = self.web_page(style, target)
+            question = await reader.readexactly(int(length[1])) if length and int(length[1]) < 100000 else b""
+            status, body = self.web_page(style, target, question.decode("utf-8", "ignore"))
             port = writer.get_extra_info("sockname")[1]
             if status == 404 and "/upnp/" not in target:
                 log("http", f"port {port}: {target}   <- does not exist", "error")
@@ -589,7 +621,7 @@ class FakeDenon:
             await writer.drain()
         return serve
 
-    def web_page(self, style, target):
+    def web_page(self, style, target, question=""):
         path, _, query = target.partition("?")
         query = unquote(query)
         form = path.replace("/goform/", "")
@@ -608,7 +640,7 @@ class FakeDenon:
         if form == "Deviceinfo.xml" and self.model["year"] >= 2012:
             return 200, self.device_info_xml()
         if form == "AppCommand.xml" and style == "lite":
-            return 200, self.app_command_xml()
+            return 200, self.levels_xml() if "GetChLevel" in question else self.app_command_xml()
         if form == ("formMainZone_MainZoneXmlStatus.xml" if self.model["year"] >= 2012 else "formMainZone_MainZoneXml.xml") and style == "full":
             return 200, receiver.status_xml(1).replace("</item>", self.input_lists_xml() + "</item>")
 
@@ -658,8 +690,16 @@ class FakeDenon:
         return (f'<?xml version="1.0" encoding="utf-8" ?>\n<Device_Info>\n<ModelName>{star}{self.model["name"]}</ModelName>\n'
                 f"<DeviceZones>{self.model['zones']}</DeviceZones>\n{zones}</Device_Info>\n")
 
+    def levels_xml(self):
+        """The answer to GetChLevel, in half steps: 0 is -12 dB and 24 is 0 dB."""
+        level = self.receiver.subwoofer_level()
+        channels = "".join(f"<ch>\n<name>{name}</name>\n<status>1</status>\n<sptype>1</sptype>\n<level>{value:.1f}dB</level>\n"
+                           f"<value>{int((value + 12) * 2)}</value>\n</ch>\n" for name, value in (("SW", level), ("FL", 0), ("FR", 0)))
+        return ('<?xml version="1.0" encoding="utf-8" ?>\n<rx>\n<cmd>\n'
+                f"<status>{int(self.receiver.zones[1]['power'] and self.receiver.signal)}</status>\n<chlists>\n{channels}</chlists>\n</cmd>\n</rx>\n")
+
     def app_command_xml(self):
-        """Always answers GetRenameSource and GetDeletedSource, other commands are not simulated."""
+        """Always answers GetRenameSource and GetDeletedSource, other commands but GetChLevel are not simulated."""
         renames = "".join(f"<list><name>{name}</name><rename>{new:<16}</rename></list>\n" for _, name, new in self.sources())
         deletes = "".join(f"<list><name>{name}</name><FuncName>{name}</FuncName><use>{int(code not in HIDDEN)}</use></list>\n"
                           for code, name, _ in self.sources())
@@ -953,6 +993,7 @@ class Panel:
             # All Zone Stereo
             "zones": [{**zone, "number": number, "name": receiver.input_name(zone["input"]),
                        "hasVolume": receiver.has_volume(number)} for number, zone in receiver.zones.items()],
+            "subwoofer": receiver.subwoofer_level(), "signal": receiver.signal,
             "inputs": [{"code": code, "name": receiver.input_name(code)} for code in entry["inputs"]],
             "play": receiver.play_state, "soundMode": receiver.sound_mode, "preset": receiver.preset,
             "limit": receiver.limit, "networkStandby": receiver.network_standby, "decibels": receiver.decibels,
@@ -1030,6 +1071,8 @@ class Panel:
             receiver.limit = value if value in (60, 70, 80) else None
             if receiver.limit and main["volume"] != receiver.no_sound and main["volume"] > receiver.limit:
                 self.command(f"MV{receiver.limit}")
+        elif action == "signal":
+            receiver.signal = bool(value)
         elif action == "networkStandby":
             receiver.network_standby = bool(value)
             denon.check_network()
@@ -1055,6 +1098,9 @@ class Panel:
             for _ in range(min(abs(int(value)), 200)):
                 volume = receiver.step(volume, value > 0, 0.5 if number == 1 else 1)
             self.command(("MV" if number == 1 else f"Z{number}") + receiver.digits(volume))
+        elif action == "subwoofer":
+            level = min(12.0, max(-12.0, receiver.subwoofer_level() + int(value) / 2))
+            self.command("CVSW " + receiver.digits(level + 50))
         elif action == "source":
             codes = [code for code in receiver.model["inputs"] if code not in SUB_INPUTS]
             if number > 1:
@@ -1269,6 +1315,8 @@ header span:empty { display: none; }
       <button data-action="key" data-value="MNCUP" aria-label="Up">&uarr;</button><button data-action="key" data-value="MNCDN" aria-label="Down">&darr;</button>
       <button data-action="key" data-value="MNCLT" aria-label="Left">&larr;</button><button data-action="key" data-value="MNCRT" aria-label="Right">&rarr;</button>
       <button data-action="key" data-value="MNENT">Enter</button><button data-action="key" data-value="MNRTN">Back</button></div>
+    <div class="row receiver-only"><span>Subwoofer</span><button data-action="subwoofer" data-value="-1" aria-label="Subwoofer down">&minus;</button><b id="subwoofer"></b>
+      <button data-action="subwoofer" data-value="1" aria-label="Subwoofer up">+</button></div>
     <div class="row" id="music"><span>HEOS music</span><button data-action="heos" data-value="play">Play</button>
       <button data-action="heos" data-value="pause">Pause</button><button data-action="heos" data-value="stop">Stop</button></div>
     <!-- Quick Select -->
@@ -1288,6 +1336,8 @@ header span:empty { display: none; }
       <option value="">Off</option><option>60</option><option>70</option><option>80</option></select></div>
     <div class="row"><span>Volume scale</span><select id="decibels" aria-label="Volume scale">
       <option value="">0 - 98</option><option value="1">-79.5 dB - 18.0 dB</option></select></div>
+    <div class="row receiver-only"><span>Sound</span><select id="signal" aria-label="Sound">
+      <option value="1">Something is playing</option><option value="">Nothing is playing (no subwoofer level)</option></select></div>
   </section>
   <section class="panel wide">
     <h2>What happens</h2>
@@ -1477,7 +1527,7 @@ $('model').onchange = event => { statusPage = 0; send('model', event.target.valu
 /* Dynamic Volume */
 /* All Zone Stereo */
 $('plug').onclick = () => send('plug', !state.plugged);
-for (const id of ['networkStandby', 'decibels', 'limit']) {
+for (const id of ['networkStandby', 'signal', 'decibels', 'limit']) {
   $(id).onchange = event => send(id, id === 'limit' ? Number(event.target.value) : !!event.target.value);
 }
 $('questions').onchange = event => $('log').classList.toggle('quiet', !event.target.checked);
@@ -1557,6 +1607,9 @@ function update(next) {
   $('model').value = next.model;
   $('plug').textContent = next.plugged ? 'Pull out' : 'Plug in again';
   $('networkStandby').value = next.networkStandby ? '1' : '';
+  $('signal').value = next.signal ? '1' : '';
+  $('subwoofer').textContent = next.subwoofer < -12 ? 'Off' : `${next.subwoofer.toFixed(1)} dB`;
+  document.querySelectorAll('[data-action=subwoofer]').forEach(button => { button.disabled = !main.power; });
   $('limit').value = next.limit || '';
   $('decibels').value = next.decibels ? '1' : '';
   /* Quick Select */

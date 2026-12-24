@@ -85,6 +85,18 @@ describe('Settings for each receiver', { concurrency: true }, () => {
     assert.deepEqual(receivers, [{ name: 'Denon Receiver', host: '', switches: [{ name: 'Lost', inputID: 'CD' }] }]);
   });
 
+  it('accept the config file for people who test their own receiver', async () => {
+    const config = JSON.parse(readFileSync(new URL('../docs/test-config.json', import.meta.url), 'utf8'));
+    const receiver = await new FakeReceiver(protocol).listenHttp(80);
+    config.receivers[0].host = receiver.address;
+    const home = new Homebridge(config);
+    await home.waitForAccessories(7);
+    assert.deepEqual(home.accessories.map(accessory => accessory.displayName).sort(), ['Test Blu-ray', 'Test Favorite 1', 'Test Music',
+      'Test Receiver', 'Test Volume', 'Test Zone 2 Power', 'Test Zone 2 Volume']);
+    await eventually(() => home.bulb('Test Volume').set(Brightness, 70), 10000);
+    assert.equal(receiver.zones['1'].volume, 50);
+  });
+
   it('control a receiver by hostname, and find its model', async () => {
     const receiver = await new FakeReceiver(protocol).listenHttp(8080);
     hostnames.set('denon.test', receiver.address);

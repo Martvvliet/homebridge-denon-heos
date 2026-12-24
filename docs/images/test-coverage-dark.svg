@@ -88,9 +88,9 @@
 <circle cx="709.4117647058824" cy="466" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
 <text x="852" y="470" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">90%</text>
 <text x="224" y="494" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">denon/httpControl.ts</text>
-<line x1="746.24" x2="746.24" y1="490" y2="490" stroke="#383838" stroke-width="4"/>
-<circle cx="746.24" cy="490" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
-<circle cx="746.24" cy="490" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
+<line x1="748.2727272727273" x2="748.2727272727273" y1="490" y2="490" stroke="#383838" stroke-width="4"/>
+<circle cx="748.2727272727273" cy="490" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<circle cx="748.2727272727273" cy="490" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
 <text x="852" y="494" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">100%</text>
 <text x="224" y="518" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">denon/receiver.ts</text>
 <line x1="692.275" x2="735.8125" y1="514" y2="514" stroke="#383838" stroke-width="4"/>
@@ -123,8 +123,8 @@
 <circle cx="734.829268292683" cy="646" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
 <text x="852" y="650" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">100%</text>
 <text x="224" y="674" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">heos/favorites.ts</text>
-<line x1="244" x2="736.5454545454545" y1="670" y2="670" stroke="#383838" stroke-width="4"/>
-<circle cx="736.5454545454545" cy="670" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
+<line x1="244" x2="737.5652173913044" y1="670" y2="670" stroke="#383838" stroke-width="4"/>
+<circle cx="737.5652173913044" cy="670" r="8" fill="#338ced" stroke="#191919" stroke-width="2"/>
 <circle cx="244" cy="670" r="5" fill="#e76624" stroke="#191919" stroke-width="2"/>
 <text x="852" y="674" fill="#efefef" font-size="13" font-weight="600" text-anchor="end">95%</text>
 <text x="224" y="698" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">heos/heosClient.ts</text>

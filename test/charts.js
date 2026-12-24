@@ -51,8 +51,8 @@ function legend(theme, names, y) {
   });
 }
 
-/** One big number for each level: { name, passed, total, unit } */
-export function overviewChart(levels) {
+/** One big number for each level: { name, passed, total, unit }. The subtitle tells about the test with real receivers. */
+export function overviewChart(levels, subtitle) {
   const width = (WIDTH - 2 * MARGIN) / levels.length;
   const failed = levels.some(({ passed, total, isShare }) => !isShare && passed < total);
   const title = failed ? 'Not all tests have passed' : 'All tests with fake receivers have passed';
@@ -69,7 +69,7 @@ export function overviewChart(levels) {
       text(x, 176, about, { fill: theme.soft, size: 12 }),
     ];
   });
-  return chart(188, title, 'The physical system test, with a real receiver, is still to be done', draw);
+  return chart(188, title, subtitle, draw);
 }
 
 /** Bars with one number: [name, value] */

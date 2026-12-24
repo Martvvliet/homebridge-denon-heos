@@ -1,4 +1,4 @@
-{"version":"3.0.0-beta.8","date":"2026-12-23","node":"22.24.0","homebridge":"2.6.0","tests":[
+{"version":"3.0.0-beta.10","date":"2026-12-24","node":"22.24.0","homebridge":"2.6.0","tests":[
 {"file":"integration.test.js","path":["HomeKit to receiver","Homebridge 1","is found and shown","Telnet Old (avr-4806)"],"passed":true},
 {"file":"integration.test.js","path":["HomeKit to receiver","Homebridge 1","is found and shown","Telnet Web (avr-4810)"],"passed":true},
 {"file":"integration.test.js","path":["HomeKit to receiver","Homebridge 1","is found and shown","HTTP 80 (avr-x4100w)"],"passed":true},

@@ -1,0 +1,161 @@
+name: Test result
+description: You tested the plugin with your own receiver
+title: "Test result: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping! Please first do the ten steps of [Test your own receiver](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/docs/test-your-receiver.md). Your result is added to the list of tested receivers in the test report.
+  - type: input
+    id: receiver
+    attributes:
+      label: Receiver
+      description: The brand and the full type, as on the receiver.
+      placeholder: Denon AVR-X1400H
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the plugin
+      placeholder: 3.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: control
+    attributes:
+      label: Control
+      description: The Homebridge log shows this after a restart, for example "Using HTTP on port 8080 to control receiver".
+      options:
+        - HTTP on port 8080
+        - HTTP on port 80
+        - Telnet
+        - I don't know
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Homebridge and iPhone
+      description: The versions of Homebridge and iOS, and if Homebridge runs in Docker.
+      placeholder: Homebridge 2.6.0 on a Raspberry Pi, iOS 27.3
+  - type: dropdown
+    id: step-1
+    attributes:
+      label: "1. Power from the Home app"
+      options:
+        - Works
+        - Does not work
+        - My receiver does not have this
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: step-2
+    attributes:
+      label: "2. Power from the receiver"
+      options:
+        - Works
+        - Does not work
+        - My receiver does not have this
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: step-3
+    attributes:
+      label: "3. Inputs from the Home app"
+      options:
+        - Works
+        - Does not work
+        - My receiver does not have this
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: step-4
+    attributes:
+      label: "4. Input from the receiver"
+      options:
+        - Works
+        - Does not work
+        - My receiver does not have this
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: step-5
+    attributes:
+      label: "5. Volume"
+      options:
+        - Works
+        - Does not work
+        - My receiver does not have this
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: step-6
+    attributes:
+      label: "6. Mute"
+      options:
+        - Works
+        - Does not work
+        - My receiver does not have this
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: step-7
+    attributes:
+      label: "7. Remote on the iPhone"
+      options:
+        - Works
+        - Does not work
+        - My receiver does not have this
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: step-8
+    attributes:
+      label: "8. Zones"
+      options:
+        - Works
+        - Does not work
+        - My receiver does not have this
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: step-9
+    attributes:
+      label: "9. HEOS music"
+      options:
+        - Works
+        - Does not work
+        - My receiver does not have this
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: step-10
+    attributes:
+      label: "10. Standby and network"
+      options:
+        - Works
+        - Does not work
+        - My receiver does not have this
+        - Not tested
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: What went wrong, or was different from what you expected? If something does not work, add the lines of the Homebridge log around it. Remove passwords and other private information.
+  - type: input
+    id: name
+    attributes:
+      label: Name in the report
+      description: Fill in the name that you want in the public list. Leave this empty to stay anonymous there. The list links to this issue, which shows your GitHub name.

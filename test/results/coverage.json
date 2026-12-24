@@ -1,6 +1,6 @@
 {
- "version": "3.0.0-beta.8",
- "date": "2026-12-23",
+ "version": "3.0.0-beta.10",
+ "date": "2026-12-24",
  "node": "22.24.0",
  "homebridge": "2.6.0",
  "files": [
@@ -48,10 +48,10 @@
   },
   {
    "file": "src/accessories/heosAccessory.ts",
-   "lines": 55,
-   "unit": 55,
-   "integration": 55,
-   "together": 55
+   "lines": 61,
+   "unit": 61,
+   "integration": 61,
+   "together": 61
   },
   {
    "file": "src/accessories/names.ts",
@@ -104,10 +104,10 @@
   },
   {
    "file": "src/denon/httpControl.ts",
-   "lines": 75,
-   "unit": 73,
-   "integration": 73,
-   "together": 75
+   "lines": 88,
+   "unit": 86,
+   "integration": 86,
+   "together": 88
   },
   {
    "file": "src/denon/receiver.ts",
@@ -152,9 +152,9 @@
   },
   {
    "file": "src/heos/favorites.ts",
-   "lines": 44,
-   "unit": 42,
-   "together": 42
+   "lines": 46,
+   "unit": 44,
+   "together": 44
   },
   {
    "file": "src/heos/heosClient.ts",

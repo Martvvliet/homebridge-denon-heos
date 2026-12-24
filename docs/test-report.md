@@ -9,12 +9,12 @@ Made by `npm run test:report`, so do not change this file by hand.
 
 | Level | Done by | Version | Date | Tests passed | Result |
 | --- | --- | --- | --- | --- | --- |
-| [1. Unit tests](#1-unit-tests) | computer | 3.0.0-beta.8 | 2026-12-23 | 443 of 443 | ✅ Passed |
-| [2. Integration tests](#2-integration-tests) | computer | 3.0.0-beta.8 | 2026-12-23 | 222 of 222 | ✅ Passed |
+| [1. Unit tests](#1-unit-tests) | computer | 3.0.0-beta.10 | 2026-12-24 | 455 of 455 | ✅ Passed |
+| [2. Integration tests](#2-integration-tests) | computer | 3.0.0-beta.10 | 2026-12-24 | 222 of 222 | ✅ Passed |
 | [3. Full system test](#3-full-system-test) | person | 3.0.0-beta.6 | 2026-12-23 | 62 of 62 | ✅ Passed |
 | [4. Physical system test](#4-physical-system-test) | person | – | – | – | ⏳ Still to be done |
 
-**Levels 1 to 3 only use fake receivers.** The physical system test, with a real Denon receiver, is still to be done.
+**Levels 1 to 3 only use fake receivers.** The physical system test, with a real receiver, is still to be done. [See the receivers, and how to help](#4-physical-system-test).
 
 ## Test coverage
 
@@ -36,7 +36,7 @@ Made by `npm run test:report`, so do not change this file by hand.
 | [platform.ts](../src/platform.ts) | 211 | 95% | 88% | 97% |
 | [settings.ts](../src/settings.ts) | 10 | 100% | 100% | 100% |
 | [accessories/denonAccessory.ts](../src/accessories/denonAccessory.ts) | 62 | 100% | 100% | 100% |
-| [accessories/heosAccessory.ts](../src/accessories/heosAccessory.ts) | 55 | 100% | 100% | 100% |
+| [accessories/heosAccessory.ts](../src/accessories/heosAccessory.ts) | 61 | 100% | 100% | 100% |
 | [accessories/names.ts](../src/accessories/names.ts) | 74 | 90% | 66% | 90% |
 | [accessories/switchAccessory.ts](../src/accessories/switchAccessory.ts) | 43 | 100% | 100% | 100% |
 | [accessories/tvAccessory.ts](../src/accessories/tvAccessory.ts) | 157 | 98% | 96% | 98% |
@@ -44,16 +44,16 @@ Made by `npm run test:report`, so do not change this file by hand.
 | [denon/commands.ts](../src/denon/commands.ts) | 78 | 100% | 100% | 100% |
 | [denon/discovery.ts](../src/denon/discovery.ts) | 62 | 96% | 93% | 96% |
 | [denon/httpClient.ts](../src/denon/httpClient.ts) | 51 | 90% | 90% | 90% |
-| [denon/httpControl.ts](../src/denon/httpControl.ts) | 75 | 97% | 97% | 100% |
+| [denon/httpControl.ts](../src/denon/httpControl.ts) | 88 | 97% | 97% | 100% |
 | [denon/receiver.ts](../src/denon/receiver.ts) | 320 | 95% | 86% | 96% |
 | [denon/receiverOptions.ts](../src/denon/receiverOptions.ts) | 241 | 97% | 0% | 97% |
 | [denon/telnetConnection.ts](../src/denon/telnetConnection.ts) | 133 | 96% | 98% | 98% |
 | [denon/telnetControl.ts](../src/denon/telnetControl.ts) | 129 | 98% | 98% | 98% |
 | [denon/xml.ts](../src/denon/xml.ts) | 17 | 100% | 100% | 100% |
 | [heos/connectHeos.ts](../src/heos/connectHeos.ts) | 41 | 100% | 95% | 100% |
-| [heos/favorites.ts](../src/heos/favorites.ts) | 44 | 95% | 0% | 95% |
+| [heos/favorites.ts](../src/heos/favorites.ts) | 46 | 95% | 0% | 95% |
 | [heos/heosClient.ts](../src/heos/heosClient.ts) | 470 | 96% | 83% | 96% |
-| **All files** | 2619 | 97% | 80% | 97% |
+| **All files** | 2640 | 97% | 81% | 97% |
 
 </details>
 
@@ -61,7 +61,7 @@ Made by `npm run test:report`, so do not change this file by hand.
 
 **What it proves:** each part of the plugin does what Denon's documents and recordings of real receivers say. The receivers are simulated, and Homebridge is reduced to its HomeKit library. The [sources](../test/README.md#sources) are listed with the tests.
 
-Version 3.0.0-beta.8, tested on 2026-12-23 with Node.js 22.24.0 and Homebridge 2.6.0.
+Version 3.0.0-beta.10, tested on 2026-12-24 with Node.js 22.24.0 and Homebridge 2.6.0.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/test-unit-dark.svg">
@@ -72,19 +72,19 @@ Version 3.0.0-beta.8, tested on 2026-12-23 with Node.js 22.24.0 and Homebridge 2
 | --- | --- | --- | --- |
 | Accessories | saved accessories and their ids, and mistakes in the config | [accessories.test.js](../test/accessories.test.js) | ✅ 20 |
 | Finding the control | choosing between HTTP and Telnet, and reading the model | [discovery.test.js](../test/discovery.test.js) | ✅ 6 |
-| HEOS in HomeKit | the music and favorite switches, the remote and instant updates | [heos.test.js](../test/heos.test.js) | ✅ 13 |
+| HEOS in HomeKit | the music and favorite switches, the remote and instant updates | [heos.test.js](../test/heos.test.js) | ✅ 14 |
 | HEOS connection | everything that is sent and received, by paragraph of the specification | [heosClient.test.js](../test/heosClient.test.js) | ✅ 29 |
-| HTTP control | recorded status pages of real receivers, and control through port 80 and 8080 | [http.test.js](../test/http.test.js) | ✅ 139 |
+| HTTP control | recorded status pages of real receivers, and control through port 80 and 8080 | [http.test.js](../test/http.test.js) | ✅ 141 |
 | Options of a receiver | what the settings screen reads from a receiver | [receiverOptions.test.js](../test/receiverOptions.test.js) | ✅ 6 |
 | Robustness | errors never stop Homebridge, and HomeKit always gets an answer | [robustness.test.js](../test/robustness.test.js) | ✅ 8 |
-| Settings | hostnames, and converting an older config | [settings.test.js](../test/settings.test.js) | ✅ 7 |
-| Telnet control | every documented command and answer, for eight receivers | [telnet.test.js](../test/telnet.test.js) | ✅ 215 |
+| Settings | hostnames, and converting an older config | [settings.test.js](../test/settings.test.js) | ✅ 8 |
+| Telnet control | every documented command and answer, for eight receivers | [telnet.test.js](../test/telnet.test.js) | ✅ 223 |
 
 ## 2. Integration tests
 
 **What it proves:** the parts work together. A script does what the Home app does: it pairs with a real Homebridge that runs the plugin, and controls [fake receivers](../test/fake-denon/fake_denon.py) of 28 models. It also presses buttons on the receivers, and checks that HomeKit hears about it. [More about this test](../test/integration/README.md).
 
-Version 3.0.0-beta.8, tested on 2026-12-23 with Node.js 22.24.0 and Homebridge 2.6.0.
+Version 3.0.0-beta.10, tested on 2026-12-24 with Node.js 22.24.0 and Homebridge 2.6.0.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/test-models-dark.svg">
@@ -311,12 +311,18 @@ Do steps 1 to 10 for one receiver, and then go to the next one. A step only pass
 
 ## 4. Physical system test
 
-⏳ **Still to be done.** Nobody has tested this version with a real Denon receiver yet.
+**What it proves:** the plugin works with real hardware. The fake receivers follow Denon's documents and recordings of real receivers, but some of their behavior is a guess. The [fake receiver](../test/fake-denon/fake_denon.py) lists those guesses at the top.
 
-**What it will prove:** the plugin works with real hardware. The fake receivers follow Denon's documents and recordings of real receivers, but some of their behavior is a guess. The [fake receiver](../test/fake-denon/fake_denon.py) lists those guesses at the top.
+### Tested receivers
 
-**How to do it:** connect a real receiver, and do steps 1 to 10 of the [test case](#test-case) with its own buttons in place of the front panel. Pay extra attention to these points:
+| Receiver | Plugin version | Date | Control | Tested by | Result |
+| --- | --- | --- | --- | --- | --- |
+| Denon AVR-X1400H | 3.0.0-beta.10 | – | – | Mart van Vliet | ⏳ Pending |
 
-- Switching the main zone on while zone 2 or 3 is already on.
-- Starting HEOS music while the receiver is off, and what the Music switch shows after the receiver goes off.
-- Control after a night in standby, and after the receiver was without power.
+| Receiver | Plugin version | 1. Power from the Home app | 2. Power from the receiver | 3. Inputs from the Home app | 4. Input from the receiver | 5. Volume | 6. Mute | 7. Remote on the iPhone | 8. Zones | 9. HEOS music | 10. Standby and network |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Denon AVR-X1400H | 3.0.0-beta.10 | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ |
+
+✅ passed, ❌ failed, ⏳ not tested yet, – this receiver or home does not have it.
+
+**Do you have a Denon or Marantz receiver?** Please help. [Test your own receiver](test-your-receiver.md) tells what to enable and which ten steps to do. Then [send your result](https://github.com/Martvvliet/homebridge-denon-heos/issues/new?template=test-result.yml), and your type of receiver is added to this list.

@@ -1,8 +1,8 @@
 /*
- * Makes docs/test-report.md.
+ * Makes docs/test-report.md, and docs/test-your-receiver.md for people who want to help.
  *
  *     npm run test:report                run the unit and integration tests, and write the report
- *     npm run test:report -- --render    only write the report again, after a change in test/results/system.json
+ *     npm run test:report -- --render    only write the report again, after a change in test/results/system.json or physical.json
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,6 +11,7 @@ import { barChart, coverageChart, modelsChart, overviewChart, percent } from './
 import { Coverage } from './coverage.js';
 import { REPOSITORY, run, runInDocker } from './docker.js';
 import { allReceivers, readModels } from './integration/receivers.js';
+import { checkPhysical, guide, isPending, PHYSICAL_STEPS, RESULT_FORM } from './system/physical.js';
 import { CLOSING, PREPARATION, readReceivers, STEPS } from './system/testcase.js';
 
 const RESULTS = join(REPOSITORY, 'test/results');
@@ -240,21 +241,78 @@ ${general(CLOSING)}
 `;
 }
 
-const PHYSICAL_SECTION = `## 4. Physical system test
+/** The newest test first, which is the last one in the file for the same day. Tests without a date go before them. */
+const byDate = tests => tests.toReversed().toSorted((one, two) => (two.date ?? '9999').localeCompare(one.date ?? '9999'));
 
-⏳ **Still to be done.** Nobody has tested this version with a real Denon receiver yet.
+/** What one person found with one receiver. Steps without an answer are not tested. */
+function physicalVerdict(test) {
+  if (isPending(test)) {
+    return { text: '⏳ Pending' };
+  }
+  const { steps } = test;
+  const results = PHYSICAL_STEPS.map(({ id }) => steps[id]?.result);
+  const tested = results.filter(result => result === 'pass' || result === 'fail').length;
+  const passed = results.filter(result => result === 'pass').length;
+  if (results.includes('fail')) {
+    return { ok: false, text: `❌ ${passed} of ${tested} passed` };
+  }
+  const missing = results.filter(result => !result).length;
+  return missing || !tested ? { text: `⏳ ${tested} passed, ${missing} not tested` } : { ok: true, text: `✅ ${tested} of ${tested} passed` };
+}
 
-**What it will prove:** the plugin works with real hardware. The fake receivers follow Denon's documents and recordings of real receivers, but some of their behavior is a guess. The [fake receiver](../test/fake-denon/fake_denon.py) lists those guesses at the top.
+/** The physical tests in one line, for the top of the report */
+function physicalSummary(all) {
+  const tests = byDate(all.filter(test => !isPending(test)));
+  if (!tests.length) {
+    return { row: ['–', '–', '–', '⏳ Still to be done'], text: 'The physical system test, with a real receiver, is still to be done' };
+  }
+  const receivers = list => `${new Set(list.map(({ receiver }) => receiver)).size} of ${new Set(tests.map(({ receiver }) => receiver)).size}`;
+  /* Only the last test of a receiver counts, as an older version can have had a fault */
+  const last = [...group(tests, ({ receiver }) => receiver).values()].map(list => list[0]);
+  const passed = last.filter(test => physicalVerdict(test).ok);
+  const failed = last.some(test => physicalVerdict(test).ok === false);
+  const [newest] = tests;
+  const result = failed ? '❌ Failed' : passed.length ? '✅ Passed' : '⏳ Busy';
+  return {
+    row: [newest.version, newest.date, `${receivers(passed)} receivers`, result],
+    text: `Physical system test: passed on ${receivers(passed)} real receivers`,
+  };
+}
 
-**How to do it:** connect a real receiver, and do steps 1 to 10 of the [test case](#test-case) with its own buttons in place of the front panel. Pay extra attention to these points:
+function physicalSection(tests) {
+  const newestFirst = byDate(tests);
+  const mark = (test, id) => MARKS[test.steps?.[id]?.result] ?? '⏳';
+  const source = ({ issue, tester }) => issue ? `[${tester || 'Anonymous'}](${issue})` : tester || 'Anonymous';
+  const notes = newestFirst.flatMap(test => [
+    ...test.note ? [`- ${test.receiver}, ${test.version}: ${test.note}`] : [],
+    ...PHYSICAL_STEPS.filter(({ id }) => test.steps?.[id]?.note)
+      .map(({ id, title }) => `- ${mark(test, id)} ${test.receiver}, ${test.version}, step ${id} ${title}: ${test.steps[id].note}`),
+  ]);
+  const results = `${table(['Receiver', 'Plugin version', 'Date', 'Control', 'Tested by', 'Result'],
+    newestFirst.map(test => [test.receiver, test.version, test.date ?? '–', test.control || '–', source(test), physicalVerdict(test).text]))}
 
-- Switching the main zone on while zone 2 or 3 is already on.
-- Starting HEOS music while the receiver is off, and what the Music switch shows after the receiver goes off.
-- Control after a night in standby, and after the receiver was without power.
+${table(['Receiver', 'Plugin version', ...PHYSICAL_STEPS.map(({ id, title }) => `${id}. ${title}`)],
+    newestFirst.map(test => [test.receiver, test.version, ...PHYSICAL_STEPS.map(({ id }) => mark(test, id))]))}
+
+✅ passed, ❌ failed, ⏳ not tested yet, – this receiver or home does not have it.
+${notes.length ? `\n**Notes of the testers**\n\n${notes.join('\n')}\n` : ''}`;
+
+  return `## 4. Physical system test
+
+**What it proves:** the plugin works with real hardware. The fake receivers follow Denon's documents and recordings of real receivers, but some of their behavior is a guess. The [fake receiver](../test/fake-denon/fake_denon.py) lists those guesses at the top.
+
+### Tested receivers
+
+${tests.length ? results : '⏳ **Still to be done.** Nobody has sent a result of version 3 with a real receiver yet.'}
+
+**Do you have a Denon or Marantz receiver?** Please help. [Test your own receiver](test-your-receiver.md) tells what to enable and which ten steps to do. Then [send your result](${RESULT_FORM}), and your type of receiver is added to this list.
 `;
+}
 
 function render() {
   const [unit, integration, system, coverage] = ['unit.json', 'integration.json', 'system.json', 'coverage.json'].map(read);
+  const physical = checkPhysical(read('physical.json'));
+  const physicalResult = physicalSummary(physical);
   const receivers = readReceivers(process.env.PYTHON);
   const items = systemItems(system, receivers);
   const passedItems = items.filter(({ answer }) => answer?.result === 'pass').length;
@@ -269,24 +327,25 @@ function render() {
 
 Made by \`npm run test:report\`, so do not change this file by hand.
 
-${image('test-overview', overviewChart(levels), 'Passed tests of each level, and the coverage. The numbers are in the table below.')}
+${image('test-overview', overviewChart(levels, physicalResult.text), 'Passed tests of each level, and the coverage. The numbers are in the table below.')}
 
 ${table(['Level', 'Done by', 'Version', 'Date', 'Tests passed', 'Result'], [
     ['[1. Unit tests](#1-unit-tests)', 'computer', unit.version, unit.date, summary(unit), verdict(unit.tests)],
     ['[2. Integration tests](#2-integration-tests)', 'computer', integration.version, integration.date, summary(integration), verdict(integration.tests)],
     ['[3. Full system test](#3-full-system-test)', 'person', system.version ?? '–', system.date ?? '–',
       `${passedItems} of ${items.length}`, systemVerdict(items)],
-    ['[4. Physical system test](#4-physical-system-test)', 'person', '–', '–', '–', '⏳ Still to be done'],
+    ['[4. Physical system test](#4-physical-system-test)', 'person', ...physicalResult.row],
   ])}
 
-**Levels 1 to 3 only use fake receivers.** The physical system test, with a real Denon receiver, is still to be done.
+**Levels 1 to 3 only use fake receivers.** ${physicalResult.text}. [See the receivers, and how to help](#4-physical-system-test).
 
 ${coverageSection(coverage)}
 
 ${unitSection(unit)}
 ${integrationSection(integration, receivers)}
 ${systemSection(system, receivers, items)}
-${PHYSICAL_SECTION}`;
+${physicalSection(physical)}`;
+  writeFileSync(join(REPOSITORY, 'docs/test-your-receiver.md'), guide());
   writeFileSync(join(REPOSITORY, 'docs/test-report.md'), report.replace(/\n{3,}/g, '\n\n'));
 }
 

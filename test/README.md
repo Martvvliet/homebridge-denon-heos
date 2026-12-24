@@ -1,12 +1,36 @@
 # Tests
 
-There are three levels. The [test report](../docs/test-report.md) shows the results of all of them.
+There are four levels. The [test report](../docs/test-report.md) shows the results of all of them.
 
 1. Unit tests, `npm test`: each part of the plugin by itself. The rest of this page is about these.
 2. [Integration tests](integration/README.md), `npm run test:integration`: the plugin in a real Homebridge, from HomeKit to a fake receiver and back.
-3. The [full system test](../docs/test-report.md#3-full-system-test): a person with the Home app.
+3. The [full system test](../docs/test-report.md#3-full-system-test): a person with the Home app and fake receivers.
+4. The [physical system test](../docs/test-report.md#4-physical-system-test): people with their own, real receiver. [Test your own receiver](../docs/test-your-receiver.md) tells how.
 
 `npm run test:report` runs the first two and writes the report. After a change in `results/system.json`, `npm run test:report -- --render` is enough. An answer there looks like `"HTTP 80": { "1": { "result": "pass", "note": "optional" } }`, with `pass` or `fail`.
+
+Results with real receivers are in `results/physical.json`. Add one for each receiver and version, and run `npm run test:report -- --render`:
+
+```json
+[
+  {
+    "receiver": "Denon AVR-X1400H",
+    "version": "3.0.0",
+    "date": "2027-01-31",
+    "control": "HTTP on port 8080",
+    "tester": "Name, if they want it in the report",
+    "issue": "https://github.com/Martvvliet/homebridge-denon-heos/issues/1",
+    "note": "Optional",
+    "steps": {
+      "1": { "result": "pass" },
+      "7": { "result": "fail", "note": "What happened" },
+      "8": { "result": "skip" }
+    }
+  }
+]
+```
+
+A step is `pass`, `fail`, or `skip` if the receiver does not have it. A step that is left out counts as not tested yet. A test that still has to be done is only a `receiver`, a `version` and a `tester`, and shows up as pending. At the top of the report, only the last test of each receiver counts.
 
 Run with `npm install` and `npm test` (Node.js 22.20 or newer). It takes about a minute. No receiver is needed and nothing is sent to your network.
 
@@ -27,6 +51,7 @@ The expected results come from Denon's documentation and from recorded answers o
 - `fixtures/`: the data taken from the sources below
 - `integration/`: the [integration test](integration/README.md)
 - `system/testcase.js` and `results/system.json`: the full system test that a person does in the Home app, and its results
+- `system/physical.js`, `system/guide.md` and `results/physical.json`: the steps and the page for people who test a real receiver, and their results
 - `report.js`, `reporter.js`, `coverage.js` and `charts.js`: they make the test report, with its coverage and graphs
 - `docker.js`: runs the integration test and the report in Docker on macOS and Windows
 - `fake-denon/fake_denon.py`: a fake receiver with a front panel in the browser, to try the plugin by hand. `npm test` does not use it. Its sources and guesses are at the top of the file, `--help` shows the options.

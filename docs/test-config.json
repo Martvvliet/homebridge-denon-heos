@@ -1,0 +1,35 @@
+{
+  "platform": "DenonAVR",
+  "name": "Denon AVR",
+  "receivers": [
+    {
+      "name": "Test Receiver",
+      "host": "192.168.1.45",
+      "devices": [
+        {
+          "name": "Test Receiver",
+          "inputs": [
+            { "inputID": "SAT/CBL", "name": "CBL/SAT", "identifier": 1 },
+            { "inputID": "BD", "name": "Blu-ray", "identifier": 2 },
+            { "inputID": "GAME", "name": "Game", "identifier": 3 },
+            { "inputID": "TUNER", "name": "Tuner", "identifier": 4 },
+            { "inputID": "NET", "name": "Network", "identifier": 5 }
+          ]
+        }
+      ],
+      "volumeControl": [
+        { "name": "Test Volume", "volumeLimit": 50 },
+        { "name": "Test Zone 2 Volume", "zone": 2, "volumeLimit": 50 }
+      ],
+      "switches": [
+        { "name": "Test Blu-ray", "inputID": "BD" },
+        { "name": "Test Zone 2 Power", "zone": 2, "pollAllInput": true }
+      ],
+      "heos": true,
+      "heosControl": [
+        { "name": "Test Music" },
+        { "name": "Test Favorite 1", "favorite": 1 }
+      ]
+    }
+  ]
+}

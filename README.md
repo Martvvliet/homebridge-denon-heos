@@ -219,6 +219,14 @@ There are more HEOS devices in your network, and the plugin can not see which on
 * Homebridge 2 warns about characters in a name
 HomeKit does not accept every character in a name, such as emoji, or a bracket at the end. The plugin cleans the names of new accessories, but leaves saved switches and volume controls as they are. Do not rename an existing switch or volume control in the config only for this, because HomeKit sees it as a new accessory then.
 
+## Help with testing
+
+Do you have a Denon or Marantz receiver? Then you can help. The automatic tests only use simulated receivers, and I can't test every type myself. The [list of tested receivers](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/docs/test-report.md#tested-receivers) shows which real receivers were tested, and with which version of the plugin.
+
+[Test your own receiver](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/docs/test-your-receiver.md) explains it step by step: what to enable, a [config file](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/docs/test-config.json) that you can copy, ten things to try, and a [form](https://github.com/Martvvliet/homebridge-denon-heos/issues/new?template=test-result.yml) to send your result. It takes about 20 minutes, and you can skip what your receiver does not have.
+
+I will add your receiver to the list. A result where something does not work is just as welcome, and so is a receiver that is already in the list.
+
 ## Development
 
 The plugin is written in TypeScript and follows the [Homebridge plugin template](https://github.com/homebridge/homebridge-plugin-template). The code is in `src`, the build ends up in `dist`. How it works is described, with diagrams, in the [architecture documentation](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/docs/architecture.md).
@@ -234,7 +242,7 @@ npm test
 
 ### Tests
 
-The plugin has unit tests, integration tests and a full system test with the Home app. The [test report](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/docs/test-report.md) shows the results of all three. How to run them is described in the [README of the tests](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/test/README.md).
+The plugin has unit tests, integration tests, a full system test with the Home app, and a physical system test with real receivers. The [test report](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/docs/test-report.md) shows the results of all four. How to run them is described in the [README of the tests](https://github.com/Martvvliet/homebridge-denon-heos/blob/main/test/README.md).
 
 ### Homebridge Verified
 

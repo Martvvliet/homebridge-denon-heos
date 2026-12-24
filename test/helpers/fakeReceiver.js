@@ -39,6 +39,9 @@ class FakeReceiver {
     /* Sound modes */
     /* Sleep timer */
     /* Dynamic Volume */
+    /* The strength for each input, OFF if it is not here. True for `ignoresDynamicVolume` is like the sound mode Direct. */
+    this.dynamicVolume = {};
+    this.ignoresDynamicVolume = false;
     /* All Zone Stereo */
   }
 
@@ -133,6 +136,16 @@ class FakeReceiver {
     /* Sleep timer */
 
     /* Dynamic Volume */
+    /* The names of the documents from 2012 on. The ones from before have DAY, EVE and NGT, and no OFF. */
+    if ((match = /^PSDYNVOL (LIT|MED|HEV|OFF|\?)$/.exec(command))) {
+      if (match[1] !== '?') {
+        if (this.ignoresDynamicVolume) {
+          return [];
+        }
+        this.dynamicVolume[main.input] = match[1];
+      }
+      return ['PSDYNVOL ' + (this.dynamicVolume[main.input] ?? 'OFF')];
+    }
 
     /* All Zone Stereo */
 

@@ -11,6 +11,7 @@ const LISTS = [
   /* Sound modes */
   /* Sleep timer */
   /* Dynamic Volume */
+  'dynamicVolume',
   /* All Zone Stereo */
   'switches',
   'heosControl',
@@ -23,6 +24,7 @@ const DEFAULT_NAMES = {
   /* Sound modes */
   /* Sleep timer */
   /* Dynamic Volume */
+  dynamicVolume: 'Dynamic Volume',
   /* All Zone Stereo */
   switches: 'Denon Input',
   heosControl: 'HEOS Music',

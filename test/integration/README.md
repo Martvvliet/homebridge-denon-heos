@@ -24,6 +24,7 @@ For every receiver it checks that:
 <!-- Sound modes -->
 <!-- Sleep timer -->
 <!-- Dynamic Volume -->
+- the Dynamic Volume switch goes on with the chosen strength and off, for each input, follows the receiver through Telnet, and waits while it is in standby
 <!-- All Zone Stereo -->
 - HEOS music starts and stops from both sides, also with a favorite and with the remote
 - a receiver without network is shown as off, a command then gives "No Response", and it comes back by itself

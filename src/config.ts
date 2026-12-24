@@ -46,6 +46,13 @@ export interface SwitchConfig extends AccessoryConfig {
 /* Sleep timer */
 
 /* Dynamic Volume */
+const STRENGTHS = ['light', 'medium', 'heavy'] as const;
+
+export type DynamicVolumeStrength = typeof STRENGTHS[number];
+
+export interface DynamicVolumeConfig extends AccessoryConfig {
+  strength: DynamicVolumeStrength;
+}
 
 /* All Zone Stereo */
 
@@ -72,6 +79,7 @@ export interface DenonConfig {
   /* Sound modes */
   /* Sleep timer */
   /* Dynamic Volume */
+  dynamicVolumes: DynamicVolumeConfig[];
   /* All Zone Stereo */
   volumeControls: VolumeConfig[];
   heosControls: HeosConfig[];
@@ -89,6 +97,7 @@ const LISTS = [
   /* Sound modes */
   /* Sleep timer */
   /* Dynamic Volume */
+  'dynamicVolume',
   /* All Zone Stereo */
   'volumeControl',
   'heosControl',
@@ -242,6 +251,14 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
   /* Sleep timer */
 
   /* Dynamic Volume */
+  const dynamicVolumes = read<DynamicVolumeConfig>('dynamicVolume', 'Dynamic Volume switch', 'Dynamic Volume', (entry, base) => {
+    const wanted = text(entry.strength);
+    const strength = STRENGTHS.find(item => item === wanted?.toLowerCase());
+    if (wanted && !strength) {
+      log.warn(`Dynamic Volume switch "${base.name}" has an unknown strength: ${wanted}. Use light, medium or heavy. Medium is used.`);
+    }
+    return { ...base, zone: 1, strength: strength ?? 'medium' };
+  });
 
   /* All Zone Stereo */
 
@@ -282,6 +299,7 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
     /* Sound modes */
     /* Sleep timer */
     /* Dynamic Volume */
+    dynamicVolumes,
     /* All Zone Stereo */
     volumeControls,
     heosControls,

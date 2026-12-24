@@ -16,6 +16,7 @@ Control your Denon receiver with the Home app, Siri and the remote in Control Ce
 <!-- Sound modes -->
 <!-- Sleep timer -->
 <!-- Dynamic Volume -->
+* **Dynamic Volume** (optional): a switch that softens loud peaks, for example at night.
 <!-- All Zone Stereo -->
 
 The plugin finds out by itself if it can control your receiver through HTTP or Telnet, so it works with old and new models. Marantz receivers probably work too: some are tested with positive results.
@@ -67,6 +68,10 @@ A switch for an input is on while the receiver is on and uses that input. Turn i
 <!-- Sleep timer -->
 
 <!-- Dynamic Volume -->
+
+### Dynamic Volume switch
+
+Turn this switch on to soften loud peaks, such as explosions and commercials, for example at night. You choose the strength once, in the settings of the plugin. This is new, and **not tested on a real receiver yet**. Read [how it works](#dynamic-volume) before you use it.
 
 <!-- All Zone Stereo -->
 
@@ -187,6 +192,17 @@ In older configs, `"devices"`, `"switches"` and `"volumeControl"` are not in a r
 <!-- Sleep timer -->
 
 <!-- Dynamic Volume -->
+
+### Dynamic Volume
+Dynamic Volume switches are in `"dynamicVolume"`, for example `"dynamicVolume": [{ "name": "Dynamic Volume", "strength": "light" }]`. They only work for the main zone.
+* `"strength"`: `"light"`, `"medium"` (default) or `"heavy"`. The receiver gets a new strength the next time you turn the switch on.
+
+Good to know:
+* **HTTP or Telnet.** Denon does not document how to read Dynamic Volume through HTTP. With HTTP, which most receivers use, the switch shows what was last chosen in HomeKit. If you change it with the remote or the menu of the receiver, the switch does not follow. To see the real state, set the `"port"` of the receiver to `"telnet"`. The switch is then on with any strength.
+* **Every input has its own setting.** The receiver works like that, so the switch only changes the input that is selected at that moment. If you choose another input, the switch shows the one of that input. In a scene that also changes the input of a receiver that is already on, the old input can get the change.
+* **If the receiver is off,** the plugin does not turn it on. It remembers what you asked, also after a restart of Homebridge, and does it once, 10 seconds after the receiver is on, for the input of that moment.
+* **It needs Audyssey, on a receiver from 2012 or later.** Denon's documents of 2010 and 2011 have other commands, without one to switch it off, and older ones have none. The DRA-800H does not have Dynamic Volume either.
+* **The receiver does not allow a change in the sound mode Direct,** says Denon's manual. With Telnet the switch then goes back, but with HTTP it can't show that.
 
 <!-- All Zone Stereo -->
 

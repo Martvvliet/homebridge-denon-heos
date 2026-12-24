@@ -66,6 +66,8 @@ export function receiverConfig({ name, host, home, features }, volumeType = 'bul
     /* Sound modes */
     /* Sleep timer */
     /* Dynamic Volume */
+    /* Older models have other commands for it, or none. The strength is not the default one, to see that the setting is used. */
+    dynamicVolume: features.year >= 2012 && !features.speaker ? [{ name: `${name} Dynamic Volume`, strength: 'heavy' }] : [],
     /* All Zone Stereo */
     volumeControl: zones.filter(zone => zone === 1 || features.zone_volume)
       .map(zone => ({ name: `${label(zone)} Volume`, zone, controlType: zone === 1 ? volumeType : 'bulb', volumeLimit: 80 })),

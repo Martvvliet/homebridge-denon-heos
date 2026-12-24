@@ -63,6 +63,21 @@ export function limitVolume(volume: number): number {
 /* Sleep timer */
 
 /* Dynamic Volume */
+/** Receivers from before 2012 have other names for the strengths, and no documented way to switch it off. */
+const DYNAMIC_VOLUME = { light: 'LIT', medium: 'MED', heavy: 'HEV' } as const;
+
+export const DYNAMIC_VOLUME_QUESTION = 'PSDYNVOL ?';
+
+/** Without a strength it goes off. */
+export function dynamicVolumeCommand(strength?: keyof typeof DYNAMIC_VOLUME): string {
+  return `PSDYNVOL ${strength ? DYNAMIC_VOLUME[strength] : 'OFF'}`;
+}
+
+/** True if this line says that Dynamic Volume is on, with any strength. Undefined if it is about something else. */
+export function parseDynamicVolume(line: string): boolean | undefined {
+  const match = /^PSDYNVOL (\w+)$/.exec(line);
+  return match ? match[1] !== 'OFF' : undefined;
+}
 
 /* All Zone Stereo */
 

@@ -28,6 +28,12 @@ They were compared with these documents by reading, not by Denon or with a real 
 
 <!-- Dynamic Volume -->
 
+### Dynamic Volume switch (`dynamicVolume`)
+
+- **Documented**: `PSDYNVOL LIT`, `MED`, `HEV` and `OFF`, and the question `PSDYNVOL ?`. They are in the documents of the AVR-1713, AVR-3313, AVR-4520 and AVR-X2000, and in the ones of 2015, 2019 (not for the DRA-800H) and 2022. The documents of the AVR-4311 and AVR-3312 (2010 and 2011) have `DAY`, `EVE` and `NGT`, and no way to switch it off. The older ones do not have it. An [owner's manual](https://manuals.denon.com/avrs740h/na/en/GFNFSYphwaueoj.php) says that every input has its own setting, and that it can't be changed in the sound mode Direct.
+- **Assumed**: `PSDYNVOL` also works through HTTP. The AVR-4810 of 2009 has no document here, so its fake does not have Dynamic Volume. The fake receivers ignore a command in Direct and Pure Direct without an answer, accept it in standby, and do not tell the setting of another input by themselves. `DAY`, `EVE` and `NGT` start as `OFF`.
+- **Only a real receiver can show**: if it accepts the command through HTTP, and what it does while Direct is on.
+
 <!-- All Zone Stereo -->
 
 <!-- Volume buttons -->

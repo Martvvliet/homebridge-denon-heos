@@ -14,6 +14,7 @@ Control your Denon receiver with the Home app, Siri and the remote in Control Ce
 * More than one receiver, and zones 2 and 3.
 <!-- Quick Select -->
 <!-- Sound modes -->
+* **Sound mode buttons** (optional): a switch for each sound mode you choose, like Movie or Stereo.
 <!-- Sleep timer -->
 <!-- Dynamic Volume -->
 <!-- All Zone Stereo -->
@@ -63,6 +64,14 @@ A switch for an input is on while the receiver is on and uses that input. Turn i
 <!-- Quick Select -->
 
 <!-- Sound modes -->
+
+### Sound mode buttons
+
+Choose the sound modes that you use, like Movie, Music, Stereo or Direct. Each one becomes a switch in HomeKit, for example `Movie Sound`. Turn it on, by hand or with a scene or automation, and the receiver changes to that mode. The switch goes off again by itself after a second.
+
+The switch does not show which mode is on. After Movie, for example, a receiver reports the format it uses for the sound of that moment, like `DOLBY SURROUND`, and not that you chose Movie. Nothing happens while the receiver is off, and the buttons only work for the main zone.
+
+**Not every receiver has all modes.** Try each button once, and look at the display of the receiver. The sound mode buttons are tested with simulated receivers, not with a real one yet.
 
 <!-- Sleep timer -->
 
@@ -183,6 +192,24 @@ In older configs, `"devices"`, `"switches"` and `"volumeControl"` are not in a r
 <!-- Quick Select -->
 
 <!-- Sound modes -->
+
+### Sound modes
+Each entry in `"soundModes"` gives one switch:
+
+```json
+"soundModes": [
+    { "name": "Movie Sound", "mode": "MOVIE" },
+    { "name": "Stereo Sound", "mode": "STEREO" }
+]
+```
+
+* `"mode"`: the name that Denon uses for the sound mode:
+  * On many receivers: `MOVIE`, `MUSIC`, `GAME`, `STEREO`, `MCH STEREO`, `DIRECT`, `PURE DIRECT` and `AUTO`.
+  * On some receivers: `DOLBY DIGITAL`, `DTS SURROUND`, `AURO3D`, `AURO2DSURR`, `VIRTUAL`, `ROCK ARENA`, `JAZZ CLUB`, `MONO MOVIE`, `MATRIX` and `VIDEO GAME`.
+  * `STANDARD`: on receivers from about 2010 to 2013, and again from 2022.
+  * On receivers from before 2013: `WIDE SCREEN`, `SUPER STADIUM`, `CLASSIC CONCERT`, `5CH STEREO` and `7CH STEREO`.
+
+The buttons work in the same way through HTTP and Telnet. On many receivers, `PURE DIRECT` is only there in North America.
 
 <!-- Sleep timer -->
 

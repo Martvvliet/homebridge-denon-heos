@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 <!-- Quick Select -->
 <!-- Sound modes -->
+- Sound mode buttons, with `soundModes`: a switch for each sound mode that you choose, like Movie, Music, Stereo or Direct. They go off again by themselves. They are not tested with a real receiver yet, and not every receiver has all modes.
 <!-- Sleep timer -->
 <!-- Dynamic Volume -->
 <!-- All Zone Stereo -->

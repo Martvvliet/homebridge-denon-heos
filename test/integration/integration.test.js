@@ -142,6 +142,7 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
         ...config.switches,
         /* Quick Select */
         /* Sound modes */
+        ...config.soundModes,
         /* Sleep timer */
         /* Dynamic Volume */
         /* All Zone Stereo */
@@ -196,6 +197,37 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
     /* Quick Select */
 
     /* Sound modes */
+    forAll('the sound mode buttons work', async ({ turnOn, fake, power, input, inputs, inBridge, config }, { name }) => {
+      const [first, direct] = config.soundModes.map(({ name }) => inBridge(name, 'Switch', 'On'));
+      const modes = () => [fake.state.chosenMode, fake.state.soundMode];
+      const chosen = config.soundModes[0].mode;
+      await turnOn();
+      const before = fake.zone(1);
+      await direct.set(true);
+      await becomes(modes, ['DIRECT', 'DIRECT'], 'direct');
+      await becomesOneOf(direct.event, [false, 0], 'the switch goes off like a button');
+      await first.set(true);
+      await becomes(() => fake.state.chosenMode, chosen, 'a mode that is reported with another name');
+      assert.notEqual(fake.state.soundMode, chosen);
+      await becomesOneOf(first.event, [false, 0], 'the switch goes off, whatever the receiver reports');
+      await direct.set(true);
+      await becomes(modes, ['DIRECT', 'DIRECT'], 'back to direct');
+      await direct.set(false);
+      await fake.press('soundMode', 'STEREO');
+      await becomes(modes, ['STEREO', 'STEREO'], 'chosen at the receiver');
+      await sleep(1500);
+      for (const button of [first, direct]) {
+        await becomesOneOf(button.get, [false, 0], 'a button shows no state');
+      }
+      assert.deepEqual(fake.zone(1), before, 'nothing else changes');
+      await becomes(input.get, inputs.indexOf(before.input) + 1, `input of ${name}`);
+
+      await power.set(0);
+      await becomes(() => fake.zone(1).power, false, 'off');
+      await direct.set(true);
+      await becomesOneOf(direct.event, [false, 0], 'the button goes off in standby too');
+      assert.deepEqual([...modes(), fake.zone(1).power], ['STEREO', 'STEREO', false], 'nothing happens in standby');
+    });
 
     /* Sleep timer */
 

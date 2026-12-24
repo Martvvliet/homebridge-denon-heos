@@ -2,6 +2,7 @@ import type { PlatformConfig } from 'homebridge';
 
 import { inputCode, isZone, type Zone } from './denon/commands.js';
 import type { Log } from './log.js';
+import { isSoundMode, type SoundMode } from './denon/soundModes.js';
 
 /** 'auto' finds out what the receiver supports. */
 export type Port = 'auto' | 'telnet' | number;
@@ -42,6 +43,9 @@ export interface SwitchConfig extends AccessoryConfig {
 /* Quick Select */
 
 /* Sound modes */
+export interface SoundModeConfig extends AccessoryConfig {
+  mode: SoundMode;
+}
 
 /* Sleep timer */
 
@@ -70,6 +74,7 @@ export interface DenonConfig {
   switches: SwitchConfig[];
   /* Quick Select */
   /* Sound modes */
+  soundModes: SoundModeConfig[];
   /* Sleep timer */
   /* Dynamic Volume */
   /* All Zone Stereo */
@@ -87,6 +92,7 @@ const LISTS = [
   'switches',
   /* Quick Select */
   /* Sound modes */
+  'soundModes',
   /* Sleep timer */
   /* Dynamic Volume */
   /* All Zone Stereo */
@@ -238,6 +244,14 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
   /* Quick Select */
 
   /* Sound modes */
+  const soundModes = read<SoundModeConfig>('soundModes', 'Sound mode', 'Sound Mode', (entry, base) => {
+    const mode = text(entry.mode)?.toUpperCase().replace(/\s+/g, ' ');
+    if (!isSoundMode(mode)) {
+      log.error(`Sound mode "${base.name}" has ${mode ? `an unknown mode: ${mode}` : 'no mode'}. It will be ignored.`);
+      return undefined;
+    }
+    return { ...base, zone: 1, mode };
+  });
 
   /* Sleep timer */
 
@@ -280,6 +294,7 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
     switches,
     /* Quick Select */
     /* Sound modes */
+    soundModes,
     /* Sleep timer */
     /* Dynamic Volume */
     /* All Zone Stereo */

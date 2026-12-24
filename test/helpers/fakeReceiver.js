@@ -37,6 +37,8 @@ class FakeReceiver {
     this.pages = {};
     /* Quick Select */
     /* Sound modes */
+    /* The ones of a document are in protocol.soundModes, from fixtures/sound-modes.json */
+    this.soundMode = 'STEREO';
     /* Sleep timer */
     /* Dynamic Volume */
     /* All Zone Stereo */
@@ -129,6 +131,17 @@ class FakeReceiver {
     /* Quick Select */
 
     /* Sound modes */
+    if (command === 'MS?') {
+      return ['MS' + this.soundMode];
+    }
+    if (command.startsWith('MS') && protocol.soundModes?.includes(command.slice(2))) {
+      /* Point F and G of the documents: first the present mode is told, and then the new one */
+      const present = 'MS' + this.soundMode;
+      /* The documents have no answer with these names, only the format that the receiver made of it. Which one is a guess. */
+      this.soundMode = { MOVIE: 'DOLBY PL2 C', MUSIC: 'DOLBY PL2 M', GAME: 'DOLBY PL2 G', STANDARD: 'DOLBY PL2 C' }[command.slice(2)]
+        ?? command.slice(2);
+      return [present, 'MS' + this.soundMode];
+    }
 
     /* Sleep timer */
 

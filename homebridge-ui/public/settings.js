@@ -4,6 +4,8 @@
  */
 import { convertConfig } from './convert.js';
 
+import { COMMON_SOUND_MODES, OTHER_SOUND_MODES } from './soundModes.js';
+
 const homebridge = window.homebridge;
 
 /** Offered if a receiver does not tell its inputs. These are on most receivers. */
@@ -405,6 +407,57 @@ function heosChoice(receiver, redraw) {
 /* Quick Select */
 
 /* Sound modes */
+/** Receivers with the list of sound modes open, also without a chosen one */
+const choosingModes = new WeakSet();
+
+/** Tick the sound modes that get a button. */
+function soundModeChoice(receiver, redraw) {
+  const entries = listOf(receiver, 'soundModes');
+  const modeOf = entry => String(entry.mode ?? '').trim().toUpperCase().replace(/\s+/g, ' ');
+  const memory = removed.get(receiver) ?? {};
+  removed.set(receiver, memory);
+  const change = list => {
+    set(receiver, 'soundModes', list.length ? list : undefined);
+    redraw();
+  };
+  const remove = entry => {
+    /* With its name, for when it is ticked again */
+    memory[`sound ${modeOf(entry)}`] = entry;
+    change(entries.filter(other => other !== entry));
+  };
+  const extraRow = entry => h('div', { className: 'row-fields' }, h('span', {}, modeOf(entry) || 'No mode'), homeKitName(entry, true),
+    removeButton('Remove button', () => remove(entry)));
+  const matched = new Set();
+  const rows = modes => Object.entries(modes).map(([mode, label]) => {
+    const entry = entries.find(other => modeOf(other) === mode);
+    matched.add(entry);
+    return { chosen: !!entry, row: h('div', { className: 'row-fields' }, checkbox(label, !!entry, on => on
+      ? change([...entries, memory[`sound ${mode}`] ?? { name: freeName(entries, `${label} Sound`), mode }])
+      : remove(entry)), entry ? homeKitName(entry, true) : undefined) };
+  });
+  const common = rows(COMMON_SOUND_MODES);
+  const others = rows(OTHER_SOUND_MODES);
+  /* Written by hand: a second button for the same mode, or a mode that does not exist */
+  const rest = entries.filter(entry => !matched.has(entry));
+  const enabled = entries.length > 0 || choosingModes.has(receiver);
+
+  return h('div', { className: 'choice' },
+    checkbox('Sound mode buttons', enabled, on => {
+      if (on) {
+        choosingModes.add(receiver);
+        change(memory.soundModes ?? []);
+      } else {
+        choosingModes.delete(receiver);
+        memory.soundModes = entries;
+        change([]);
+      }
+    }, 'A switch for each sound mode you choose, like Movie or Stereo. They go off by themselves.'),
+    enabled ? h('div', { className: 'indent' },
+      hint('Not every receiver has all modes.'),
+      h('div', { className: 'inputs' }, [...common, ...others.filter(({ chosen }) => chosen)].map(({ row }) => row), rest.map(extraRow)),
+      h('details', {}, h('summary', {}, 'More sound modes'),
+        h('div', { className: 'inputs' }, others.filter(({ chosen }) => !chosen).map(({ row }) => row)))) : undefined);
+}
 
 /* Sleep timer */
 
@@ -458,6 +511,7 @@ function drawChoices(receiver, redraw) {
     heosChoice(receiver, redraw),
     /* Quick Select */
     /* Sound modes */
+    soundModeChoice(receiver, redraw),
     /* Sleep timer */
     /* Dynamic Volume */
     /* All Zone Stereo */

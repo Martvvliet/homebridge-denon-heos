@@ -8,6 +8,7 @@ import { HeosAccessory } from './accessories/heosAccessory.js';
 import { homeKitName, NameStore } from './accessories/names.js';
 import { SwitchAccessory } from './accessories/switchAccessory.js';
 import { TvAccessory } from './accessories/tvAccessory.js';
+import { SoundModeAccessory } from './accessories/soundModeAccessory.js';
 import { VolumeAccessory } from './accessories/volumeAccessory.js';
 import { isConfigured, parseConfig, type DenonConfig } from './config.js';
 import { discoverReceivers } from './denon/discovery.js';
@@ -80,6 +81,7 @@ export class DenonPlatform implements DynamicPlatformPlugin {
     this.addSwitches(config);
     /* Quick Select */
     /* Sound modes */
+    this.addSoundModes(config);
     /* Sleep timer */
     /* Dynamic Volume */
     /* All Zone Stereo */
@@ -128,6 +130,12 @@ export class DenonPlatform implements DynamicPlatformPlugin {
   /* Quick Select */
 
   /* Sound modes */
+  private addSoundModes(config: DenonConfig) {
+    for (const entry of config.soundModes) {
+      this.addAccessory(`${entry.idName}${entry.idAddress}soundMode`, entry,
+        (receiver, accessory) => new SoundModeAccessory(this, receiver, accessory, entry));
+    }
+  }
 
   /* Sleep timer */
 

@@ -64,6 +64,8 @@ export function receiverConfig({ name, host, home, features }, volumeType = 'bul
     }],
     /* Quick Select */
     /* Sound modes */
+    /* One that is reported with another name, and one that is reported as it is. The oldest models have no MOVIE. */
+    soundModes: [features.year >= 2011 ? 'MOVIE' : 'DOLBY DIGITAL', 'DIRECT'].map(mode => ({ name: `${name} ${mode} Sound`, mode })),
     /* Sleep timer */
     /* Dynamic Volume */
     /* All Zone Stereo */

@@ -30,6 +30,7 @@ const UNIT_TESTS = {
   'settingLines.test.js': ['Settings of a receiver', 'asking a setting like the sound mode, and following its changes'],
   /* Quick Select */
   /* Sound modes */
+  'soundModes.test.js': ['Sound modes', 'every documented mode, and nothing while the receiver is off'],
   /* Sleep timer */
   /* Dynamic Volume */
   /* All Zone Stereo */

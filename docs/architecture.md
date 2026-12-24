@@ -245,6 +245,14 @@ Some accessories follow a setting that is not in the state of a zone, like the s
 
 <!-- Sound modes -->
 
+### Sound modes
+
+`soundModes` makes a button for each mode in the config: `accessories/soundModeAccessory.ts`. `denon/soundModes.ts` has the modes that Denon documents, and `homebridge-ui/public/soundModes.js` has their names for the settings screen.
+
+- **It shows no state,** so it does not use `useSetting` or the event `line`. The receiver reports the format that it uses, like `MSDOLBY AUDIO-DSUR`, and not the button that was chosen.
+- **It never switches the receiver on.** While the main zone is off, nothing is sent and the switch goes off again. The switch always goes off a second after its command ended.
+- **The id** is made from name + receiver id + `soundMode`, with the name exactly as in the config. `test/soundModes.test.js` fails if it changes.
+
 <!-- Sleep timer -->
 
 <!-- Dynamic Volume -->

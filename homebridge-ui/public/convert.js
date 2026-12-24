@@ -9,6 +9,7 @@ const LISTS = [
   'devices',
   /* Quick Select */
   /* Sound modes */
+  'soundModes',
   /* Sleep timer */
   /* Dynamic Volume */
   /* All Zone Stereo */
@@ -21,6 +22,7 @@ const DEFAULT_NAMES = {
   devices: 'Denon Receiver',
   /* Quick Select */
   /* Sound modes */
+  soundModes: 'Sound Mode',
   /* Sleep timer */
   /* Dynamic Volume */
   /* All Zone Stereo */

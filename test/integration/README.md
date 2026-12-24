@@ -22,6 +22,7 @@ For every receiver it checks that:
 - the keys of the remote arrive
 <!-- Quick Select -->
 <!-- Sound modes -->
+- the sound mode buttons choose their mode, go off again by themselves, and do nothing in standby
 <!-- Sleep timer -->
 <!-- Dynamic Volume -->
 <!-- All Zone Stereo -->

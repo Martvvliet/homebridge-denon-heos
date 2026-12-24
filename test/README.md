@@ -49,6 +49,7 @@ The expected results come from Denon's documentation and from recorded answers o
 - `settingLines.test.js`: how a setting like the sound mode is asked and followed
 <!-- Quick Select -->
 <!-- Sound modes -->
+- `soundModes.test.js`: the sound mode buttons, with every mode of the documents, through HTTP and Telnet
 <!-- Sleep timer -->
 <!-- Dynamic Volume -->
 <!-- All Zone Stereo -->

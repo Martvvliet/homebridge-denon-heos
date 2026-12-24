@@ -226,6 +226,177 @@
                 ]
               }
             },
+            "soundModes": {
+              "title": "Sound mode buttons",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "title": "Name",
+                    "type": "string",
+                    "default": "Movie Sound",
+                    "minLength": 1
+                  },
+                  "mode": {
+                    "title": "Sound mode",
+                    "description": "Not every receiver has all modes.",
+                    "type": "string",
+                    "default": "MOVIE",
+                    "oneOf": [
+                      {
+                        "title": "Movie",
+                        "enum": [
+                          "MOVIE"
+                        ]
+                      },
+                      {
+                        "title": "Music",
+                        "enum": [
+                          "MUSIC"
+                        ]
+                      },
+                      {
+                        "title": "Game",
+                        "enum": [
+                          "GAME"
+                        ]
+                      },
+                      {
+                        "title": "Stereo",
+                        "enum": [
+                          "STEREO"
+                        ]
+                      },
+                      {
+                        "title": "Multi Ch Stereo",
+                        "enum": [
+                          "MCH STEREO"
+                        ]
+                      },
+                      {
+                        "title": "Direct",
+                        "enum": [
+                          "DIRECT"
+                        ]
+                      },
+                      {
+                        "title": "Pure Direct",
+                        "enum": [
+                          "PURE DIRECT"
+                        ]
+                      },
+                      {
+                        "title": "Auto",
+                        "enum": [
+                          "AUTO"
+                        ]
+                      },
+                      {
+                        "title": "Dolby Digital",
+                        "enum": [
+                          "DOLBY DIGITAL"
+                        ]
+                      },
+                      {
+                        "title": "DTS Surround",
+                        "enum": [
+                          "DTS SURROUND"
+                        ]
+                      },
+                      {
+                        "title": "Auro 3D",
+                        "enum": [
+                          "AURO3D"
+                        ]
+                      },
+                      {
+                        "title": "Auro 2D Surround",
+                        "enum": [
+                          "AURO2DSURR"
+                        ]
+                      },
+                      {
+                        "title": "Virtual",
+                        "enum": [
+                          "VIRTUAL"
+                        ]
+                      },
+                      {
+                        "title": "Rock Arena",
+                        "enum": [
+                          "ROCK ARENA"
+                        ]
+                      },
+                      {
+                        "title": "Jazz Club",
+                        "enum": [
+                          "JAZZ CLUB"
+                        ]
+                      },
+                      {
+                        "title": "Mono Movie",
+                        "enum": [
+                          "MONO MOVIE"
+                        ]
+                      },
+                      {
+                        "title": "Matrix",
+                        "enum": [
+                          "MATRIX"
+                        ]
+                      },
+                      {
+                        "title": "Video Game",
+                        "enum": [
+                          "VIDEO GAME"
+                        ]
+                      },
+                      {
+                        "title": "Standard",
+                        "enum": [
+                          "STANDARD"
+                        ]
+                      },
+                      {
+                        "title": "Wide Screen",
+                        "enum": [
+                          "WIDE SCREEN"
+                        ]
+                      },
+                      {
+                        "title": "Super Stadium",
+                        "enum": [
+                          "SUPER STADIUM"
+                        ]
+                      },
+                      {
+                        "title": "Classic Concert",
+                        "enum": [
+                          "CLASSIC CONCERT"
+                        ]
+                      },
+                      {
+                        "title": "5 Ch Stereo",
+                        "enum": [
+                          "5CH STEREO"
+                        ]
+                      },
+                      {
+                        "title": "7 Ch Stereo",
+                        "enum": [
+                          "7CH STEREO"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "mode"
+                ]
+              }
+            },
             "volumeControl": {
               "title": "Volume controls",
               "type": "array",

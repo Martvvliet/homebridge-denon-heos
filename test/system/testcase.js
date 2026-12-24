@@ -99,6 +99,12 @@ export const STEPS = [
 STEPS.push(
   /* Quick Select */
   /* Sound modes */
+  {
+    id: '15', title: 'Sound mode buttons',
+    action: 'With the TV on, tap the switches with "Sound" at the end of their name, one after another. Then switch the TV off, and tap one of them again.',
+    expected: () => 'Sound mode on the front panel changes to the mode in the name of the switch, and each switch goes off again by itself after a second. '
+      + 'With the TV off, the switch also goes off again, and the panel stays dark.',
+  },
   /* Sleep timer */
   /* Dynamic Volume */
   /* All Zone Stereo */

@@ -35,6 +35,7 @@ const UNIT_TESTS = {
   'receiverOptions.test.js': ['Options of a receiver', 'what the settings screen reads from a receiver'],
   'settingLines.test.js': ['Settings of a receiver', 'asking a setting like the sound mode, and following its changes'],
   /* Quick Select */
+  'quickSelect.test.js': ['Quick Select', 'the buttons, switching on first, and what goes before what in a scene'],
   /* Sound modes */
   /* Sleep timer */
   /* Dynamic Volume */

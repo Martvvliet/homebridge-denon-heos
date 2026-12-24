@@ -418,6 +418,36 @@ function heosChoice(receiver, redraw) {
 }
 
 /* Quick Select */
+/** Tick the Quick Select buttons to show. Receivers do not tell which ones they have. */
+function quickSelectChoice(receiver, redraw) {
+  const buttons = listOf(receiver, 'quickSelect');
+  const change = list => {
+    set(receiver, 'quickSelect', list.length ? list : undefined);
+    redraw();
+  };
+  const rows = zonesOf(receiver).flatMap(zone => [1, 2, 3, 4, 5].map(number => {
+    const label = `Quick Select ${number}${zone === 1 ? '' : `, ${ZONES[zone].toLowerCase()}`}`;
+    const entries = buttons.filter(entry => zoneOf(entry) === zone && Number(entry.number) === number);
+    const add = () => {
+      const zoneName = zone === 1 ? '' : ` ${ZONES[zone]}`;
+      const name = freeName(buttons, `${receiver.name || DEFAULT_NAME}${zoneName} Quick Select ${number}`);
+      change([...buttons, ...(removed.get(receiver)?.[label] ?? [{ name, number, ...(zone === 1 ? {} : { zone }) }])]);
+    };
+    const remove = () => {
+      /* With their names, for when they are ticked again */
+      removed.set(receiver, { ...removed.get(receiver), [label]: entries });
+      change(buttons.filter(entry => !entries.includes(entry)));
+    };
+    return { shown: zone === 1 || entries.length > 0, row: h('div', { className: 'row-fields' },
+      checkbox(label, entries.length > 0, on => on ? add() : remove()), entries.map(entry => homeKitName(entry, true))) };
+  }));
+  const others = rows.filter(({ shown }) => !shown).map(({ row }) => row);
+
+  return h('div', { className: 'choice' }, h('div', {}, 'Quick Select buttons'),
+    hint('Loads the input, volume and sound mode that you saved under that button of the receiver. Marantz calls it Smart Select.'),
+    h('div', { className: 'inputs' }, rows.filter(({ shown }) => shown).map(({ row }) => row)),
+    others.length ? h('details', {}, h('summary', {}, 'Quick Select in other zones'), h('div', { className: 'inputs' }, others)) : undefined);
+}
 
 /* Sound modes */
 
@@ -506,6 +536,7 @@ function drawChoices(receiver, redraw) {
     }),
     heosChoice(receiver, redraw),
     /* Quick Select */
+    quickSelectChoice(receiver, redraw),
     /* Sound modes */
     /* Sleep timer */
     /* Dynamic Volume */

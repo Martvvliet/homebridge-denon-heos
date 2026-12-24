@@ -47,6 +47,8 @@ class FakeReceiver {
     /* Recorded pages of a real receiver, by name */
     this.pages = {};
     /* Quick Select */
+    /* What is saved under every Quick Select, by zone and number. An empty one changes nothing. */
+    this.quickSelects = {};
     /* Sound modes */
     /* Sleep timer */
     /* Dynamic Volume */
@@ -163,6 +165,23 @@ class FakeReceiver {
     }
 
     /* Quick Select */
+    /* The document of Marantz is not available. Its command MSSMART is from the project denonavr. */
+    if ((match = /^(?:MS|Z([23]))(QUICK|SMART)([1-5])$/.exec(command))) {
+      const zone = zones[match[1] || '1'];
+      if (!zone || match[3] > (protocol.quickSelects[match[1] || '1'] ?? 0) || match[2] !== (this.marantz ? 'SMART' : 'QUICK')) {
+        return null;
+      }
+      const saved = this.quickSelects[match[1] || '1']?.[match[3]];
+      /* Not documented what it does in standby. The careful guess: nothing. */
+      if (!zone.power) {
+        return [];
+      }
+      if (!saved) {
+        return [command];
+      }
+      Object.assign(zone, saved);
+      return [command, (match[1] ? 'Z' + match[1] : 'SI') + zone.input, (match[1] ? 'Z' + match[1] : 'MV') + parameter(zone.volume)];
+    }
 
     /* Sound modes */
 

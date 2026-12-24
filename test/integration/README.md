@@ -23,6 +23,7 @@ For every receiver it checks that:
 - zones work on their own, and stay on when the main zone goes off
 - the keys of the remote arrive
 <!-- Quick Select -->
+- a Quick Select button loads what is saved on the receiver, also in zone 2, and after switching on the receiver
 <!-- Sound modes -->
 <!-- Sleep timer -->
 <!-- Dynamic Volume -->

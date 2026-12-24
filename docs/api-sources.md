@@ -22,6 +22,14 @@ They were compared with these documents by reading, not by Denon or with a real 
 
 <!-- Quick Select -->
 
+### Quick Select (`quickSelect`)
+
+- **Documented**: `MSQUICK1` to `MSQUICK5`, `Z2QUICK1` and `Z3QUICK1` for the zones, with the same text as the answer. This is in the documents from 2010 on, also in those of 2015, 2019 and 2022. The AVR-4308 of 2008 has three, only for the main zone, and the AVR-4806 of 2005 has none. For zone 2, some models need "Amp Assign" set to "Zone2". `MSQUICK0` tells that no Quick Select is active anymore. The plugin does not use the documented command that saves one (`MSQUICK1 MEMORY`).
+- **From another project**: `MSSMART1` for Marantz, from [denonavr](https://github.com/ol-iver/denonavr).
+- **Assumed**: `Z2SMART1` for the zones of a Marantz, and that the commands also work through HTTP. After switching on, 8 seconds are enough. Denon's documents ask for 1 second, or 4 for the AVR-4308.
+- **Not documented**: what a Quick Select does in standby. The plugin switches the zone on first, and the fake receiver ignores a Quick Select in standby.
+- **Only a real receiver can show**: which settings it loads, how fast it does so just after starting, and what happens with a fifth one on a receiver with four buttons.
+
 <!-- Sound modes -->
 
 <!-- Sleep timer -->

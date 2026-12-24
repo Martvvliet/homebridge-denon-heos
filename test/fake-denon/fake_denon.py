@@ -160,6 +160,18 @@ SOUND_MODES = {"STEREO", "DIRECT", "PURE DIRECT", "MOVIE", "MUSIC", "GAME", "AUT
 # Factory settings from the manual of the AVR-X1400H: input and volume 40
 QUICK_SELECT = {"1": "SAT/CBL", "2": "BD", "3": "MPLAY", "4": "NET"}
 
+
+def quick_selects(year, web):
+    """
+    How many Quick Select buttons the main zone has, and the other zones. Documented for models of 2005 (none), 2008 (three),
+    2010 to 2015, 2019 and 2022 (five). Guess: the other models are like the ones around them.
+    """
+    return (0, 0) if year < 2008 or web == "speaker" else (3, 0) if year < 2010 else (5, 5)
+
+
+for entry in MODELS.values():
+    entry["quick"] = quick_selects(entry["year"], entry["web"])
+
 SERIAL = "FAKE0001"
 
 
@@ -229,6 +241,11 @@ class Receiver:
         self.network_standby = True     # False: the network is off in standby
         self.decibels = False           # how the display shows the volume
         # Quick Select
+        # What is saved under every Quick Select, which one is active (0 is none), and the input it selected
+        self.saved = {number: {button: {"input": code, "volume": 40.0} for button, code in QUICK_SELECT.items() if code in model["inputs"]}
+                      for number in self.zones}
+        self.quick = {number: 0 for number in self.zones}
+        self.quick_input = {}
         # Sound modes
         # Sleep timer
         # Dynamic Volume
@@ -327,6 +344,9 @@ class Receiver:
             lines = [*lines, "CVSW " + self.digits(self.subwoofer_level() + 50)]
         if lines:
             self.on_lines(lines)
+            ended = self.end_quick_selects()
+            if ended:
+                self.on_lines(ended)
         main = self.zones[1]
         if (main["volume"], main["mute"]) != volume:
             self.send_heos_sound()
@@ -346,6 +366,9 @@ class Receiver:
             "MS?": "MS" + self.sound_mode,
         }
         # Quick Select
+        quick = self.quick_command(command)
+        if quick:
+            return [f"{quick[0]}{self.quick[quick[1]]}"]
         # Sound modes
         # Sleep timer
         # Dynamic Volume
@@ -387,16 +410,11 @@ class Receiver:
             before, self.sound_mode = "MS" + self.sound_mode, command[2:]
             self.notify(command[2:].title())
             return [command] if before == command else [before, command]
-        match = re.fullmatch(r"MSQUICK([1-5])", command)
-        if match:
-            code = QUICK_SELECT.get(match[1])
-            if code not in self.model["inputs"]:
-                return [command]
-            main["input"] = code
-            self.notify(f"Quick Select {match[1]}")
-            return [command, "SI" + code, *self.change("MV40")]
 
         # Quick Select
+        quick = self.quick_command(command)
+        if quick:
+            return self.use_quick_select(command, *quick[1:])
         # Sound modes
         # Sleep timer
         # Dynamic Volume
@@ -471,6 +489,58 @@ class Receiver:
                     self.notify(f"Z{match[1][1]} {self.input_name(code)}")
                 return [*woken, match[1] + code]
         return None
+
+    # Guesses about Quick Select:
+    #   - It does nothing while its zone is off.
+    #   - It remembers the input, the volume and in the main zone the sound mode. The documents do not say what it is.
+    #   - 1 to 4 start with the factory settings of the AVR-X1400H, in every zone and model that has those inputs.
+    #     Number 5 is empty, and an empty one changes nothing.
+    #   - Another input ends the active one.
+    #   - Marantz calls it Smart Select (MSSMART1). That is from the project denonavr. MSSMART0, "MSSMART ?" and the
+    #     commands for zones (Z2SMART1) are guesses.
+    def quick_name(self, number):
+        return ("MS" if number == 1 else f"Z{number}") + ("SMART" if self.model["brand"] == "Marantz" else "QUICK")
+
+    def quick_command(self, command):
+        """The parts of a Quick Select command: name, zone, button and MEMORY. None if this model does not have it."""
+        match = re.fullmatch(r"((?:MS|Z([23]))(?:QUICK|SMART))(?:([1-5])( MEMORY)?| \?)", command)
+        number = int(match[2] or 1) if match else 0
+        count = self.model["quick"][number > 1]
+        if number not in self.zones or not count or int(match[3] or 1) > count or match[1] != self.quick_name(number):
+            return None
+        return match[1], number, match[3], bool(match[4])
+
+    def use_quick_select(self, command, number, button, memory):
+        zone = self.zones[number]
+        label = ("" if number == 1 else f"Z{number} ") + ("Smart" if "SMART" in command else "Quick") + f" Select {button}"
+        if not zone["power"]:
+            log("state", f"{label} does nothing, zone {number} is off")
+            return []
+        if memory:
+            self.saved[number][button] = {"input": zone["input"], "volume": zone["volume"], "sound": self.sound_mode}
+            self.quick[number], self.quick_input[number] = int(button), zone["input"]
+            self.notify(f"{label} Memory")
+            return [command]
+        saved = self.saved[number].get(button)
+        lines = [command]
+        if saved:
+            zone["input"] = saved["input"]
+            lines.append(("SI" if number == 1 else f"Z{number}") + saved["input"])
+            if self.has_volume(number):
+                lines += self.change(("MV" if number == 1 else f"Z{number}") + self.digits(saved["volume"]))
+            if number == 1 and "sound" in saved and saved["sound"] != self.sound_mode:
+                self.sound_mode = saved["sound"]
+                lines.append("MS" + self.sound_mode)
+        self.quick[number], self.quick_input[number] = int(button), zone["input"]
+        self.notify(label)
+        return lines
+
+    def end_quick_selects(self):
+        """MSQUICK0 for a zone that has another input now. The document only says that something can end one, not what."""
+        ended = [number for number, zone in self.zones.items() if self.quick[number] and zone["input"] != self.quick_input[number]]
+        for number in ended:
+            self.quick[number] = 0
+        return [] if self.model["name"] == "AVR-1713" else [self.quick_name(number) + "0" for number in ended]
 
     def key_name(self, command):
         """The name of a key of the remote, or None if this model does not have it."""
@@ -993,8 +1063,8 @@ async def remote(denon, line):
         receiver.set_play_state(word)
     elif word == "model" and value.lower() in MODELS:
         await denon.switch_model(value.lower())
-    elif word == "quick" and value in QUICK_SELECT:
-        denon.run_command("MSQUICK" + value, "remote")
+    elif word == "quick" and value:
+        denon.run_command(receiver.quick_name(int(zone[1:] or 1)) + value, "remote")
     elif word == "vol" and re.fullmatch(r"\d{1,2}(\.[05])?", value):
         denon.run_command((zone or "MV") + receiver.digits(float(value)), "remote")
     elif word == "input" and value:
@@ -1045,6 +1115,7 @@ class Panel:
             "problems": denon.problems, "telnet": len(denon.telnet), "heosConnections": len(denon.heos),
             "keys": entry["keys"], "led": entry["led"], "noSound": entry["no_sound"],
             # Quick Select
+            "quick": entry["quick"],
             # Sound modes
             # Sleep timer
             # Dynamic Volume
@@ -1181,7 +1252,7 @@ class Panel:
         elif action == "mute":
             self.command(("" if number == 1 else f"Z{number}") + ("MUOFF" if zone["mute"] else "MUON"))
         elif action == "quick":
-            self.command(f"MSQUICK{int(value)}")
+            self.command(receiver.quick_name(number) + str(int(value)))
         elif action == "key":
             self.command(str(value))
         elif action == "preset":
@@ -1695,6 +1766,9 @@ function update(next) {
   $('limit').value = next.limit || '';
   $('decibels').value = next.decibels ? '1' : '';
   /* Quick Select */
+  document.querySelectorAll('[data-action=quick]').forEach(button => {
+    button.disabled = !main.power || button.dataset.value > next.quick[0];
+  });
   /* Sound modes */
   /* Sleep timer */
   /* Dynamic Volume */

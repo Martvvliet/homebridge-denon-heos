@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Added
 <!-- Quick Select -->
+- Quick Select buttons, with `quickSelect` (#64): one button for each Quick Select that you choose. If the receiver is off, it is turned on first. They are made from Denon's documents, and not tested on a real receiver yet.
 <!-- Sound modes -->
 <!-- Sleep timer -->
 <!-- Dynamic Volume -->

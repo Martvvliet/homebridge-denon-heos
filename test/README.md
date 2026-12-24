@@ -51,6 +51,7 @@ The expected results come from Denon's documentation and from recorded answers o
 - `heosClient.test.js`: the HEOS connection, with everything it sends and receives
 - `settingLines.test.js`: how a setting like the sound mode is asked and followed
 <!-- Quick Select -->
+- `quickSelect.test.js`: Quick Select buttons, also while the receiver is off
 <!-- Sound modes -->
 <!-- Sleep timer -->
 <!-- Dynamic Volume -->

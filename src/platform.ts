@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { setInformation } from './accessories/denonAccessory.js';
 import { HeosAccessory } from './accessories/heosAccessory.js';
+import { QuickSelectAccessory } from './accessories/quickSelectAccessory.js';
 import { homeKitName, NameStore } from './accessories/names.js';
 import { SubwooferAccessory } from './accessories/subwooferAccessory.js';
 import { SwitchAccessory } from './accessories/switchAccessory.js';
@@ -92,6 +93,7 @@ export class DenonPlatform implements DynamicPlatformPlugin {
     /* These do not wait for the receiver, so they keep working in HomeKit if it is not reachable */
     this.addSwitches(config);
     /* Quick Select */
+    this.addQuickSelects(config);
     /* Sound modes */
     /* Sleep timer */
     /* Dynamic Volume */
@@ -141,6 +143,12 @@ export class DenonPlatform implements DynamicPlatformPlugin {
   }
 
   /* Quick Select */
+  private addQuickSelects(config: DenonConfig) {
+    for (const entry of config.quickSelects) {
+      this.addAccessory(`${entry.idName}${entry.idAddress}quickSelect`, entry,
+        (receiver, accessory) => new QuickSelectAccessory(this, receiver, accessory, entry));
+    }
+  }
 
   /* Sound modes */
 

@@ -42,6 +42,12 @@ export interface SwitchConfig extends AccessoryConfig {
 }
 
 /* Quick Select */
+const QUICK_SELECTS = 5;
+
+export interface QuickSelectConfig extends AccessoryConfig {
+  /** 1 to 5 */
+  number: number;
+}
 
 /* Sound modes */
 
@@ -81,6 +87,7 @@ export interface DenonConfig {
   devices: TvConfig[];
   switches: SwitchConfig[];
   /* Quick Select */
+  quickSelects: QuickSelectConfig[];
   /* Sound modes */
   /* Sleep timer */
   /* Dynamic Volume */
@@ -102,6 +109,7 @@ const LISTS = [
   'devices',
   'switches',
   /* Quick Select */
+  'quickSelect',
   /* Sound modes */
   /* Sleep timer */
   /* Dynamic Volume */
@@ -300,6 +308,14 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
   });
 
   /* Quick Select */
+  const quickSelects = read<QuickSelectConfig>('quickSelect', 'Quick Select button', 'Quick Select', (entry, base) => {
+    const number = Number(text(entry.number) ?? NaN);
+    if (!(Number.isInteger(number) && number >= 1 && number <= QUICK_SELECTS)) {
+      log.error(`Quick Select button "${base.name}" has no number from 1 to ${QUICK_SELECTS}. It will be ignored.`);
+      return undefined;
+    }
+    return { ...base, number };
+  });
 
   /* Sound modes */
 
@@ -363,6 +379,7 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
     devices,
     switches,
     /* Quick Select */
+    quickSelects,
     /* Sound modes */
     /* Sleep timer */
     /* Dynamic Volume */

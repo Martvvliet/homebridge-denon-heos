@@ -280,6 +280,13 @@ Some accessories follow a setting that is not in the state of a zone, like the s
 
 <!-- Quick Select -->
 
+### Quick Select
+
+`accessories/quickSelectAccessory.ts` is a switch that loads a Quick Select of the receiver, and goes off again. `Receiver.quickSelect` decides when it is sent.
+
+- A Quick Select (`MSQUICK1`, or `MSSMART1` for a Marantz) waits 8 seconds, like a default input, if its zone was off, or was switched on less than 8 seconds ago. It goes before a default input or a delayed default volume. In a scene, the power command of a TV does not cancel it. Off, another input or another Quick Select does. What it changes is only known to the receiver, so the next poll reads it.
+- The text for the id is name + receiver id + `quickSelect`. `test/quickSelect.test.js` fails if it changes.
+
 <!-- Sound modes -->
 
 <!-- Sleep timer -->

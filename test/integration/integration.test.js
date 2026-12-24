@@ -145,6 +145,7 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
         ...config.volumeButtons.flatMap(({ name }) => [{ name: `${name} Up` }, { name: `${name} Down` }]),
         ...config.switches,
         /* Quick Select */
+        ...config.quickSelect,
         /* Sound modes */
         /* Sleep timer */
         /* Dynamic Volume */
@@ -199,6 +200,55 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
     });
 
     /* Quick Select */
+    forAll('Quick Select loads what is saved on the receiver', async ({
+      turnOn, fake, power, input, inputs, volume, zoneSwitch, inBridge, features, config,
+    }, { name }) => {
+      const button = (zone = '') => inBridge(`${name}${zone} Quick Select`, 'Switch', 'On');
+      const quick = button();
+      const command = `MS${features.brand === 'Marantz' ? 'SMART' : 'QUICK'}2`;
+      /* What somebody saves with the buttons of the receiver */
+      await turnOn();
+      await fake.press('raw', `SI${inputs[2]}`);
+      await fake.press('raw', 'MV335');
+      await fake.press('raw', `${command} MEMORY`);
+      await input.set(1);
+      await volume.set(20);
+      await becomes(() => fake.zone(1).volume, 20, 'volume before');
+
+      /* After switching on, the receiver gets time to start */
+      const loaded = what => eventually(() => assert.deepEqual([fake.zone(1).input, fake.zone(1).volume], [inputs[2], 33.5], what), 20_000);
+      await quick.set(true);
+      await becomesOneOf(quick.event, [false, 0], 'the switch goes off like a button');
+      await loaded('while on');
+      await becomes(input.event, 3, 'input in the Home app');
+      await becomes(volume.event, 33, 'volume in the Home app');
+
+      await input.set(1);
+      await becomes(() => fake.zone(1).input, inputs[0], 'another input');
+      await power.set(0);
+      await becomes(() => fake.zone(1).power, false, 'off');
+      await becomes(power.event, 0, 'off in the Home app');
+      await quick.set(true);
+      await becomes(() => fake.zone(1).power, true, 'Quick Select switches on');
+      assert.equal(fake.zone(1).input, inputs[0], 'not before it had time to start');
+      await loaded('after starting');
+      await becomes(power.event, 1, 'on in the Home app');
+
+      if (config.quickSelect.length > 1) {
+        await zoneSwitch(2).set(true);
+        await becomes(() => fake.zone(2).power, true, 'zone 2 on');
+        const main = { ...fake.zone(1) };
+        await fake.press('raw', `Z2${inputs[1]}`);
+        await fake.press('raw', `${command.replace('MS', 'Z2').slice(0, -1)}3 MEMORY`);
+        await fake.press('raw', `Z2${inputs[2]}`);
+        /* Also just after switching on: it waits until the zone had time to start */
+        await button(' Zone 2').set(true);
+        await eventually(() => assert.equal(fake.zone(2).input, inputs[1], 'input of zone 2'), 20_000);
+        assert.deepEqual([fake.zone(1).input, fake.zone(1).volume], [main.input, main.volume], 'the main zone stays the same');
+        await zoneSwitch(2).set(false);
+        await becomes(() => fake.zone(2).power, false, 'zone 2 off');
+      }
+    }, ({ features }) => features.quick[0] > 0);
 
     /* Sound modes */
 

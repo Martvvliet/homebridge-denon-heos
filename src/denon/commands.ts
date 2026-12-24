@@ -73,6 +73,10 @@ export function limitVolume(volume: number): number {
 }
 
 /* Quick Select */
+/** Loads what is saved under a Quick Select button. Marantz calls it Smart Select, and has its own command for it. */
+export function quickSelectCommand(zone: Zone, number: number, marantz: boolean): string {
+  return `${prefix(zone, 'MS')}${marantz ? 'SMART' : 'QUICK'}${number}`;
+}
 
 /* Sound modes */
 

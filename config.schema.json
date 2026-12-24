@@ -112,6 +112,40 @@
               "type": "boolean",
               "default": false
             },
+            "quickSelect": {
+              "title": "Quick Select buttons",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "title": "Name",
+                    "type": "string",
+                    "default": "Quick Select",
+                    "minLength": 1
+                  },
+                  "number": {
+                    "title": "Number",
+                    "description": "The number of the Quick Select button of the receiver. Marantz calls it Smart Select.",
+                    "type": "integer",
+                    "maximum": 5,
+                    "minimum": 1
+                  },
+                  "zone": {
+                    "title": "Zone",
+                    "description": "Set if you want to use a specific zone.",
+                    "type": "integer",
+                    "default": 1,
+                    "maximum": 3,
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "name",
+                  "number"
+                ]
+              }
+            },
             "devices": {
               "title": "TVs with remote",
               "type": "array",

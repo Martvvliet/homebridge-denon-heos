@@ -16,7 +16,9 @@ ha_denonavr_plus (AVC-X3900H). Not everything is documented: ../../docs/api-sour
 tells what comes from where. Commands that the plugin never sends are not simulated, and logged as unknown.
 These points are guesses:
   - PWON leaves the main zone off if another zone already keeps the receiver on.
-  - Commands also work in standby.
+  - Commands also work in standby. No source tells what choosing an input does there, so --standby-input
+    and the front panel can change that: keep (only the input changes, the default), wake (the zone also switches on)
+    or ignore.
   - UP and DOWN change the volume by 0.5, and by 1 in zone 2 and 3.
   - PWON is answered with ZMON too, and ZMON and ZMOFF with the power of the whole receiver.
   - A volume above the limit that is set in the receiver becomes that limit.
@@ -137,6 +139,8 @@ SOURCE_NAMES = {"SAT/CBL": "CBL/SAT", "BD": "Blu-ray", "TV": "TV AUDIO", "MPLAY"
                 "PANDORA": "Pandora", "SIRIUSXM": "SiriusXM", "LASTFM": "Last.fm", "SPOTIFY": "SpotifyConnect", "HDRADIO": "HD Radio"}
 FAVORITES = ["Radio 1", "Jazz FM", "Morning Playlist"]
 
+STANDBY_INPUT = ("keep", "wake", "ignore")      # what choosing an input can do in standby
+
 MENU_KEYS = {
     "MNCUP": "Cursor Up", "MNCDN": "Cursor Down", "MNCLT": "Cursor Left", "MNCRT": "Cursor Right",
     "MNENT": "Enter", "MNRTN": "Back", "MNOPT": "Option", "MNINF": "Info", "MNMEN ON": "Setup", "MNMEN OFF": "Setup Off",
@@ -196,6 +200,8 @@ SUBWOOFER_OFF = -50.0
 
 class Receiver:
     """The state of the receiver, and the commands of Denon's "AVR control protocol"."""
+
+    standby_input = "keep"      # what choosing an input does in standby: keep, wake or ignore
 
     def __init__(self, model):
         self.model = model
@@ -422,10 +428,15 @@ class Receiver:
             zone = self.zones.get(1 if match[1] == "SI" else int(match[1][1]))
             code = self.input_code(match[2])
             if zone and (code in self.model["inputs"] or (match[1] != "SI" and code == "SOURCE")):
+                woken = []
+                if not zone["power"] and self.standby_input == "ignore":
+                    return []
+                if not zone["power"] and self.standby_input == "wake":
+                    woken = self.change(("ZM" if match[1] == "SI" else match[1]) + "ON")
                 zone["input"] = code
                 if match[1] != "SI":
                     self.notify(f"Z{match[1][1]} {self.input_name(code)}")
-                return [match[1] + code]
+                return [*woken, match[1] + code]
         return None
 
     def key_name(self, command):
@@ -997,6 +1008,7 @@ class Panel:
             "inputs": [{"code": code, "name": receiver.input_name(code)} for code in entry["inputs"]],
             "play": receiver.play_state, "soundMode": receiver.sound_mode, "preset": receiver.preset,
             "limit": receiver.limit, "networkStandby": receiver.network_standby, "decibels": receiver.decibels,
+            "standbyInput": receiver.standby_input,
             "notice": receiver.notice, "log": [line for line in history if line["id"] > after],
         }
 
@@ -1076,6 +1088,8 @@ class Panel:
         elif action == "networkStandby":
             receiver.network_standby = bool(value)
             denon.check_network()
+        elif action == "standbyInput" and value in STANDBY_INPUT:
+            receiver.standby_input = value
         elif action == "decibels":
             receiver.decibels = bool(value)
         # Quick Select
@@ -1139,6 +1153,8 @@ async def main():
     parser.add_argument("--list-json", action="store_true", help="show what every model has, for other programs, and stop")
     parser.add_argument("--telnet-only", action="store_true",
                         help="refuse the web pages, like some newer models do, so only Telnet and HEOS are left")
+    parser.add_argument("--standby-input", choices=STANDBY_INPUT, default=Receiver.standby_input,
+                        help="what choosing an input does in standby: only change the input (default), also switch on, or nothing")
     parser.add_argument("--panel-port", type=int, default=8090, help="port of the front panel (default: 8090)")
     parser.add_argument("--panel-host", default="127.0.0.1",
                         help="use 0.0.0.0 to open the front panel from another device in your network")
@@ -1161,6 +1177,7 @@ async def main():
 
     log.verbose = options.verbose
     SERIAL, listen_address = options.serial, options.address
+    Receiver.standby_input = options.standby_input
     denon = FakeDenon(MODELS[options.model], options.telnet_only)
     await denon.plug()
     print(f"\nFake {denon.model['brand']} {denon.model['name']} on {own_address()}, in standby.")
@@ -1329,6 +1346,8 @@ header span:empty { display: none; }
   <section class="panel">
     <h2>Situation to test</h2>
     <div class="row"><span>Model</span><select id="model" aria-label="Model"></select></div>
+    <div class="row receiver-only"><span>Input in standby</span><select id="standbyInput" aria-label="Choosing an input in standby">
+      <option value="keep">Changes, and it stays off</option><option value="wake">Switches it on</option><option value="ignore">Does nothing</option></select></div>
     <div class="row"><span>Network cable</span><button id="plug"></button></div>
     <div class="row"><span>In standby</span><select id="networkStandby" aria-label="Network in standby">
       <option value="1">Network stays on (Always On)</option><option value="">Network goes off</option></select></div>
@@ -1530,6 +1549,7 @@ $('plug').onclick = () => send('plug', !state.plugged);
 for (const id of ['networkStandby', 'signal', 'decibels', 'limit']) {
   $(id).onchange = event => send(id, id === 'limit' ? Number(event.target.value) : !!event.target.value);
 }
+$('standbyInput').onchange = event => send('standbyInput', event.target.value);
 $('questions').onchange = event => $('log').classList.toggle('quiet', !event.target.checked);
 $('raw').onsubmit = event => { event.preventDefault(); if ($('command').value.trim()) { send('raw', $('command').value); $('command').value = ''; } };
 $('model').append(...MODELS.map(model => new Option(`${model.brand} ${model.name} (${model.year})`, model.key)));
@@ -1605,6 +1625,7 @@ function update(next) {
   next.zones.slice(1).forEach(zoneRow);
 
   $('model').value = next.model;
+  $('standbyInput').value = next.standbyInput;
   $('plug').textContent = next.plugged ? 'Pull out' : 'Plug in again';
   $('networkStandby').value = next.networkStandby ? '1' : '';
   $('signal').value = next.signal ? '1' : '';

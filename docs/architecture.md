@@ -54,7 +54,7 @@ Several accessories can belong to the same receiver, such as a TV, three switche
 | `accessories/denonAccessory.ts` | What all accessories share: follow the receiver, show its details, report errors to HomeKit |
 | `accessories/subwooferAccessory.ts` | A switch that turns the subwoofer down to -12 dB and back |
 | `accessories/tvAccessory.ts` | The receiver as a TV: power, inputs, volume and the remote |
-| `accessories/switchAccessory.ts` | A switch for one input, or for the power of a zone (`pollAllInput`) |
+| `accessories/switchAccessory.ts` | A switch for one input, or for the power of a zone (`pollAllInput`). With `keepPower` it only selects its input |
 | `accessories/volumeAccessory.ts` | The volume as a bulb, fan or speaker, with a volume limit |
 | `accessories/volumeButtonAccessory.ts` | A switch that changes the volume a few steps up or down, and goes off again |
 | `accessories/names.ts` | Names that HomeKit accepts, and names of TVs and inputs that were changed in the Home app |
@@ -169,6 +169,8 @@ sequenceDiagram
 
 - The state changes only after a command succeeded. If it failed, HomeKit shows an error.
 - "Off" is always sent, even if the zone seems to be off, because the known state can be a few seconds old. It never comes with an input or volume.
+- A default volume is only sent if the zone is on. If it seems to be off after 2 seconds, the plugin looks again every 2 seconds, 5 times in total, as a receiver that starts slowly can still report off. So choosing an input in standby never sends a volume.
+- A switch with `keepPower` never sends power. Off sends nothing at all, and the switch shows the real state again a second later. That is not done inside the handler, because HomeKit sets its own value when the handler ends. What a real receiver does with an input command in standby is not known: the next poll shows it.
 - A TV with a default input selects it 8 seconds after switching on, as the receiver needs time to start. HomeKit does not wait for that. Another input, or any power command, cancels it.
 - Remote keys and volume steps do nothing while the zone is off.
 - Volume steps, of the remote and of the volume buttons, go through `VolumeSteps`. It sends one at a time for each receiver, with 50 ms rest after each, because fast presses over HTTP would otherwise open many connections at once. Steps that wait are added up for each zone, so up and down cancel out, with a maximum of 20. They are forgotten if the zone goes off, a volume is set, a step fails, or they wait longer than 4 seconds. The 50 ms, 20 steps and 4 seconds are our own choice.

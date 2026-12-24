@@ -58,6 +58,8 @@ The remote in Control Center moves through the menu of the receiver, and the vol
 
 A switch for an input is on while the receiver is on and uses that input. Turn it on to start the receiver with that input, and turn it off to turn off the receiver. A power switch is on with any input. It can also select an input when you turn it on.
 
+An input switch can also leave the power alone, see [HDMI pass-through](#hdmi-pass-through).
+
 | One switch for each input: Apple TV and AUX | A switch for the power, and one for Apple TV |
 | --- | --- |
 | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Home_Input_Switches.gif" alt="Turning on the AUX switch turns off the Apple TV switch" width="300"> | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Home_Power_Switch.gif" alt="The Apple TV switch also turns on the power switch" width="300"> |
@@ -175,6 +177,22 @@ TVs are in `"devices"`.
 * `"inputID"`: the input of this switch.
 * `"pollAllInput"`: set it to true for a power switch, which is on with any input. The `"inputID"` is then optional.
 * `"defaultVolume"`: the volume that is set when you turn on this switch, if it has an `"inputID"`.
+* `"keepPower"`: set it to true for a switch that only selects its input, and never turns the receiver on or off. See [HDMI pass-through](#hdmi-pass-through). It needs an `"inputID"`, and it is ignored together with `"pollAllInput"`.
+
+### HDMI pass-through
+Many receivers can send the picture and sound of one input to your TV while they are in standby. This part is **experimental**: it is not tested on a real receiver. In standby, your receiver may change the input, turn on, or do nothing. Please tell what yours does in [issue 76](https://github.com/Martvvliet/homebridge-denon-heos/issues/76).
+
+There are two ways to choose the input in standby:
+* In the TV: choose an input while it is off. This needs no setting. If your app does not let you choose one while the TV is off, use an input switch.
+* With an input switch: tick `Do not switch the receiver on or off`, or use `{ "name": "Apple TV", "inputID": "MPLAY", "keepPower": true }`. This switch is on when its input is selected, also in standby. Turning it off does nothing, so it goes on again after a second. To choose another input, turn on the switch of that input.
+
+The receiver shows its real state after the next update. The default volume of an input is not set in standby. It is only set if the receiver turns on within about 10 seconds.
+
+Check these settings in the menu of your receiver. The names can be different on your model:
+* `HDMI PassThrough`: `On`. It is often off.
+* `Pass Source`: `Last`, so it uses the last selected input and not a fixed one.
+* `RC Select`: `Source Only`, if you do not want the receiver to turn on. This setting is for the remote control of the receiver. It is not known if it also counts for the plugin.
+* `Network Control`: `Always On`, or the plugin can not reach the receiver in standby.
 
 ### Volume control
 * `"volumeLimit"`: the highest volume you can set with this control.

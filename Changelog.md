@@ -16,12 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- Subwoofer, #81 -->
 - A switch for the subwoofer, with `subwooferControl`. Off turns the subwoofer down to -12 dB, for example with an automation at night, and on gives it back the level it had. This is quieter, not silent. It is made from Denon's documents and recordings of other projects, and not tested on a real receiver yet.
 <!-- Inputs in standby, #76 -->
+- An input switch can leave the power of the receiver alone, with `keepPower`. It then only selects its input, also in standby, for HDMI pass-through. This is experimental: it is not tested on a real receiver, and your receiver may not accept it in standby.
 <!-- HEOS speakers, #53 and #96 -->
 
 ### Changed
 <!-- Volume buttons, #90 -->
 - Volume steps, also the ones of the remote, are sent one at a time. If you press fast, waiting steps are added up, and up and down cancel out. Before, over HTTP, every press opened its own connection at the same moment.
 <!-- Inputs in standby, #76 -->
+- If you choose an input while the receiver is in standby, its default volume is no longer sent. It is still set if the receiver switches on within about 10 seconds.
 
 ## [3.0.0-beta.10]
 ### Fixed

@@ -28,6 +28,7 @@ const UNIT_TESTS = {
   'accessories.test.js': ['Accessories', 'saved accessories and their ids, and mistakes in the config'],
   'volumeButtons.test.js': ['Volume buttons', 'how fast steps are sent, and what stops them'],
   'settings.test.js': ['Settings', 'hostnames, and converting an older config'],
+  'standby.test.js': ['Inputs in standby', 'choosing an input while the receiver is off, without switching it on'],
   'receiverOptions.test.js': ['Options of a receiver', 'what the settings screen reads from a receiver'],
   'settingLines.test.js': ['Settings of a receiver', 'asking a setting like the sound mode, and following its changes'],
   /* Quick Select */

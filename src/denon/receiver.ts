@@ -13,6 +13,11 @@ import { VolumeSteps } from './volumeSteps.js';
 
 /** The receiver needs a moment to change its input before it accepts a volume */
 const DEFAULT_VOLUME_DELAY = 2000;
+/**
+ * A default volume waits for a zone that seems to be off, this number of times. A receiver that
+ * starts slowly, or that was just switched on by hand, is reported as on some seconds later.
+ */
+const DEFAULT_VOLUME_ATTEMPTS = 5;
 /** The receiver needs some time to start before it accepts another input */
 const DEFAULT_INPUT_DELAY = 8000;
 /** Time between two searches for a way to control the receiver */
@@ -158,7 +163,7 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
     this.update(zone, { power: on });
   }
 
-  /** Select an input, and set its volume a moment later if that is more than 0. */
+  /** Select an input, and set its volume a moment later if that is more than 0 and the zone is on. */
   async setInput(zone: Zone, input: string, defaultVolume = 0): Promise<void> {
     /* A chosen input goes before the default one */
     clearTimeout(this.inputTimers.get(zone));
@@ -167,11 +172,20 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
 
     clearTimeout(this.volumeTimers.get(zone));
     if (defaultVolume > 0) {
-      this.volumeTimers.set(zone, setTimeout(() => {
-        this.setVolume(zone, defaultVolume)
-          .catch((error: unknown) => this.log.error(`Could not set the default volume: ${errorMessage(error)}`));
-      }, DEFAULT_VOLUME_DELAY));
+      this.scheduleVolume(zone, defaultVolume, DEFAULT_VOLUME_ATTEMPTS);
     }
+  }
+
+  /** Never sent to a zone in standby: only its input was chosen, and a volume could wake the receiver. */
+  private scheduleVolume(zone: Zone, volume: number, attempts: number) {
+    this.volumeTimers.set(zone, setTimeout(() => {
+      if (this.states[zone].power) {
+        this.setVolume(zone, volume)
+          .catch((error: unknown) => this.log.error(`Could not set the default volume: ${errorMessage(error)}`));
+      } else if (attempts > 1) {
+        this.scheduleVolume(zone, volume, attempts - 1);
+      }
+    }, DEFAULT_VOLUME_DELAY));
   }
 
   /** Select an input when the receiver had time to start, unless somebody uses the zone before that. */

@@ -14,11 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- Volume buttons, #90 -->
 <!-- Subwoofer, #81 -->
 <!-- Inputs in standby, #76 -->
+- An input switch can leave the power of the receiver alone, with `keepPower`. It then only selects its input, also in standby, for HDMI pass-through. This is experimental: it is not tested on a real receiver, and your receiver may not accept it in standby.
 <!-- HEOS speakers, #53 and #96 -->
 
 ### Changed
 <!-- Volume buttons, #90 -->
 <!-- Inputs in standby, #76 -->
+- If you choose an input while the receiver is in standby, its default volume is no longer sent. It is still set if the receiver switches on within about 10 seconds.
 
 ## [3.0.0-beta.10]
 ### Fixed

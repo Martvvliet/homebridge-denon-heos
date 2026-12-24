@@ -35,6 +35,8 @@ export interface TvConfig extends AccessoryConfig {
 export interface SwitchConfig extends AccessoryConfig {
   inputID?: string;
   pollAllInput: boolean;
+  /** Only select the input, and never switch the receiver on or off. Always comes with an inputID. */
+  keepPower: boolean;
   /** 0 is disabled */
   defaultVolume: number;
 }
@@ -218,12 +220,16 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
     return result;
   };
 
-  const switches = read<SwitchConfig>('switches', 'Switch', 'Denon Input', (entry, base) => ({
-    ...base,
-    inputID: inputCode(entry.inputID),
-    pollAllInput: flag(entry.pollAllInput),
-    defaultVolume: volume(entry.defaultVolume) ?? 0,
-  }));
+  const switches = read<SwitchConfig>('switches', 'Switch', 'Denon Input', (entry, base) => {
+    const inputID = inputCode(entry.inputID);
+    const pollAllInput = flag(entry.pollAllInput);
+    let keepPower = flag(entry.keepPower);
+    if (keepPower && (pollAllInput || !inputID)) {
+      keepPower = false;
+      log.warn(`Switch "${base.name}" can not use keepPower, because ${pollAllInput ? 'pollAllInput makes it a power switch' : 'it has no inputID'}.`);
+    }
+    return { ...base, inputID, pollAllInput, keepPower, defaultVolume: volume(entry.defaultVolume) ?? 0 };
+  });
 
   const devices = read<TvConfig>('devices', 'Device', 'Denon Receiver', (entry, base) => {
     const defaultInputID = inputCode(entry.defaultInputID);

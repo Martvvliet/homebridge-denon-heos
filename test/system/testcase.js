@@ -13,6 +13,7 @@ export function readReceivers(python) {
       inputs: config.devices[0].inputs.map(input => input.name),
       switched: config.devices[0].inputs[1].name,
       switchName: config.switches[0].name,
+      passThrough: config.devices[0].inputs[2].name,
     };
   });
 }
@@ -92,6 +93,12 @@ export const STEPS = [
   },
   /* New in version 3.1, volume */
   /* New in version 3.1, inputs */
+  {
+    id: '12', title: 'Input in standby',
+    action: 'With the TV on, choose its first input, and switch the TV off. Switch "Pass Through" on, and then off.',
+    expected: ({ passThrough }) => `The front panel stays dark. After you switch the TV on, the panel shows ${passThrough}. `
+      + 'Switching "Pass Through" off changed nothing: it goes on again by itself.',
+  },
   /* New in version 3.1, sound */
 ];
 

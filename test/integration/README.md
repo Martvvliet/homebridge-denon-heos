@@ -17,6 +17,7 @@ For every receiver it checks that:
 
 - the plugin chooses the right control (HTTP on port 80 or 8080, or Telnet), and shows the inputs, model and brand
 - power, inputs, volume, volume limit, mute and the volume buttons in HomeKit change the receiver
+- a switch with `keepPower` chooses an input in standby and never changes the power, also if the receiver ignores the input or wakes up
 - buttons and knobs on the receiver change HomeKit, without asking for it
 - zones work on their own, and stay on when the main zone goes off
 - the keys of the remote arrive

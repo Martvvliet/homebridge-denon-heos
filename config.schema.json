@@ -347,6 +347,12 @@
                     "type": "boolean",
                     "default": false
                   },
+                  "keepPower": {
+                    "title": "Do not switch the receiver on or off",
+                    "description": "The switch only selects its input, also in standby for HDMI pass-through. It needs an input ID, and does not work with the overall power switch. Experimental: not every receiver may accept this in standby.",
+                    "type": "boolean",
+                    "default": false
+                  },
                   "defaultVolume": {
                     "title": "Default volume",
                     "description": "This volume will be set when turning on this switch. You can define a different default volume for every switch. 0 is disabled.",

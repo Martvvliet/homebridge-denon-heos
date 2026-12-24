@@ -26,6 +26,7 @@ const UNIT_TESTS = {
   'heos.test.js': ['HEOS in HomeKit', 'the music and favorite switches, the remote and instant updates'],
   'accessories.test.js': ['Accessories', 'saved accessories and their ids, and mistakes in the config'],
   'settings.test.js': ['Settings', 'hostnames, and converting an older config'],
+  'standby.test.js': ['Inputs in standby', 'choosing an input while the receiver is off, without switching it on'],
   'receiverOptions.test.js': ['Options of a receiver', 'what the settings screen reads from a receiver'],
   'settingLines.test.js': ['Settings of a receiver', 'asking a setting like the sound mode, and following its changes'],
   /* Quick Select */

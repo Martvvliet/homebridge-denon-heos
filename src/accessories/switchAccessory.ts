@@ -8,7 +8,10 @@ import type { DenonPlatform } from '../platform.js';
 import { DenonAccessory } from './denonAccessory.js';
 import { homeKitName } from './names.js';
 
-/** A switch that is on while the receiver uses its input, or with pollAllInput while the receiver is on. */
+/** With keepPower, switching off does nothing. The switch then shows the real state again after this time. */
+const RESTORE_DELAY = 1000;
+
+/** A switch that is on while the receiver uses its input, or with pollAllInput while the receiver is on. With keepPower, it also shows its input in standby. */
 export class SwitchAccessory extends DenonAccessory {
   private readonly service: Service;
 
@@ -27,17 +30,31 @@ export class SwitchAccessory extends DenonAccessory {
   }
 
   private isOn(state: Readonly<ZoneState>): boolean {
-    const { inputID, pollAllInput } = this.config;
-    return state.power && (pollAllInput || !inputID || !!findInput([{ inputID }], state.input));
+    const { inputID, pollAllInput, keepPower } = this.config;
+    return (state.power || keepPower) && (pollAllInput || !inputID || !!findInput([{ inputID }], state.input));
   }
 
   private async setOn(on: boolean) {
+    if (this.config.keepPower) {
+      await this.selectOnly(on);
+      return;
+    }
     /* The known state can be some seconds old, so always send off. Never an input with it, that could wake the receiver. */
     if (!on || !this.state.power) {
       await this.receiver.setPower(this.zone, on);
     }
     if (on && this.config.inputID) {
       await this.receiver.setInput(this.zone, this.config.inputID, this.config.defaultVolume);
+    }
+  }
+
+  /** There is no command to deselect an input, so off sends nothing. */
+  private async selectOnly(on: boolean) {
+    if (on && this.config.inputID) {
+      await this.receiver.setInput(this.zone, this.config.inputID, this.config.defaultVolume);
+    } else {
+      /* Later, because HomeKit still sets its own value when this function is done */
+      setTimeout(() => this.updateState(this.state), RESTORE_DELAY);
     }
   }
 }

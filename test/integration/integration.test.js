@@ -236,6 +236,47 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
       await becomesOneOf(inputSwitch.event, [false, 0], 'input switch off');
     });
 
+    forAll('an input can be chosen in standby', async ({ turnOn, fake, inputs, power, input, inBridge }, { name }) => {
+      const passThrough = inBridge(`${name} Pass Through`, 'Switch', 'On');
+      const state = () => [fake.zone(1).input, fake.zone(1).power];
+      await turnOn();
+      await input.set(1);
+      await becomes(state, [inputs[0], true], 'input before standby');
+      await power.set(0);
+      await becomes(state, [inputs[0], false], 'standby');
+
+      await passThrough.set(true);
+      await becomes(state, [inputs[2], false], 'only the input changes');
+      await becomes(input.event, 3, 'input of the television');
+      await passThrough.set(false);
+      /* The switch corrects itself after a second */
+      await sleep(2000);
+      assert.deepEqual(state(), [inputs[2], false], 'switching off does nothing');
+      await becomesOneOf(passThrough.get, [true, 1], 'the switch shows the input, also in standby');
+      await fake.press('raw', `SI${inputs[0]}`);
+      await becomesOneOf(passThrough.event, [false, 0], 'another input at the receiver');
+      await becomes(power.get, 0, 'the television stays off');
+
+      /* Nobody knows yet what a real receiver does, so also try the other possibilities */
+      await fake.press('standbyInput', 'ignore');
+      await passThrough.set(true);
+      await sleep(3000);
+      await becomesOneOf(passThrough.get, [false, 0], 'a receiver that ignores it');
+      assert.deepEqual(state(), [inputs[0], false], 'a receiver that ignores it');
+      await fake.press('standbyInput', 'wake');
+      await passThrough.set(true);
+      await becomes(state, [inputs[2], true], 'a receiver that wakes up');
+      await becomes(power.event, 1, 'the television shows that it is on');
+      await fake.press('standbyInput', 'keep');
+
+      /* The switch never switches off */
+      await passThrough.set(false);
+      await sleep(500);
+      assert.deepEqual(state(), [inputs[2], true], 'switching off does nothing while the receiver is on');
+      await power.set(0);
+      await becomes(state, [inputs[2], false], 'off');
+    });
+
     forAll('zones work on their own', async ({ turnOn, fake, zones, power, zoneSwitch, inBridge, features }, { name }) => {
       await turnOn();
       for (const zone of zones) {

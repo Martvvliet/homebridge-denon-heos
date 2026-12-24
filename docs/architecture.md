@@ -51,7 +51,7 @@ Several accessories can belong to the same receiver, such as a TV, three switche
 | `log.ts` | The log levels, with the options `debugToInfo` and `debugTrace` |
 | `accessories/denonAccessory.ts` | What all accessories share: follow the receiver, show its details, report errors to HomeKit |
 | `accessories/tvAccessory.ts` | The receiver as a TV: power, inputs, volume and the remote |
-| `accessories/switchAccessory.ts` | A switch for one input, or for the power of a zone (`pollAllInput`) |
+| `accessories/switchAccessory.ts` | A switch for one input, or for the power of a zone (`pollAllInput`). With `keepPower` it only selects its input |
 | `accessories/volumeAccessory.ts` | The volume as a bulb, fan or speaker, with a volume limit |
 | `accessories/names.ts` | Names that HomeKit accepts, and names of TVs and inputs that were changed in the Home app |
 | `accessories/heosAccessory.ts` | A switch that plays and pauses HEOS music, or starts a HEOS Favorite |
@@ -164,6 +164,8 @@ sequenceDiagram
 
 - The state changes only after a command succeeded. If it failed, HomeKit shows an error.
 - "Off" is always sent, even if the zone seems to be off, because the known state can be a few seconds old. It never comes with an input or volume.
+- A default volume is only sent if the zone is on. If it seems to be off after 2 seconds, the plugin looks again every 2 seconds, 5 times in total, as a receiver that starts slowly can still report off. So choosing an input in standby never sends a volume.
+- A switch with `keepPower` never sends power. Off sends nothing at all, and the switch shows the real state again a second later. That is not done inside the handler, because HomeKit sets its own value when the handler ends. What a real receiver does with an input command in standby is not known: the next poll shows it.
 - A TV with a default input selects it 8 seconds after switching on, as the receiver needs time to start. HomeKit does not wait for that. Another input, or any power command, cancels it.
 - Remote keys and volume steps do nothing while the zone is off.
 

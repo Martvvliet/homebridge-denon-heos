@@ -71,6 +71,7 @@ export function receiverConfig({ name, host, home, features }, volumeType = 'bul
       .map(zone => ({ name: `${label(zone)} Volume`, zone, controlType: zone === 1 ? volumeType : 'bulb', volumeLimit: 80 })),
     switches: [
       { name: `${name} ${inputs[1].replace('/', ' ')}`, zone: 1, inputID: configured(inputs[1]) },
+      { name: `${name} Pass Through`, zone: 1, inputID: configured(inputs[2]), keepPower: true },
       ...zones.slice(1).map(zone => ({ name: `${label(zone)} Power`, zone, pollAllInput: true })),
     ],
     heosControl: features.heos ? [{ name: `${name} Music` }, { name: `${name} Favorite 1`, favorite: 1 }] : [],

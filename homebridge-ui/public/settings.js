@@ -448,12 +448,14 @@ function drawChoices(receiver, redraw) {
     choice(receiver, redraw, {
       label: 'Input switches', explanation: 'A switch for each input you choose.', key: 'switches', mine: entry => !isPower(entry),
       create: () => ({}), more: 'Add input switch',
-      draw: (entry, remove) => h('div', { className: 'indent mt-1 row-fields' },
+      draw: (entry, remove) => h('div', { className: 'indent mt-1' }, h('div', { className: 'row-fields' },
         inputSelect(receiver, entry, 'inputID', {
           label: 'Input', empty: 'Choose an input', required: true,
           onchoice: option => option && suggestName(entry, freeName(listOf(receiver, 'switches').filter(other => other !== entry), option.name)),
         }, redraw),
         homeKitName(entry, true), startVolume(entry), zoneSelect(receiver, entry, redraw), removeButton('Remove switch', remove)),
+      checkbox('Do not switch the receiver on or off', isTrue(entry.keepPower), on => set(entry, 'keepPower', on || undefined),
+        'Only selects the input, also in standby for HDMI pass-through. Experimental, see the README.')),
     }),
     heosChoice(receiver, redraw),
     /* Quick Select */

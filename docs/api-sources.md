@@ -36,4 +36,10 @@ They were compared with these documents by reading, not by Denon or with a real 
 
 <!-- Inputs in standby -->
 
+### Inputs in standby (`keepPower`)
+
+- **Documented**: the command to choose an input, such as `SIBD`, and that a receiver answers in standby if its network control is "Always On".
+- **Not documented**: what choosing an input does in standby. The tests try three guesses: only the input changes, the receiver switches on, or nothing happens.
+- **Only a real receiver can show**: which of the three it is, and if HDMI pass-through then follows the new input.
+
 <!-- HEOS speakers -->

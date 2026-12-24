@@ -12,12 +12,18 @@ or knob on the panel is reported like a real receiver does it. You can also type
 
 Sources: Denon's protocol documents, the HEOS CLI specification 1.14, the owner's manual of the
 AVR-X1400H and newer models, and answers of real receivers recorded by the projects denonavr and
-ha_denonavr_plus (AVC-X3900H). Not everything is documented. These points are guesses:
+ha_denonavr_plus (AVC-X3900H). Not everything is documented: ../../docs/api-sources.md
+tells what comes from where. Commands that the plugin never sends are not simulated, and logged as unknown.
+These points are guesses:
   - PWON leaves the main zone off if another zone already keeps the receiver on.
   - Commands also work in standby.
+  - UP and DOWN change the volume by 0.5, and by 1 in zone 2 and 3.
+  - PWON is answered with ZMON too, and ZMON and ZMOFF with the power of the whole receiver.
   - A volume above the limit that is set in the receiver becomes that limit.
   - Starting HEOS music selects the input NET, but does not switch the receiver on.
   - HEOS music stops when all zones are off.
+  - HEOS tells the address of a player (`ip`). The document does not have it, recordings do.
+  - The line MVMAX after the volume. No document that was read has it, other projects do.
   - The HEOS volume is the same number as the volume of the receiver.
   - Which texts the display shows. Its layout and indicators do come from the manual.
   - The AVR-X1800H and the models of 2026 use the same input codes as Denon's document of 2022.
@@ -69,7 +75,8 @@ MORE_AUX = " AUX3 AUX4 AUX5 AUX6 AUX7"
 #   none       no web server
 # keys: 0 no menu and player keys, 1 without INFO, 2 all but fast forward and rewind, 3 all
 # player: False if the player keys (NS94 and others) are gone, and only HEOS controls the music.
-#   These are the models from 2022. They also have no DVD input, and call the input GAME "GAME1".
+#   Denon's documents have these keys up to 2015, and no longer in 2019. Assumed: they went with the models of 2019.
+#   The models from 2022 also have no DVD input, and call the input GAME "GAME1".
 
 
 def model(name, year, inputs, web, zones=2, no_sound=0, keys=3, zone_volume=True, player=True, led="green"):
@@ -92,7 +99,7 @@ MODELS = {entry["name"].lower(): entry for entry in [
     model("AVR-3313", 2012, "DVD PHONO CD TUNER BD TV SAT/CBL MPLAY GAME AUX1 AUX2 HDRADIO " + NET_2012, "full", 3, 0, 2),
     model("AVR-4520", 2012, "DVD PHONO CD TUNER BD TV SAT/CBL MPLAY GAME AUX1 AUX2 AUX3 AUX4 AUX5 AUX6 AUX7 HDRADIO "
           + NET_2014, "full", 3),
-    model("AVR-X2000", 2013, "DVD CD TUNER BD TV SAT/CBL MPLAY GAME AUX1 " + NET_2014, "full"),
+    model("AVR-X2000", 2013, "DVD CD TUNER BD TV SAT/CBL MPLAY GAME AUX1 " + NET_2014.replace("LASTFM ", ""), "full"),
     model("NR1604", 2013, "SAT/CBL DVD BD GAME AUX1 AUX2 MPLAY CD TUNER TV " + NET_2014 + " M-XPORT", "full"),
     model("AVR-X1100W", 2014, "SAT/CBL DVD BD GAME AUX1 MPLAY TUNER TV BT " + NET_2014, "full"),
     model("AVR-X4100W", 2014, "SAT/CBL DVD BD GAME AUX1 AUX2 MPLAY CD TUNER TV BT PHONO " + NET_2014, "full", 3),
@@ -100,8 +107,8 @@ MODELS = {entry["name"].lower(): entry for entry in [
     model("SR6012", 2017, HEOS_INPUTS, "lite"),
     model("AVR-X4500H", 2018, HEOS_INPUTS, "lite", 3),
     model("AVC-X8500H", 2018, HEOS_INPUTS + MORE_AUX, "lite", 3),
-    model("AVC-X3700H", 2020, HEOS_INPUTS, "lite"),
-    model("AVR-X1700H", 2021, "SAT/CBL MPLAY BD GAME AUX1 AUX2 TV PHONO TUNER NET BT USB IRADIO", "lite"),
+    model("AVC-X3700H", 2020, HEOS_INPUTS, "lite", player=False),
+    model("AVR-X1700H", 2021, "SAT/CBL MPLAY BD GAME AUX1 AUX2 TV PHONO TUNER NET BT USB IRADIO", "lite", player=False),
     model("AVR-S970H", 2022, INPUTS_2022, "lite", player=False),
     model("AVR-X2800H", 2022, INPUTS_2022, "lite", player=False),
     model("AVR-X3800H", 2022, INPUTS_2022, "lite", player=False, led="white"),
@@ -197,6 +204,11 @@ class Receiver:
         self.limit = None               # 60, 70, 80 or None
         self.network_standby = True     # False: the network is off in standby
         self.decibels = False           # how the display shows the volume
+        # Quick Select
+        # Sound modes
+        # Sleep timer
+        # Dynamic Volume
+        # All Zone Stereo
         self.notice = {"id": 0, "text": ""}     # short text on the display
         self.on_lines = lambda lines: None        # changes, for all Telnet connections
         self.on_heos = lambda name, message: None
@@ -278,6 +290,11 @@ class Receiver:
             "MV?": "MV" + self.digits(main["volume"]),
             "MS?": "MS" + self.sound_mode,
         }
+        # Quick Select
+        # Sound modes
+        # Sleep timer
+        # Dynamic Volume
+        # All Zone Stereo
         if command == "MV?" and self.model["heos"]:
             return [answers[command], f"MVMAX {self.limit or 98}"]
         if command in answers:
@@ -306,11 +323,12 @@ class Receiver:
         key = self.key_name(command)
         if key:
             self.notify(key)
-            return []
+            return [command] if command.startswith("MNMEN") else []
         if command.startswith("MS") and command[2:] in SOUND_MODES:
-            self.sound_mode = command[2:]
+            # Point F or G of the documents: first the old mode is told, and then the new one
+            before, self.sound_mode = "MS" + self.sound_mode, command[2:]
             self.notify(command[2:].title())
-            return [command]
+            return [command] if before == command else [before, command]
         match = re.fullmatch(r"MSQUICK([1-5])", command)
         if match:
             code = QUICK_SELECT.get(match[1])
@@ -320,6 +338,11 @@ class Receiver:
             self.notify(f"Quick Select {match[1]}")
             return [command, "SI" + code, *self.change("MV40")]
 
+        # Quick Select
+        # Sound modes
+        # Sleep timer
+        # Dynamic Volume
+        # All Zone Stereo
         match = re.fullmatch(r"(ZM|Z2|Z3)(ON|OFF)", command)
         if match:
             zone = self.zones.get(1 if match[1] == "ZM" else int(match[1][1]))
@@ -725,13 +748,13 @@ class FakeDenon:
         if command == "player/get_players":
             player = {
                 "name": "Fake " + self.model["name"], "pid": 1, "model": f"{self.model['brand']} {self.model['name']}", "version": "1.0.0",
-                "network": "wired", "lineout": 0, "serial": SERIAL,
+                "network": "wired", "lineout": 1, "serial": SERIAL,
             }
             # Without the address if that is 127.0.0.1: a Docker container also arrives there, but used another address
             address = writer.get_extra_info("sockname")[0]
             return success("", [player if address.startswith("127.") and not listen_address else {**player, "ip": address}])
         if command.startswith(("player/", "browse/")) and command != "browse/browse" and args.get("pid") != "1":
-            return fail(2, "ID Not Valid")
+            return fail(2, "ID not valid") if "pid" in args else fail(3, "Command arguments not correct.")
         if command == "player/get_play_state":
             return success(f"pid=1&state={self.receiver.play_state}")
         if command == "player/set_play_state":
@@ -749,7 +772,8 @@ class FakeDenon:
             if args.get("preset") not in ("1", "2", "3"):
                 return fail(9, "Out of range")      # it has three favorites
             success()
-            return self.receiver.set_play_state("play")
+            self.receiver.set_play_state("play")
+            return self.send_heos_event("player_now_playing_changed", "pid=1")
         return fail(1, "Command not recognized.")
 
     # ---- Discovery (SSDP), UDP port 1900 ----
@@ -791,7 +815,8 @@ class Discovery(asyncio.DatagramProtocol):
     def datagram_received(self, data, address):
         text = data.decode("latin-1")
         wanted = re.search(r"^st:\s*(\S+)", text, re.I | re.M)
-        types = ["upnp:rootdevice", "urn:schemas-denon-com:device:AiosDevice:1", "urn:schemas-upnp-org:device:MediaRenderer:1"]
+        types = ["upnp:rootdevice", "urn:schemas-denon-com:device:ACT-Denon:1", "urn:schemas-denon-com:device:AiosDevice:1",
+                 "urn:schemas-upnp-org:device:MediaRenderer:1"]
         if not text.startswith("M-SEARCH") or not wanted or not self.denon.reachable():
             return
         port, path = DESCRIPTION[self.denon.model["web"]]
@@ -921,6 +946,11 @@ class Panel:
             "address": own_address(), "hostname": self.hostname, "dockerName": DOCKER_NAME, "plugged": denon.plugged, "reachable": denon.plugged and denon.reachable(),
             "problems": denon.problems, "telnet": len(denon.telnet), "heosConnections": len(denon.heos),
             "keys": entry["keys"], "led": entry["led"], "noSound": entry["no_sound"],
+            # Quick Select
+            # Sound modes
+            # Sleep timer
+            # Dynamic Volume
+            # All Zone Stereo
             "zones": [{**zone, "number": number, "name": receiver.input_name(zone["input"]),
                        "hasVolume": receiver.has_volume(number)} for number, zone in receiver.zones.items()],
             "inputs": [{"code": code, "name": receiver.input_name(code)} for code in entry["inputs"]],
@@ -1005,6 +1035,11 @@ class Panel:
             denon.check_network()
         elif action == "decibels":
             receiver.decibels = bool(value)
+        # Quick Select
+        # Sound modes
+        # Sleep timer
+        # Dynamic Volume
+        # All Zone Stereo
         elif action == "raw":
             self.command(str(value).strip().upper()[:50])
         elif not zone:
@@ -1236,6 +1271,11 @@ header span:empty { display: none; }
       <button data-action="key" data-value="MNENT">Enter</button><button data-action="key" data-value="MNRTN">Back</button></div>
     <div class="row" id="music"><span>HEOS music</span><button data-action="heos" data-value="play">Play</button>
       <button data-action="heos" data-value="pause">Pause</button><button data-action="heos" data-value="stop">Stop</button></div>
+    <!-- Quick Select -->
+    <!-- Sound modes -->
+    <!-- Sleep timer -->
+    <!-- Dynamic Volume -->
+    <!-- All Zone Stereo -->
     <div id="zones"></div>
   </section>
   <section class="panel">
@@ -1431,6 +1471,11 @@ $('dimmer').onclick = () => {
 $('status').onclick = () => { statusPage++; message = ''; draw(); };
 $('input').onchange = event => send('input', event.target.value);
 $('model').onchange = event => { statusPage = 0; send('model', event.target.value); };
+/* Quick Select */
+/* Sound modes */
+/* Sleep timer */
+/* Dynamic Volume */
+/* All Zone Stereo */
 $('plug').onclick = () => send('plug', !state.plugged);
 for (const id of ['networkStandby', 'decibels', 'limit']) {
   $(id).onchange = event => send(id, id === 'limit' ? Number(event.target.value) : !!event.target.value);
@@ -1514,6 +1559,11 @@ function update(next) {
   $('networkStandby').value = next.networkStandby ? '1' : '';
   $('limit').value = next.limit || '';
   $('decibels').value = next.decibels ? '1' : '';
+  /* Quick Select */
+  /* Sound modes */
+  /* Sleep timer */
+  /* Dynamic Volume */
+  /* All Zone Stereo */
 
   const log = $('log'), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
   for (const line of next.log) {

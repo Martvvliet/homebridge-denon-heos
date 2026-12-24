@@ -12,6 +12,11 @@ Control your Denon receiver with the Home app, Siri and the remote in Control Ce
 * **Volume control**: a light bulb or fan that sets the volume, also with Siri.
 * **HEOS** (optional): play and pause music, or start a station from your HEOS Favorites.
 * More than one receiver, and zones 2 and 3.
+<!-- Quick Select -->
+<!-- Sound modes -->
+<!-- Sleep timer -->
+<!-- Dynamic Volume -->
+<!-- All Zone Stereo -->
 
 The plugin finds out by itself if it can control your receiver through HTTP or Telnet, so it works with old and new models. Marantz receivers probably work too: some are tested with positive results.
 
@@ -55,6 +60,16 @@ A switch for an input is on while the receiver is on and uses that input. Turn i
 | --- | --- |
 | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Home_Input_Switches.gif" alt="Turning on the AUX switch turns off the Apple TV switch" width="300"> | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Home_Power_Switch.gif" alt="The Apple TV switch also turns on the power switch" width="300"> |
 
+<!-- Quick Select -->
+
+<!-- Sound modes -->
+
+<!-- Sleep timer -->
+
+<!-- Dynamic Volume -->
+
+<!-- All Zone Stereo -->
+
 ### Volume control
 
 The Home app does not show the volume of a TV, so the plugin can add a light bulb for it: the brightness is the volume, and turning it off mutes the receiver. You can set a highest volume. If you accidentally say to Siri `Set receiver volume to 100`, your eardrums will at least survive.
@@ -62,6 +77,8 @@ The Home app does not show the volume of a TV, so the plugin can add a light bul
 | A volume above the limit of 60% goes back to 60% | Tapping the volume control mutes the receiver |
 | --- | --- |
 | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Home_Volume.gif" alt="A volume of 89% goes back to the limit of 60%" width="300"> | <img src="https://raw.githubusercontent.com/Martvvliet/homebridge-denon-heos/main/images/Home_Mute.gif" alt="Tapping the volume control mutes the receiver, and tapping it again turns the sound on" width="300"> |
+
+<!-- More accessories for the sound -->
 
 ## Settings
 
@@ -132,7 +149,7 @@ You only need this part if you write the config yourself. This is the config of 
 * `"heos"`: see [HEOS](#heos).
 * `"id"`: the first address of the receiver. It is part of the id of the accessories in HomeKit, so they keep their rooms and automations if `"host"` changes. The settings screen fills it in. If you change `"host"` in the JSON config yourself and there is no `"id"` yet, add it with the old address.
 
-What a receiver shows in HomeKit is in the lists `"devices"`, `"volumeControl"`, `"switches"` and `"heosControl"`. Leave out what you do not want. Set `"zone"` to 2 or 3 for another zone. The available inputs for those zones can be different from the ones for zone 1.
+What a receiver shows in HomeKit is in lists, such as `"devices"` and `"switches"`. All of them are explained below. Leave out what you do not want. Set `"zone"` to 2 or 3 for another zone. The available inputs for those zones can be different from the ones for zone 1.
 
 ### TVs
 TVs are in `"devices"`.
@@ -151,6 +168,8 @@ TVs are in `"devices"`.
 * `"volumeLimit"`: the highest volume you can set with this control.
 * `"controlType"`: `"bulb"` (default), `"fan"` or `"speaker"`. With a fan, "Turn on all lights" does not change the sound of your receiver. The Home app does not support the speaker, but other apps like Home+ do.
 
+<!-- More accessories for the sound -->
+
 ### HEOS
 Receivers with HEOS can use it next to the normal control. This is optional and off by default. Set `"heos"` to true to use it:
 * Changes of the volume, mute and music show up in HomeKit right away instead of at the next poll.
@@ -160,6 +179,16 @@ With `"heosControl"` you can add switches for HEOS music, also without `"heos"`.
 
 ### Configs from before version 3
 In older configs, `"devices"`, `"switches"` and `"volumeControl"` are not in a receiver, and every accessory has its own `"ip"`. These configs keep working. If you open the settings screen and press Save, they are changed into the new form. HomeKit keeps all accessories, with their rooms and automations. An older version of the plugin can not read the new form, so make a backup of your config if you may want to go back.
+
+<!-- Quick Select -->
+
+<!-- Sound modes -->
+
+<!-- Sleep timer -->
+
+<!-- Dynamic Volume -->
+
+<!-- All Zone Stereo -->
 
 ### Input codes
 The settings screen knows the codes of your receiver. If you write the config yourself, select the input on the receiver and open one of these pages in your browser, with the IP address of your receiver:

@@ -18,6 +18,13 @@ export interface Control {
   /** Ask for the state of a zone. The answers arrive through ReportState. */
   poll(zone: Zone): Promise<void>;
   setPower(zone: Zone, on: boolean): Promise<void>;
+  /**
+   * Ask for a setting, like 'MS?'. The answer arrives through onLine. HTTP has no documented way to
+   * read these settings, so nothing happens there.
+   */
+  ask(question: string): Promise<void>;
+  /** Every line that the receiver reports, also the ones that nobody asked for. Never called with HTTP. */
+  onLine?: (line: string) => void;
   /** Send a command of Denon's protocol, see commands.ts. */
   send(command: string): Promise<void>;
   stop(): void;

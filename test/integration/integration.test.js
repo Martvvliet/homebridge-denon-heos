@@ -11,7 +11,7 @@ import { HomeKitDevice } from './helpers/homekit.js';
 import { allReceivers, readModels, receiverConfig } from './receivers.js';
 
 /* A bridge can have 150 accessories */
-const RECEIVERS_PER_BRIDGE = 16;
+const RECEIVERS_PER_BRIDGE = 7;
 const VOLUME_TYPES = {
   bulb: { service: 'Lightbulb', level: 'Brightness', sound: 'On', audible: [true, 1], silent: [false, 0] },
   fan: { service: 'Fanv2', level: 'RotationSpeed', sound: 'Active', audible: [1], silent: [0] },
@@ -103,6 +103,11 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
         volume: tv('TelevisionSpeaker', 'Volume'),
         mute: tv('TelevisionSpeaker', 'Mute'),
         volumeButton: tv('TelevisionSpeaker', 'VolumeSelector'),
+        /* Quick Select */
+        /* Sound modes */
+        /* Sleep timer */
+        /* Dynamic Volume */
+        /* All Zone Stereo */
         level: inBridge(`${name} Volume`, kind.service, kind.level),
         sound: inBridge(`${name} Volume`, kind.service, kind.sound),
         inputSwitch: inBridge(config.switches[0].name, 'Switch', 'On'),
@@ -132,7 +137,17 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
       const order = Buffer.from(await tv.item(name, 'Television', 'DisplayOrder').get(), 'base64');
       const identifiers = Array.from({ length: (order.length + 2) / 8 }, (_, index) => order.readUInt32LE(index * 8 + 2));
       assert.deepEqual(identifiers, sources.map(source => HomeKitDevice.value(source, 'Identifier')), 'order of the inputs');
-      for (const { name: accessory } of [...config.volumeControl, ...config.switches, ...config.heosControl]) {
+      const others = [
+        ...config.volumeControl,
+        ...config.switches,
+        /* Quick Select */
+        /* Sound modes */
+        /* Sleep timer */
+        /* Dynamic Volume */
+        /* All Zone Stereo */
+        ...config.heosControl,
+      ];
+      for (const { name: accessory } of others) {
         assert.ok(homes.bridge.accessory(accessory));
       }
     });
@@ -177,6 +192,16 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
       await becomes(main('power'), false, 'power off');
       assert.equal(fake.state.noSound, features.no_sound);
     });
+
+    /* Quick Select */
+
+    /* Sound modes */
+
+    /* Sleep timer */
+
+    /* Dynamic Volume */
+
+    /* All Zone Stereo */
 
     forAll('the receiver updates the Home app', async ({ turnOn, fake, inputs, power, input, volume, mute, level, sound, kind, inputSwitch }) => {
       await turnOn();

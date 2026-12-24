@@ -34,6 +34,11 @@ interface ReceiverEvents {
   state: [zone: Zone, state: Readonly<ZoneState>];
   /** Details were found on the network, only the ones that are known */
   info: [info: Partial<DeviceInfo>];
+  /**
+   * A setting without a place in the state of a zone, as a line of Denon's protocol, like 'MSSTEREO'.
+   * Reported by the receiver, only with Telnet, or else the command that was just sent.
+   */
+  line: [line: string, reported: boolean];
 }
 
 function unknownState(): ZoneState {
@@ -56,6 +61,8 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
   private readonly states: Record<Zone, ZoneState> = { 1: unknownState(), 2: unknownState(), 3: unknownState() };
   private readonly zones = new Set<Zone>();
   private readonly volumeTimers = new Map<Zone, NodeJS.Timeout>();
+  /** Questions about settings, and the zone they belong to */
+  private readonly questions = new Map<string, Zone>();
   private readonly inputTimers = new Map<Zone, NodeJS.Timeout>();
 
   private control?: Control;
@@ -85,6 +92,17 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
     return this.states[zone];
   }
 
+  /** Ask for a setting at every poll while its zone is on. The answers are in the event 'line'. Only Telnet can do this. */
+  useSetting(zone: Zone, question: string) {
+    this.questions.set(question, zone);
+  }
+
+  /** Change a setting without a place in the state of a zone, with a command of Denon's protocol. */
+  async setSetting(command: string): Promise<void> {
+    await this.send(command);
+    this.emit('line', command, false);
+  }
+
   /** Only zones that are used by an accessory are polled. */
   useZone(zone: Zone) {
     this.zones.add(zone);
@@ -110,6 +128,7 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
     for (const zone of [...this.zones].sort()) {
       await this.pollZone(this.control, zone);
     }
+    await this.askSettings(this.control);
     this.polling = false;
   }
 
@@ -212,6 +231,16 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
     }
   }
 
+  /** Never fails. These are an extra, so they do not count for whether the receiver can be reached. */
+  private async askSettings(control: Control): Promise<void> {
+    for (const [question, zone] of this.questions) {
+      if (this.states[zone].power) {
+        await control.ask(question)
+          .catch((error: unknown) => this.log.debug(`Can't ask ${question} to receiver ${this.host}: ${errorMessage(error)}`));
+      }
+    }
+  }
+
   private send(command: string): Promise<void> {
     return this.execute(control => control.send(command));
   }
@@ -230,6 +259,12 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
       throw new Error(`No connection with receiver ${this.host} yet`);
     }
     return this.control;
+  }
+
+  private handleLine(line: string) {
+    if (!this.ignoreReports && !this.stopped) {
+      this.emit('line', line, true);
+    }
   }
 
   private handleReport(zone: Zone, state: Partial<ZoneState>) {
@@ -259,6 +294,7 @@ export class Receiver extends EventEmitter<ReceiverEvents> {
       }
       if (control) {
         this.control = control;
+        control.onLine = line => this.handleLine(line);
         this.log.info(`Using ${control.name} to control receiver ${this.host}`);
         this.schedulePoll(0);
         return;

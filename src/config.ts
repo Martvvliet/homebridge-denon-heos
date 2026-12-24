@@ -39,6 +39,16 @@ export interface SwitchConfig extends AccessoryConfig {
   defaultVolume: number;
 }
 
+/* Quick Select */
+
+/* Sound modes */
+
+/* Sleep timer */
+
+/* Dynamic Volume */
+
+/* All Zone Stereo */
+
 export type VolumeControlType = 'bulb' | 'fan' | 'speaker';
 
 export interface VolumeConfig extends AccessoryConfig {
@@ -58,6 +68,11 @@ export interface DenonConfig {
   receivers: Map<string, Port>;
   devices: TvConfig[];
   switches: SwitchConfig[];
+  /* Quick Select */
+  /* Sound modes */
+  /* Sleep timer */
+  /* Dynamic Volume */
+  /* All Zone Stereo */
   volumeControls: VolumeConfig[];
   heosControls: HeosConfig[];
   /** Hosts of the receivers that also get a HEOS connection */
@@ -67,7 +82,17 @@ export interface DenonConfig {
 type Entry = Record<string, unknown>;
 
 /** The lists of accessories, of a receiver or of the whole platform */
-const LISTS = ['devices', 'switches', 'volumeControl', 'heosControl'];
+const LISTS = [
+  'devices',
+  'switches',
+  /* Quick Select */
+  /* Sound modes */
+  /* Sleep timer */
+  /* Dynamic Volume */
+  /* All Zone Stereo */
+  'volumeControl',
+  'heosControl',
+];
 
 const DEFAULT_POLL_INTERVAL = 3;
 /** For a limit that can't be read, as it protects ears and speakers */
@@ -210,6 +235,16 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
     };
   });
 
+  /* Quick Select */
+
+  /* Sound modes */
+
+  /* Sleep timer */
+
+  /* Dynamic Volume */
+
+  /* All Zone Stereo */
+
   const volumeControls = read<VolumeConfig>('volumeControl', 'Volume control', 'Denon Input', (entry, base) => {
     const controlType = (text(entry.controlType) ?? 'bulb').toLowerCase();
     if (controlType !== 'bulb' && controlType !== 'fan' && controlType !== 'speaker') {
@@ -243,6 +278,11 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
     receivers,
     devices,
     switches,
+    /* Quick Select */
+    /* Sound modes */
+    /* Sleep timer */
+    /* Dynamic Volume */
+    /* All Zone Stereo */
     volumeControls,
     heosControls,
     heosReceivers,

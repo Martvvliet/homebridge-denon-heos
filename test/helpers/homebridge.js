@@ -38,7 +38,10 @@ class Homebridge extends EventEmitter {
     super();
     this.hap = hap;
     this.user = { storagePath: () => storage };
-    this.platformAccessory = hap.Accessory;
+    /* The one of Homebridge also has a context, which is saved with the accessory */
+    this.platformAccessory = class extends hap.Accessory {
+      context = {};
+    };
     this.accessories = [];
     this.removed = [];
     this.log = [];

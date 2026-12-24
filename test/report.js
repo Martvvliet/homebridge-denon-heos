@@ -27,6 +27,12 @@ const UNIT_TESTS = {
   'accessories.test.js': ['Accessories', 'saved accessories and their ids, and mistakes in the config'],
   'settings.test.js': ['Settings', 'hostnames, and converting an older config'],
   'receiverOptions.test.js': ['Options of a receiver', 'what the settings screen reads from a receiver'],
+  'settingLines.test.js': ['Settings of a receiver', 'asking a setting like the sound mode, and following its changes'],
+  /* Quick Select */
+  /* Sound modes */
+  /* Sleep timer */
+  /* Dynamic Volume */
+  /* All Zone Stereo */
   'robustness.test.js': ['Robustness', 'errors never stop Homebridge, and HomeKit always gets an answer'],
 };
 
@@ -232,7 +238,7 @@ ${general(PREPARATION)}
 
 #### For every receiver
 
-Do steps 1 to 10 for one receiver, and then go to the next one. A step only passes if you saw everything that is described.
+Do all steps for one receiver, and then go to the next one. A step only passes if you saw everything that is described.
 
 ${steps}
 #### At the end

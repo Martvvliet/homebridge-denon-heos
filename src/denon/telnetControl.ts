@@ -18,6 +18,7 @@ function parseVolume(digits: string): number {
 /** Control through the Telnet port. The receiver reports changes by itself here. */
 export class TelnetControl implements Control {
   readonly name = 'Telnet';
+  onLine?: (line: string) => void;
   private readonly connection: TelnetConnection;
   /** Power of the whole receiver. It is also on if only zone 2 or 3 is used. */
   private systemOn = false;
@@ -92,9 +93,14 @@ export class TelnetControl implements Control {
     }
   }
 
+  ask(question: string): Promise<void> {
+    return this.send(question);
+  }
+
   /** Handle one response of the receiver, like 'MV505', 'SIGAME' or 'Z2ON'. */
   private handleLine(line: string) {
     let match: RegExpExecArray | null;
+    this.onLine?.(line);
 
     if (line === 'PWON' || line === 'PWSTANDBY') {
       this.systemOn = line === 'PWON';

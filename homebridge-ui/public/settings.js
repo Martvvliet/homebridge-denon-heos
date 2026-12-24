@@ -402,6 +402,16 @@ function heosChoice(receiver, redraw) {
     })) : undefined);
 }
 
+/* Quick Select */
+
+/* Sound modes */
+
+/* Sleep timer */
+
+/* Dynamic Volume */
+
+/* All Zone Stereo */
+
 function drawChoices(receiver, redraw) {
   const name = receiver.name || DEFAULT_NAME;
   const nameField = entry => field('Name', input(entry, 'name', { label: 'Name', required: true }));
@@ -446,6 +456,11 @@ function drawChoices(receiver, redraw) {
         homeKitName(entry, true), startVolume(entry), zoneSelect(receiver, entry, redraw), removeButton('Remove switch', remove)),
     }),
     heosChoice(receiver, redraw),
+    /* Quick Select */
+    /* Sound modes */
+    /* Sleep timer */
+    /* Dynamic Volume */
+    /* All Zone Stereo */
   ];
 }
 

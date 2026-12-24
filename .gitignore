@@ -128,3 +128,6 @@ dist
 
 /test/hbConfig/*
 !/test/hbConfig/config.json
+
+# Python, of the fake receiver
+__pycache__/

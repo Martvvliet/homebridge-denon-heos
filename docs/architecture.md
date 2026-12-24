@@ -234,6 +234,23 @@ HomeKit recognises an accessory by its id. **A different id is a new accessory t
 - Homebridge 2 warns about characters that HomeKit does not accept. New accessories therefore get a cleaned name (`homeKitName`). The id always uses the name from the config.
 - Homebridge does not save TVs. `NameStore` keeps the names that somebody gave a TV or an input in the Home app, in the folder `homebridge-denon-heos` of the Homebridge storage. A name that is changed in the config later goes first again.
 
+## Settings without a place in the state
+
+Some accessories follow a setting that is not in the state of a zone, like the sound mode. `Receiver.useSetting` asks for it at every poll while the zone is on, `Receiver.setSetting` changes it, and the event `line` tells every line of the receiver.
+
+- **Telnet** tells the real setting, also after a change on the receiver.
+- **HTTP** can not ask for it: Denon does not document that. The event then only tells what the plugin sent, so accessories show what was last chosen in HomeKit.
+
+<!-- Quick Select -->
+
+<!-- Sound modes -->
+
+<!-- Sleep timer -->
+
+<!-- Dynamic Volume -->
+
+<!-- All Zone Stereo -->
+
 ## Errors
 
 An error must never stop Homebridge, and HomeKit must always get an answer.

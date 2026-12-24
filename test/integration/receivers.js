@@ -62,6 +62,11 @@ export function receiverConfig({ name, host, home, features }, volumeType = 'bul
       name,
       inputs: inputs.map((inputID, index) => ({ inputID: configured(inputID), name: features.names[inputID] ?? inputID, identifier: index + 1 })),
     }],
+    /* Quick Select */
+    /* Sound modes */
+    /* Sleep timer */
+    /* Dynamic Volume */
+    /* All Zone Stereo */
     volumeControl: zones.filter(zone => zone === 1 || features.zone_volume)
       .map(zone => ({ name: `${label(zone)} Volume`, zone, controlType: zone === 1 ? volumeType : 'bulb', volumeLimit: 80 })),
     switches: [

@@ -90,7 +90,19 @@ export const STEPS = [
     expected: () => 'The TV goes off in the Home app, and switching it on does not work: it shows "No Response" or goes off again. '
       + 'Within 20 seconds after the cable is back, the TV is on again by itself.',
   },
+  /* New in version 3.1, volume */
+  /* New in version 3.1, inputs */
+  /* New in version 3.1, sound */
 ];
+
+/* New in version 3.1, after the steps above */
+STEPS.push(
+  /* Quick Select */
+  /* Sound modes */
+  /* Sleep timer */
+  /* Dynamic Volume */
+  /* All Zone Stereo */
+);
 
 /** Once, after the receivers */
 export const CLOSING = [

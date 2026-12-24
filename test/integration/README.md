@@ -20,6 +20,11 @@ For every receiver it checks that:
 - buttons and knobs on the receiver change HomeKit, without asking for it
 - zones work on their own, and stay on when the main zone goes off
 - the keys of the remote arrive
+<!-- Quick Select -->
+<!-- Sound modes -->
+<!-- Sleep timer -->
+<!-- Dynamic Volume -->
+<!-- All Zone Stereo -->
 - HEOS music starts and stops from both sides, also with a favorite and with the remote
 - a receiver without network is shown as off, a command then gives "No Response", and it comes back by itself
 - the pairing and all states survive a restart of Homebridge

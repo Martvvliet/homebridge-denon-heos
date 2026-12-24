@@ -78,6 +78,11 @@ export class DenonPlatform implements DynamicPlatformPlugin {
 
     /* These do not wait for the receiver, so they keep working in HomeKit if it is not reachable */
     this.addSwitches(config);
+    /* Quick Select */
+    /* Sound modes */
+    /* Sleep timer */
+    /* Dynamic Volume */
+    /* All Zone Stereo */
     this.addVolumeControls(config);
     this.addHeosSwitches(config);
     this.removeUnusedAccessories();
@@ -119,6 +124,16 @@ export class DenonPlatform implements DynamicPlatformPlugin {
         (receiver, accessory) => new SwitchAccessory(this, receiver, accessory, entry));
     }
   }
+
+  /* Quick Select */
+
+  /* Sound modes */
+
+  /* Sleep timer */
+
+  /* Dynamic Volume */
+
+  /* All Zone Stereo */
 
   private addVolumeControls(config: DenonConfig) {
     for (const entry of config.volumeControls) {

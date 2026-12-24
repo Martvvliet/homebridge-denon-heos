@@ -28,8 +28,18 @@ class FakeReceiver {
     this.undocumented = [];
     this.sockets = new Set();
     this.httpRequests = [];
+    /* Commands over HTTP: milliseconds before the answer, its status, and how many were open at the same time */
+    this.commandDelay = 0;
+    this.commandStatus = 200;
+    this.openCommands = 0;
+    this.mostOpenCommands = 0;
     /* Recorded pages of a real receiver, by name */
     this.pages = {};
+    /* Quick Select */
+    /* Sound modes */
+    /* Sleep timer */
+    /* Dynamic Volume */
+    /* All Zone Stereo */
   }
 
   sent(command) {
@@ -103,7 +113,9 @@ class FakeReceiver {
       }
       let volume;
       if (match[3] === 'UP' || match[3] === 'DOWN') {
-        volume = Math.min(98, Math.max(0, zone.volume + (match[3] === 'UP' ? 0.5 : -0.5)));
+        /* The documents show no half steps for zone 2 and 3, so a whole step is assumed there */
+        const step = match[2] ? 1 : 0.5;
+        volume = Math.min(98, Math.max(0, zone.volume + (match[3] === 'UP' ? step : -step)));
       } else {
         volume = parseInt(match[3].slice(0, 2)) + (match[3].length === 3 ? 0.5 : 0);
       }
@@ -113,6 +125,16 @@ class FakeReceiver {
       zone.volume = match[2] ? Math.floor(volume) : volume;
       return [match[1] + parameter(zone.volume)];
     }
+
+    /* Quick Select */
+
+    /* Sound modes */
+
+    /* Sleep timer */
+
+    /* Dynamic Volume */
+
+    /* All Zone Stereo */
 
     if ((match = /^Z([23])(ON|OFF|\?)$/.exec(command))) {
       const zone = zones[match[1]];
@@ -135,6 +157,9 @@ class FakeReceiver {
       }
     }
 
+    if (/^MNMEN (ON|OFF)$/.test(command) && protocol.menuKeys.includes(command)) {
+      return [command];
+    }
     if (protocol.menuKeys.includes(command) || protocol.playerKeys.includes(command)) {
       return [];
     }
@@ -230,8 +255,15 @@ class FakeReceiver {
         return answer(200, this.statusXml(match[1] || '1'));
       }
       if (form === 'formiPhoneAppDirect.xml') {
-        this.receive(command, 'http');
-        return answer(200, '');
+        if (this.commandStatus === 200) {
+          this.receive(command, 'http');
+        }
+        this.mostOpenCommands = Math.max(this.mostOpenCommands, ++this.openCommands);
+        setTimeout(() => {
+          this.openCommands--;
+          answer(this.commandStatus, '');
+        }, this.commandDelay);
+        return;
       }
       if (form === 'formiPhoneAppPower.xml' && (match = /^([123])\+Power(On|Standby)$/.exec(command)) && this.zones[match[1]]) {
         this.commands.push({ command, time: Date.now(), via: 'http' });

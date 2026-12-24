@@ -28,7 +28,7 @@ async function ready(...args) {
   return all;
 }
 
-const speaker = (name, pid, more) => ({ name, pid, model: 'HEOS 1', version: '1.505.140', network: 'wifi', lineout: 0, ...more });
+const speaker = (name, pid, more) => ({ name, pid, model: 'HEOS 1', version: '1.505.140', network: 'wifi', lineout: 1, ...more });
 
 describe('HEOS CLI', { concurrency: true }, () => {
   describe('starting', { concurrency: true }, () => {

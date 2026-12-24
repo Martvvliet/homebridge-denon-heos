@@ -4,9 +4,29 @@
  */
 
 /* Volume controls go first: with the same name on two receivers, the first one has an id without address */
-const LISTS = ['volumeControl', 'devices', 'switches', 'heosControl'];
+const LISTS = [
+  'volumeControl',
+  'devices',
+  /* Quick Select */
+  /* Sound modes */
+  /* Sleep timer */
+  /* Dynamic Volume */
+  /* All Zone Stereo */
+  'switches',
+  'heosControl',
+];
 /* What the plugin uses for an accessory without a name. The name is part of its id in HomeKit. */
-const DEFAULT_NAMES = { volumeControl: 'Denon Input', devices: 'Denon Receiver', switches: 'Denon Input', heosControl: 'HEOS Music' };
+const DEFAULT_NAMES = {
+  volumeControl: 'Denon Input',
+  devices: 'Denon Receiver',
+  /* Quick Select */
+  /* Sound modes */
+  /* Sleep timer */
+  /* Dynamic Volume */
+  /* All Zone Stereo */
+  switches: 'Denon Input',
+  heosControl: 'HEOS Music',
+};
 
 const isTrue = value => String(value).trim().toLowerCase() === 'true' || value === 1;
 const trimmed = value => String(value ?? '').trim();

@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+<!-- Quick Select -->
+<!-- Sound modes -->
+<!-- Sleep timer -->
+<!-- Dynamic Volume -->
+<!-- All Zone Stereo -->
+<!-- Volume buttons, #90 -->
+<!-- Subwoofer, #81 -->
+<!-- Inputs in standby, #76 -->
+<!-- HEOS speakers, #53 and #96 -->
+
+### Changed
+<!-- Volume buttons, #90 -->
+<!-- Inputs in standby, #76 -->
+
 ## [3.0.0-beta.10]
 ### Fixed
 - Over HTTP, the plugin now also waits one second after switching on before it sends the next command, as Denon's documents ask. Before, a switch that turns on the receiver with its input sent both at once.

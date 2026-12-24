@@ -46,6 +46,12 @@ The expected results come from Denon's documentation and from recorded answers o
 - `settings.test.js`: receivers with a hostname, and changing an older config without losing HomeKit accessories
 - `receiverOptions.test.js`: what the settings screen reads from a receiver
 - `heosClient.test.js`: the HEOS connection, with everything it sends and receives
+- `settingLines.test.js`: how a setting like the sound mode is asked and followed
+<!-- Quick Select -->
+<!-- Sound modes -->
+<!-- Sleep timer -->
+<!-- Dynamic Volume -->
+<!-- All Zone Stereo -->
 - `heos.test.js`: HEOS in HomeKit, next to the normal control
 - `helpers/`: a simulated receiver, a simulated HEOS device, and a minimal Homebridge that uses the real HomeKit library
 - `fixtures/`: the data taken from the sources below
@@ -81,4 +87,5 @@ The expected results come from Denon's documentation and from recorded answers o
 - The recordings are of `...XmlStatus.xml`. The plugin reads the shorter `...XmlStatusLite.xml`, which is assumed to hold the same values. For the AVR-4810 it is assumed that this page is missing too.
 - Denon does not say what `PWON` does for the main zone while another zone is on. The simulated receiver then leaves the main zone off, so the plugin has to use `ZMON`.
 - HEOS devices send an `ip` field in their list of players that is not in the document. The document also does not say if HEOS switches on a receiver in standby, so neither is certain.
-- No protocol document newer than the AVR-X2000 was used. `AppCommand.xml`, the newer HTTP interface, is not tested because the plugin does not use it.
+- The commands of these tests come from documents up to the AVR-X2000. The documents of 2015, 2019 and 2022 were compared with them by reading. See [what is documented](../docs/api-sources.md).
+- `AppCommand.xml`, the newer HTTP interface, is in none of Denon's documents.

@@ -56,6 +56,16 @@ export function limitVolume(volume: number): number {
   return Math.min(MAX_VOLUME, Math.max(0, Math.round(volume)));
 }
 
+/* Quick Select */
+
+/* Sound modes */
+
+/* Sleep timer */
+
+/* Dynamic Volume */
+
+/* All Zone Stereo */
+
 /**
  * The code that selects an input, or undefined if there is none. Codes have no spaces, and the
  * status page can show a name instead of the code.

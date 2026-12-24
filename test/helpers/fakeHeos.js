@@ -14,7 +14,7 @@ export default class FakeHeos {
     this.address = address;
     /* 4.2.1. The 'ip' field is not in the document, real devices do send it. */
     this.players = players ?? [{ name: 'Living room', pid: 1, model: 'Denon AVR-X1400H', version: '1.505.140',
-      ip: address, network: 'wired', lineout: 0, serial: 'ABC123' }];
+      ip: address, network: 'wired', lineout: 1, serial: 'ABC123' }];
     this.state = {};
     for (const { pid } of this.players) {
       this.state[pid] = { play: 'stop', volume: 30, mute: 'off' };
@@ -111,14 +111,14 @@ export default class FakeHeos {
     const player = this.state[args.pid];
     if (command === 'browse/browse' && args.sid === '1028') {
       if (!this.stations) {
-        return fail(8, 'User not logged in');
+        return fail(8, 'User not logged in.');
       }
       this.write(socket, { command, result: 'success', message: 'command under process' });
       return this.write(socket, { command, result: 'success', message: `sid=1028&returned=${this.stations.length}&count=${this.stations.length}` },
         this.stations.map((name, index) => ({ container: 'no', mid: `s${index}`, type: 'station', playable: 'yes', name, image_url: '' })));
     }
     if (/^(player|browse)\//.test(command) && !player) {
-      return fail(2, 'ID Not Valid');
+      return args.pid === undefined ? fail(3, 'Command arguments not correct.') : fail(2, 'ID not valid');
     }
     switch (command) {
     case 'player/get_play_state':
@@ -145,6 +145,8 @@ export default class FakeHeos {
       setTimeout(() => {
         success();
         this.setPlay(args.pid, 'play');
+        /* 4.4.8 */
+        this.event('player_now_playing_changed', `pid=${args.pid}`);
       }, this.presetDelay);
       return;
     }

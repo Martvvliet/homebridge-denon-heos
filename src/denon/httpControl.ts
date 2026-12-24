@@ -78,6 +78,10 @@ export class HttpControl implements Control {
     await getPage(`${this.address}formiPhoneAppDirect.xml?${encodeURIComponent(command)}`, COMMAND_TIMEOUT);
   }
 
+  async ask() {
+    /* Denon does not document how to read these settings through HTTP */
+  }
+
   stop() {
     /* Every request has its own connection, so there is nothing to close */
   }

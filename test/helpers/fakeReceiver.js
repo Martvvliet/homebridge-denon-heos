@@ -38,6 +38,8 @@ class FakeReceiver {
     /* Quick Select */
     /* Sound modes */
     /* Sleep timer */
+    /* Minutes of the sleep timer by zone, 0 is off. SLP? tells what is here, so a test can let time pass. */
+    this.sleep = { 1: 0, 2: 0, 3: 0 };
     /* Dynamic Volume */
     /* All Zone Stereo */
   }
@@ -131,6 +133,23 @@ class FakeReceiver {
     /* Sound modes */
 
     /* Sleep timer */
+    /* Not documented is what happens in standby. The careful guess: nothing. */
+    if ((match = /^(?:Z([23]))?SLP(OFF|\d{3}|\?)$/.exec(command))) {
+      const number = match[1] || '1';
+      const minutes = match[2] === 'OFF' ? 0 : parseInt(match[2]);
+      if (!zones[number] || (/\d/.test(match[2]) && (minutes < 1 || minutes > 120))) {
+        return null;
+      }
+      if (match[2] !== '?') {
+        if (!zones[number].power) {
+          return [];
+        }
+        this.sleep[number] = minutes;
+        return [command];
+      }
+      const left = zones[number].power ? this.sleep[number] : 0;
+      return [command.slice(0, -1) + (left ? String(left).padStart(3, '0') : 'OFF')];
+    }
 
     /* Dynamic Volume */
 

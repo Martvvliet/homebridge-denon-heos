@@ -50,6 +50,7 @@ The expected results come from Denon's documentation and from recorded answers o
 <!-- Quick Select -->
 <!-- Sound modes -->
 <!-- Sleep timer -->
+- `sleepTimer.test.js`: the slider for the sleep timer, through HTTP and Telnet. The simulated receiver ignores `SLP` in standby, what a real one does then is not documented
 <!-- Dynamic Volume -->
 <!-- All Zone Stereo -->
 - `heos.test.js`: HEOS in HomeKit, next to the normal control

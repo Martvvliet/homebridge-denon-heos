@@ -44,6 +44,9 @@ export interface SwitchConfig extends AccessoryConfig {
 /* Sound modes */
 
 /* Sleep timer */
+export interface SleepTimerConfig extends AccessoryConfig {
+  controlType: 'fan' | 'bulb';
+}
 
 /* Dynamic Volume */
 
@@ -71,6 +74,7 @@ export interface DenonConfig {
   /* Quick Select */
   /* Sound modes */
   /* Sleep timer */
+  sleepTimers: SleepTimerConfig[];
   /* Dynamic Volume */
   /* All Zone Stereo */
   volumeControls: VolumeConfig[];
@@ -88,6 +92,7 @@ const LISTS = [
   /* Quick Select */
   /* Sound modes */
   /* Sleep timer */
+  'sleepTimer',
   /* Dynamic Volume */
   /* All Zone Stereo */
   'volumeControl',
@@ -240,6 +245,14 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
   /* Sound modes */
 
   /* Sleep timer */
+  const sleepTimers = read<SleepTimerConfig>('sleepTimer', 'Sleep timer', 'Sleep Timer', (entry, base) => {
+    const controlType = (text(entry.controlType) ?? 'fan').toLowerCase();
+    if (controlType !== 'fan' && controlType !== 'bulb') {
+      log.error(`Sleep timer "${base.name}" has an unknown type: ${controlType}. Use fan or bulb.`);
+      return undefined;
+    }
+    return { ...base, controlType };
+  });
 
   /* Dynamic Volume */
 
@@ -281,6 +294,7 @@ export function parseConfig(config: PlatformConfig, log: Log): DenonConfig {
     /* Quick Select */
     /* Sound modes */
     /* Sleep timer */
+    sleepTimers,
     /* Dynamic Volume */
     /* All Zone Stereo */
     volumeControls,

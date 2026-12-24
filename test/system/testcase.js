@@ -100,6 +100,14 @@ STEPS.push(
   /* Quick Select */
   /* Sound modes */
   /* Sleep timer */
+  {
+    id: '16', title: 'Sleep timer',
+    action: 'Switch the TV on and wait 15 seconds. Set the fan "Sleep Timer" of this receiver to 30% in the Home app, and press "10 minutes later" on the front panel. '
+      + 'Wait 10 seconds, and look at the fan. Then set the fan to 5%, and press "10 minutes later" again.',
+    expected: ({ control }) => `The front panel shows SLEEP and 30 min left, and then 20 min left. The fan ${control === 'Telnet'
+      ? 'goes to 20%' : 'stays at 30%, as HTTP does not tell the time that is left'}. At the end the receiver goes off by itself, and so do the TV and the fan.`,
+    skip: ({ features }) => features.sleep_zones.includes(1) ? undefined : 'no sleep timer',
+  },
   /* Dynamic Volume */
   /* All Zone Stereo */
 );

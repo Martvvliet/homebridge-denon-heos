@@ -407,6 +407,20 @@ function heosChoice(receiver, redraw) {
 /* Sound modes */
 
 /* Sleep timer */
+const SLEEP_TIMER_TYPES = [['fan', 'Fan'], ['bulb', 'Light bulb']];
+
+function sleepTimerChoice(receiver, redraw, name) {
+  return choice(receiver, redraw, {
+    label: 'Sleep timer', explanation: 'A slider that switches the receiver off after 1 to 100 minutes. 30% is 30 minutes, and off cancels it. '
+      + 'It shows what you chose last in HomeKit. To see the real timer of the receiver, choose Telnet at Connection.',
+    key: 'sleepTimer', create: () => inFreeZone(receiver, listOf(receiver, 'sleepTimer'), `${name} Sleep Timer`), more: 'Add sleep timer',
+    draw: (entry, remove, removable) => item(remove, removable, h('div', { className: 'fields' },
+      field('Name', input(entry, 'name', { label: 'Name', required: true })), zoneField(receiver, entry, redraw),
+      field('Show as', dropdown('Show as', SLEEP_TIMER_TYPES, String(entry.controlType ?? 'fan').toLowerCase(),
+        value => set(entry, 'controlType', value === 'fan' ? undefined : value)),
+      'As a light bulb, "turn off all lights" also cancels the timer.'))),
+  });
+}
 
 /* Dynamic Volume */
 
@@ -459,6 +473,7 @@ function drawChoices(receiver, redraw) {
     /* Quick Select */
     /* Sound modes */
     /* Sleep timer */
+    sleepTimerChoice(receiver, redraw, name),
     /* Dynamic Volume */
     /* All Zone Stereo */
   ];

@@ -65,6 +65,7 @@ export function receiverConfig({ name, host, home, features }, volumeType = 'bul
     /* Quick Select */
     /* Sound modes */
     /* Sleep timer */
+    sleepTimer: features.sleep_zones.includes(1) ? [{ name: `${name} Sleep Timer` }] : [],
     /* Dynamic Volume */
     /* All Zone Stereo */
     volumeControl: zones.filter(zone => zone === 1 || features.zone_volume)

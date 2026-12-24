@@ -23,6 +23,7 @@ For every receiver it checks that:
 <!-- Quick Select -->
 <!-- Sound modes -->
 <!-- Sleep timer -->
+- the sleep timer starts, can be cancelled and switches the receiver off, and only Telnet shows the time that is left
 <!-- Dynamic Volume -->
 <!-- All Zone Stereo -->
 - HEOS music starts and stops from both sides, also with a favorite and with the remote

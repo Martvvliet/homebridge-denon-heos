@@ -61,6 +61,21 @@ export function limitVolume(volume: number): number {
 /* Sound modes */
 
 /* Sleep timer */
+/** Always three digits, 5 minutes is SLP005. 0 cancels the timer. */
+export function sleepTimerCommand(zone: Zone, minutes: number): string {
+  return `${prefix(zone, '')}SLP${minutes ? String(minutes).padStart(3, '0') : 'OFF'}`;
+}
+
+export function sleepTimerQuestion(zone: Zone): string {
+  return `${prefix(zone, '')}SLP?`;
+}
+
+/** The minutes in a line like SLP030 or Z2SLPOFF, 0 is no timer. Undefined if it is about something else. */
+export function sleepTimerMinutes(zone: Zone, line: string): number | undefined {
+  const start = `${prefix(zone, '')}SLP`;
+  const value = line.startsWith(start) ? line.slice(start.length) : '';
+  return value === 'OFF' ? 0 : /^\d{3}$/.test(value) ? Number(value) : undefined;
+}
 
 /* Dynamic Volume */
 

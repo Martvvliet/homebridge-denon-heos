@@ -247,6 +247,17 @@ Some accessories follow a setting that is not in the state of a zone, like the s
 
 <!-- Sleep timer -->
 
+### Sleep timer
+
+`sleepTimer` makes a slider for the sleep timer of a zone (`SLP030`, `Z2SLP030`, `SLPOFF`). The receiver itself counts the minutes.
+
+- **`SleepTimerAccessory`** (`accessories/sleepTimerAccessory.ts`) shows it as a fan or bulb: 1% is 1 minute. Its accessory id is name + receiver id + `sleepTimer`, which must never change.
+- **Telnet** asks `SLP?`. With HTTP, the accessory shows the last command. It goes off with the zone, or 1 minute after the time is over.
+- **On and the percentage** can come as two separate values, in any order. The accessory waits 0.1 second for both, so the receiver gets one command.
+- **A zone that is off or just starting** gets no command. The accessory keeps the minutes until 10 seconds after the zone went on, and forgets them if the zone is still off after 10 seconds. A scene can therefore turn on the receiver and start its timer.
+- **`accessory.context`** has the minutes that were chosen last, for turning on without choosing.
+- **The type is not in the id,** so changing it between fan and bulb keeps the accessory.
+
 <!-- Dynamic Volume -->
 
 <!-- All Zone Stereo -->

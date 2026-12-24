@@ -15,6 +15,7 @@ Control your Denon receiver with the Home app, Siri and the remote in Control Ce
 <!-- Quick Select -->
 <!-- Sound modes -->
 <!-- Sleep timer -->
+* **Sleep timer** (optional): a slider for the minutes until the receiver goes off.
 <!-- Dynamic Volume -->
 <!-- All Zone Stereo -->
 
@@ -65,6 +66,10 @@ A switch for an input is on while the receiver is on and uses that input. Turn i
 <!-- Sound modes -->
 
 <!-- Sleep timer -->
+
+### Sleep timer
+
+A slider starts the sleep timer of your receiver: 30% is 30 minutes, and off cancels it. It also works in a scene for the night. This is new, and **not tested on a real receiver yet**. Read [how it works](#sleep-timers) before you use it.
 
 <!-- Dynamic Volume -->
 
@@ -185,6 +190,18 @@ In older configs, `"devices"`, `"switches"` and `"volumeControl"` are not in a r
 <!-- Sound modes -->
 
 <!-- Sleep timer -->
+
+### Sleep timers
+Sleep timers are in `"sleepTimer"`, for example `"sleepTimer": [{ "name": "Sleep Timer" }]`. They use the sleep timer of the receiver itself, so it also goes off if Homebridge stops.
+* `"zone"`: optional. Every zone has its own timer, and only that zone goes off.
+* `"controlType"`: `"fan"` (default) or `"bulb"`. With a light bulb, "Turn off all lights" also cancels the timer, and "Turn on all lights" starts it.
+
+Good to know:
+* **1% is 1 minute,** so you can choose 1 to 100 minutes. Turning it on without choosing uses your last choice, or 30 minutes the first time.
+* **It shows what you chose last in HomeKit,** and not the time that is left. If you change or cancel the timer on the receiver, the slider does not know that. It goes off when the zone goes off, or when the time is over. After a restart of Homebridge it is off, also if the timer of the receiver still runs.
+* **Do you want to see the real timer?** Set `"port"` to `"telnet"`, or choose Telnet at `Connection` in the settings. The receiver then tells its timer, also after a change with its own remote. More than 100 minutes is shown as 100%.
+* **The timer never turns the receiver on.** If the receiver is off, the slider goes off again after 10 seconds. If the receiver goes on within that time, for example in the same scene, the timer starts about 10 seconds later.
+* Denon's documents have the sleep timer for models from 2010 on. The ones of the AVR-4806 (2005) and AVR-4308 (2008) do not have it, and the one of the AVR-3312 has it for the main zone only.
 
 <!-- Dynamic Volume -->
 

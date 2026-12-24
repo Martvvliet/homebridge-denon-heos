@@ -143,6 +143,7 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
         /* Quick Select */
         /* Sound modes */
         /* Sleep timer */
+        ...config.sleepTimer,
         /* Dynamic Volume */
         /* All Zone Stereo */
         ...config.heosControl,
@@ -198,6 +199,48 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
     /* Sound modes */
 
     /* Sleep timer */
+    forAll('the sleep timer switches the receiver off', async ({ turnOn, fake, inBridge }, { name, control }) => {
+      const telnet = control === 'Telnet';
+      const on = inBridge(`${name} Sleep Timer`, 'Fanv2', 'Active');
+      const minutes = inBridge(`${name} Sleep Timer`, 'Fanv2', 'RotationSpeed');
+      const left = () => fake.state.sleep[1];
+
+      await turnOn();
+      await minutes.set(30);
+      await becomes(on.get, 1, 'shown as on');
+      /* The receiver gets time to start */
+      await eventually(() => assert.equal(left(), 30, 'timer of the receiver'), 20_000);
+
+      await fake.press('later', 10);
+      await becomes(left, 20, 'time left');
+      if (telnet) {
+        await becomes(minutes.event, 20, 'time left in the Home app');
+      } else {
+        await sleep(2500);
+        assert.equal(await minutes.get(), 30, 'HTTP does not tell the time left');
+      }
+      await on.set(0);
+      await becomes(left, 0, 'cancelled');
+      await on.set(1);
+      await becomes(left, 30, 'the last choice again');
+      if (telnet) {
+        await fake.press('sleep', 60);
+        await becomes(minutes.event, 60, 'set at the receiver');
+        await fake.press('sleep', 0);
+        await becomes(on.event, 0, 'cancelled at the receiver');
+      }
+
+      await minutes.set(5);
+      await becomes(left, 5, 'short timer');
+      await fake.press('later', 10);
+      await becomes(() => fake.zone(1).power, false, 'off at the end');
+      await becomes(on.event, 0, 'no timer anymore');
+      /* It never switches the receiver on */
+      await on.set(1);
+      await sleep(1000);
+      assert.equal(fake.zone(1).power, false, 'stays off');
+      await eventually(async () => assert.equal(await on.get(), 0, 'not started in standby'), 15_000);
+    }, ({ features }) => features.sleep_zones.includes(1));
 
     /* Dynamic Volume */
 

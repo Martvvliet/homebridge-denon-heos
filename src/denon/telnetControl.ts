@@ -7,7 +7,7 @@ const PORT = 23;
 /** Minimum time without an answer before the connection is seen as lost */
 const MAX_SILENCE = 10000;
 /** Settings of zone 2 and 3 that look like an input. FAVORITES is an input, FAVORITE1 is not. */
-const NOT_AN_INPUT = /^(SLP|CV|QUICK|FAVORITE(?!S)|SMART|PS|CS|HPF|STBY)/;
+const NOT_AN_INPUT = /^(SLP|CV|QUICK|FAVORITE(?!S)|SMART|PS|CS|HPF|HDA|STBY)/;
 
 /** A third digit is a half step: 505 is 50.5. 99 is no sound on older receivers, newer ones use 00. */
 function parseVolume(digits: string): number {

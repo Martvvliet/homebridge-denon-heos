@@ -198,6 +198,19 @@ describe('Telnet', { concurrency: true }, () => {
       });
 
       if (zones.length) {
+        it('does not see a setting of a zone as its input', async () => {
+          const [zone] = zones;
+          Object.assign(receiver.zones[zone], { power: true, input: inputs[1] });
+          await shows(inputs[1], 'Zone ' + zone);
+          for (const setting of ['HDA THR', 'HPFON', 'SLPOFF', 'CVFL 50', 'STBYOFF']) {
+            receiver.event(`Z${zone}${setting}`);
+          }
+          await sleep(100);
+          assert.equal(await shownInput('Zone ' + zone), inputs[1]);
+        });
+      }
+
+      if (zones.length) {
         it('switches the main zone on while another zone keeps the receiver on', async () => {
           receiver.zones[zones[0]].power = true;
           receiver.zones['1'].power = false;

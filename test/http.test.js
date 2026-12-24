@@ -138,6 +138,16 @@ describe('HTTP', { concurrency: true }, () => {
         });
       }
 
+      it('waits 1 second after switching on before the next command', async () => {
+        await home.tv('Zone 1').set(Active, 0);
+        receiver.commands.length = 0;
+        await home.tv('Zone 1').set(Active, 1);
+        await home.tv('Zone 1').set(ActiveIdentifier, inputs.indexOf('CD'));
+        const [on, next] = receiver.commands;
+        assert.deepEqual([on.command, next.command], ['1+PowerOn', 'SICD']);
+        assert.ok(next.time - on.time >= 950, `follows after ${next.time - on.time} ms`);
+      });
+
       it('sends nothing that Denon does not document', () => {
         assert.deepEqual(receiver.undocumented, []);
       });

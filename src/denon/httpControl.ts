@@ -1,3 +1,5 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+
 import { inputCode, type Zone } from './commands.js';
 import type { Control, ReportState, ZoneState } from './control.js';
 import { getPage } from './httpClient.js';
@@ -7,6 +9,8 @@ const PROBE_TIMEOUT = 5000;
 const POLL_TIMEOUT = 5000;
 /** HomeKit waits 9 seconds for an answer, and a switch can send two commands */
 const COMMAND_TIMEOUT = 4000;
+/** Denon's protocol asks for this time between switching on and the next command. It counts from the start of the first one. */
+const POWER_ON_INTERVAL = 1000;
 
 function parseStatus(page: string): Partial<ZoneState> {
   const power = statusValue(page, 'Power');
@@ -38,6 +42,8 @@ function parseStatus(page: string): Partial<ZoneState> {
 export class HttpControl implements Control {
   readonly name: string;
   private readonly address: string;
+  /** When the next command can be sent */
+  private readyAt = 0;
 
   constructor(host: string, port: number, private readonly report: ReportState) {
     this.name = `HTTP on port ${port}`;
@@ -58,10 +64,17 @@ export class HttpControl implements Control {
   }
 
   async setPower(zone: Zone, on: boolean): Promise<void> {
+    if (on) {
+      this.readyAt = Date.now() + POWER_ON_INTERVAL;
+    }
     await getPage(`${this.address}formiPhoneAppPower.xml?${zone}+Power${on ? 'On' : 'Standby'}`, COMMAND_TIMEOUT);
   }
 
   async send(command: string): Promise<void> {
+    const wait = this.readyAt - Date.now();
+    if (wait > 0) {
+      await sleep(wait);
+    }
     await getPage(`${this.address}formiPhoneAppDirect.xml?${encodeURIComponent(command)}`, COMMAND_TIMEOUT);
   }
 

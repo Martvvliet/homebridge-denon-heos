@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Fixed
+- Over HTTP, the plugin now also waits one second after switching on before it sends the next command, as Denon's documents ask. Before, a switch that turns on the receiver with its input sent both at once.
+- Over Telnet, a change of the HDMI audio setting of zone 2 is no longer seen as another input.
+- Names of HEOS Favorites with `&`, `=` or `%` are shown right in the settings.
 - The switch of a HEOS Favorite could stay on if the station took more than a second to start.
 
 ## [3.0.0-beta.9]

@@ -28,7 +28,8 @@ describe('Options of a receiver', { concurrency: true }, () => {
   it('from 2016: zones, names, hidden inputs and HEOS Favorites', async () => {
     const receiver = await receiverWith(recordings['AVC-X3700H']).listenHttp(8080);
     const heos = new FakeHeos({ address: receiver.address });
-    heos.stations = ['Radio 1', 'Jazz & <Blues>'];
+    /* 3.2: these three characters are encoded in an answer */
+    heos.stations = ['Radio 1', 'Jazz %26 <Blues>', '100%25 Hits'];
     await heos.listen();
     hostnames.set('options.test', receiver.address);
 
@@ -37,7 +38,7 @@ describe('Options of a receiver', { concurrency: true }, () => {
     assert.equal(options.ip, receiver.address);
     assert.equal(options.control, 'HTTP on port 8080');
     assert.equal(options.heos, true);
-    assert.deepEqual(options.favorites, heos.stations);
+    assert.deepEqual(options.favorites, ['Radio 1', 'Jazz & <Blues>', '100% Hits']);
     assert.equal(options.allZones, true);
     assert.deepEqual(options.zones.map(({ zone }) => zone), [1, 2]);
     const [{ inputs }, second] = options.zones;

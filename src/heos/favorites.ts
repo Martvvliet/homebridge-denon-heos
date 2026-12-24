@@ -1,5 +1,7 @@
 import { createConnection } from 'node:net';
 
+import { decode } from './heosClient.js';
+
 const PORT = 1255;
 const TIMEOUT = 4000;
 /** The HEOS Favorites are music source 1028 */
@@ -31,7 +33,7 @@ export function readFavorites(host: string): Promise<string[]> {
           continue;
         }
         const items: unknown[] = answer.heos.result === 'success' && Array.isArray(answer.payload) ? answer.payload : [];
-        resolve(items.map((item, index) => String((item as { name?: unknown } | null)?.name ?? `Favorite ${index + 1}`)));
+        resolve(items.map((item, index) => decode(String((item as { name?: unknown } | null)?.name ?? `Favorite ${index + 1}`))));
         socket.destroy();
       }
     });

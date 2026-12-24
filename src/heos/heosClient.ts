@@ -82,7 +82,7 @@ export class HeosError extends Error {
 const encoded: Record<string, string> = { '%': '%25', '&': '%26', '=': '%3D' };
 const decoded: Record<string, string> = { '%25': '%', '%26': '&', '%3D': '=' };
 const encode = (value: string) => value.replace(/[%&=]/g, character => encoded[character]);
-const decode = (value: string) => value.replace(/%25|%26|%3D/gi, code => decoded[code.toUpperCase()]);
+export const decode = (value: string) => value.replace(/%25|%26|%3D/gi, code => decoded[code.toUpperCase()]);
 
 function parseAttributes(message: string): Map<string, string> {
   const attributes = new Map<string, string>();
@@ -297,7 +297,7 @@ export class HeosClient extends EventEmitter<HeosEvents> {
       if (players.length && !this.reportedMissingPlayer) {
         this.reportedMissingPlayer = true;
         this.log.warn(`HEOS on ${this.options.host} does not tell which player is this receiver. It found: `
-          + players.map(({ name, model }) => `${name} (${model})`).join(', '));
+          + players.map(({ name = 'unknown', model }) => `${decode(name)} (${model})`).join(', '));
       }
       this.findPlayerLater();
       return;
@@ -312,7 +312,7 @@ export class HeosClient extends EventEmitter<HeosEvents> {
       this.updatePlayState(state);
     }
     if (!wasReady) {
-      this.log.info(`Using HEOS with receiver: ${this.options.host} (${player.name})`);
+      this.log.info(`Using HEOS with receiver: ${this.options.host} (${decode(player.name ?? 'unknown')})`);
       this.emit('ready');
     }
   }

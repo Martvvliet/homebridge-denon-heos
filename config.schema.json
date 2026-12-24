@@ -106,6 +106,51 @@
                 }
               ]
             },
+            "dynamicVolume": {
+              "title": "Dynamic Volume switches",
+              "description": "Softens loud peaks. For receivers with Audyssey from 2012 on. With HTTP, the switch shows what was last chosen in HomeKit. To see the real state, choose Telnet as the port of this receiver.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "title": "Name",
+                    "type": "string",
+                    "default": "Dynamic Volume",
+                    "minLength": 1
+                  },
+                  "strength": {
+                    "title": "Strength",
+                    "description": "What the receiver uses when the switch goes on.",
+                    "type": "string",
+                    "default": "medium",
+                    "oneOf": [
+                      {
+                        "title": "Light",
+                        "enum": [
+                          "light"
+                        ]
+                      },
+                      {
+                        "title": "Medium",
+                        "enum": [
+                          "medium"
+                        ]
+                      },
+                      {
+                        "title": "Heavy",
+                        "enum": [
+                          "heavy"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            },
             "heos": {
               "title": "Use HEOS",
               "description": "Only for receivers with HEOS. Changes of the volume and the music show up right away, and play/pause, next and previous on the remote control HEOS music.",

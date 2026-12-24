@@ -107,6 +107,7 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
         /* Sound modes */
         /* Sleep timer */
         /* Dynamic Volume */
+        dynamicVolume: () => inBridge(`${name} Dynamic Volume`, 'Switch', 'On'),
         /* All Zone Stereo */
         level: inBridge(`${name} Volume`, kind.service, kind.level),
         sound: inBridge(`${name} Volume`, kind.service, kind.sound),
@@ -151,6 +152,7 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
         /* Sleep timer */
         ...config.sleepTimer,
         /* Dynamic Volume */
+        ...config.dynamicVolume,
         /* All Zone Stereo */
         ...config.heosControl,
         ...config.subwooferControl,
@@ -330,6 +332,48 @@ describe('HomeKit to receiver', { concurrency: true }, () => groups.forEach((gro
     }, ({ features }) => features.sleep_zones.includes(1));
 
     /* Dynamic Volume */
+    forAll('Dynamic Volume goes on and off', async ({ turnOn, fake, power, input, inputs, dynamicVolume: findSwitch }, { control }) => {
+      const dynamicVolume = findSwitch();
+      const strength = () => fake.state.dynamicVolume;
+      await turnOn();
+      await input.set(2);
+      await becomes(() => fake.zone(1).input, inputs[1], 'input');
+      /* The receiver gets time to start */
+      await sleep(12_000);
+      await dynamicVolume.set(true);
+      await becomes(strength, 'HEV', 'on, with the strength of the settings');
+      await dynamicVolume.set(false);
+      await becomes(strength, 'OFF', 'off');
+
+      await fake.press('dynamicVolume', 'LIT');
+      await becomes(strength, 'LIT', 'changed at the receiver');
+      if (control === 'Telnet') {
+        await becomesOneOf(dynamicVolume.event, [true, 1], 'switched on at the receiver, with another strength');
+      } else {
+        await sleep(2500);
+        assert.ok(!await dynamicVolume.get(), 'through HTTP, the switch shows what was chosen in HomeKit');
+      }
+      await dynamicVolume.set(false);
+      await becomes(strength, 'OFF', 'off again');
+
+      /* Every input has its own setting */
+      await dynamicVolume.set(true);
+      await becomes(strength, 'HEV', 'on for this input');
+      await input.set(1);
+      await becomes(strength, 'OFF', 'another input at the receiver');
+      await becomesOneOf(dynamicVolume.get, [false, 0], 'still off for another input');
+      await input.set(2);
+      await becomes(strength, 'HEV', 'the first input at the receiver');
+      await becomesOneOf(dynamicVolume.get, [true, 1], 'still on for the first input');
+
+      await power.set(0);
+      await becomes(() => fake.zone(1).power, false, 'off');
+      await dynamicVolume.set(false);
+      await sleep(1500);
+      assert.deepEqual([strength(), fake.zone(1).power], ['HEV', false], 'nothing is sent in standby');
+      await turnOn();
+      await eventually(() => assert.equal(strength(), 'OFF', 'off after switching on'), 20_000);
+    }, ({ features }) => features.year >= 2012 && !features.speaker);
 
     /* All Zone Stereo */
 

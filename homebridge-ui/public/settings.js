@@ -521,6 +521,19 @@ function sleepTimerChoice(receiver, redraw, name) {
 }
 
 /* Dynamic Volume */
+const STRENGTHS = [['light', 'Light'], ['medium', 'Medium'], ['heavy', 'Heavy']];
+
+function dynamicVolumeChoice(receiver, redraw, name) {
+  return choice(receiver, redraw, {
+    label: 'Dynamic Volume switch', explanation: 'On softens loud peaks, for example at night. For receivers with Audyssey from 2012 on. '
+      + 'With HTTP, the switch shows what was last chosen in HomeKit. To see the real state, choose Telnet as the port of this receiver.',
+    key: 'dynamicVolume', create: () => ({ name: `${name} Dynamic Volume` }),
+    draw: (entry, remove, removable) => item(remove, removable, h('div', { className: 'fields' },
+      field('Name', input(entry, 'name', { label: 'Name', required: true })),
+      field('Strength', dropdown('Strength', STRENGTHS, String(entry.strength ?? 'medium').toLowerCase(),
+        value => set(entry, 'strength', value === 'medium' ? undefined : value))))),
+  });
+}
 
 /* All Zone Stereo */
 
@@ -609,6 +622,7 @@ function drawChoices(receiver, redraw) {
     /* Sleep timer */
     sleepTimerChoice(receiver, redraw, name),
     /* Dynamic Volume */
+    dynamicVolumeChoice(receiver, redraw, name),
     /* All Zone Stereo */
   ];
 }

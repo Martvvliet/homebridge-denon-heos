@@ -141,6 +141,14 @@ STEPS.push(
     skip: ({ features }) => features.sleep_zones.includes(1) ? undefined : 'no sleep timer',
   },
   /* Dynamic Volume */
+  {
+    id: '17', title: 'Dynamic Volume',
+    action: 'Switch the TV on, and wait 15 seconds. Switch "Dynamic Volume" of this receiver on in the Home app. '
+      + 'Then choose Light at Dynamic Volume on the front panel, wait 10 seconds, and switch it off in the Home app.',
+    expected: ({ control }) => `The front panel shows Heavy after the first tap, and Off at the end. The switch ${control === 'Telnet'
+      ? 'follows the receiver, so it stays on with Light' : 'stays on with Light, as it shows what you chose in the Home app'}.`,
+    skip: ({ features }) => features.year >= 2012 && !features.speaker ? undefined : 'Dynamic Volume has other commands, or none',
+  },
   /* All Zone Stereo */
 );
 

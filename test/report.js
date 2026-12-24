@@ -41,6 +41,7 @@ const UNIT_TESTS = {
   /* Sleep timer */
   'sleepTimer.test.js': ['Sleep timer', 'the minutes that are sent, and what the slider shows'],
   /* Dynamic Volume */
+  'dynamicVolume.test.js': ['Dynamic Volume', 'on and off with the chosen strength, for each input, through HTTP and Telnet'],
   /* All Zone Stereo */
   'robustness.test.js': ['Robustness', 'errors never stop Homebridge, and HomeKit always gets an answer'],
 };

@@ -305,6 +305,11 @@ class Receiver:
         # zone only. For models without a document it is assumed to work for all zones.
         self.sleep = {}                 # the end for each zone, if there is a timer
         # Dynamic Volume
+        # Denon's documents: no Dynamic Volume in 2008, DAY, EVE and NGT without OFF in 2010 and 2011, and LIT, MED, HEV and OFF
+        # from 2012 on. Guess: the AVR-4810 of 2009 does not have it, and DAY, EVE and NGT start as OFF.
+        self.dynamic_volumes = ([] if model["year"] < 2010 or model["speaker"] else ["DAY", "EVE", "NGT"] if model["year"] < 2012
+                                else ["OFF", "LIT", "MED", "HEV"])
+        self.dynamic_volume = {}        # for each input, as the owner's manuals say. OFF if it is not here
         # All Zone Stereo
         self.notice = {"id": 0, "text": ""}     # short text on the display
         self.on_lines = lambda lines: None        # changes, for all Telnet connections
@@ -446,6 +451,8 @@ class Receiver:
             minutes = self.sleep_minutes(number)
             return [command[:-1] + (f"{minutes:03d}" if minutes else "OFF")]
         # Dynamic Volume
+        if command == "PSDYNVOL ?" and self.dynamic_volumes:
+            return ["PSDYNVOL " + self.dynamic_volume.get(main["input"], "OFF")]
         # All Zone Stereo
         if command == "MV?" and self.model["heos"]:
             return [answers[command], f"MVMAX {self.limit or 98}"]
@@ -507,6 +514,16 @@ class Receiver:
             self.notify(f"Sleep {f'{minutes}min' if minutes else 'Off'}")
             return [command]
         # Dynamic Volume
+        match = re.fullmatch(r"PSDYNVOL (\w+)", command)
+        if match:
+            if match[1] not in self.dynamic_volumes:
+                return None
+            # The owner's manuals say that Direct does not allow a change. Guess: no answer then, and Pure Direct is the same.
+            if self.sound_mode in ("DIRECT", "PURE DIRECT"):
+                return []
+            self.dynamic_volume[main["input"]] = match[1]
+            self.notify(f"D.Volume {match[1].title()}")
+            return [command]
         # All Zone Stereo
         match = re.fullmatch(r"(ZM|Z2|Z3)(ON|OFF)", command)
         if match:
@@ -1221,6 +1238,7 @@ class Panel:
             # Sleep timer
             "sleepZones": entry["sleep_zones"], "sleep": {number: receiver.sleep_minutes(number) for number in receiver.zones},
             # Dynamic Volume
+            "dynamicVolume": receiver.dynamic_volume.get(receiver.zones[1]["input"], "OFF"), "dynamicVolumes": receiver.dynamic_volumes,
             # All Zone Stereo
             "zones": [{**zone, "number": number, "name": receiver.input_name(zone["input"]),
                        "hasVolume": receiver.has_volume(number)} for number, zone in receiver.zones.items()],
@@ -1322,6 +1340,9 @@ class Panel:
         elif action == "later":
             receiver.sleep = {timed: end - int(value) * 60 for timed, end in receiver.sleep.items()}
         # Dynamic Volume
+        elif action == "dynamicVolume":
+            if main["power"]:
+                self.command(f"PSDYNVOL {value}")
         # All Zone Stereo
         elif action == "raw":
             self.command(str(value).strip().upper()[:50])
@@ -1580,6 +1601,7 @@ header span:empty { display: none; }
     <div class="row receiver-only" id="sleepRow"><span>Sleep timer</span><select id="sleep" aria-label="Sleep timer"><option value="0">Off</option></select>
       <button data-action="later" data-value="10">10 minutes later</button><button data-action="later" data-value="1">1 minute later</button><b id="sleepLeft"></b></div>
     <!-- Dynamic Volume -->
+    <div class="row" id="dynamicVolumeRow"><span>Dynamic Volume</span><select id="dynamicVolume" aria-label="Dynamic Volume"></select></div>
     <!-- All Zone Stereo -->
     <div id="zones"></div>
   </section>
@@ -1790,6 +1812,7 @@ $('soundMode').onchange = event => send('soundMode', event.target.value);
 $('sleep').append(...Array.from({ length: 12 }, (_, index) => new Option(`${(index + 1) * 10} minutes`, (index + 1) * 10)));
 $('sleep').onchange = event => { send('sleep', Number(event.target.value)); event.target.blur(); };
 /* Dynamic Volume */
+$('dynamicVolume').onchange = event => send('dynamicVolume', event.target.value);
 /* All Zone Stereo */
 $('plug').onclick = () => send('plug', !state.plugged);
 for (const id of ['networkStandby', 'signal', 'decibels', 'limit']) {
@@ -1899,6 +1922,16 @@ function update(next) {
   $('sleepLeft').textContent = Object.entries(next.sleep).filter(([, minutes]) => minutes)
     .map(([zone, minutes]) => `${zone === '1' ? '' : `Zone ${zone}: `}${minutes} min left`).join(', ');
   /* Dynamic Volume */
+  const strengths = { OFF: 'Off', LIT: 'Light', MED: 'Medium', HEV: 'Heavy', DAY: 'Day', EVE: 'Evening', NGT: 'Midnight' };
+  $('dynamicVolumeRow').style.display = next.dynamicVolumes.length ? '' : 'none';
+  if ($('dynamicVolume').dataset.codes !== next.dynamicVolumes.join()) {
+    $('dynamicVolume').dataset.codes = next.dynamicVolumes.join();
+    /* The documents of 2010 and 2011 have no command to switch it off, so then Off is only shown */
+    $('dynamicVolume').replaceChildren(...Object.entries(strengths).filter(([code]) => code === 'OFF' || next.dynamicVolumes.includes(code))
+      .map(([code, name]) => Object.assign(new Option(name, code), { disabled: !next.dynamicVolumes.includes(code) })));
+  }
+  $('dynamicVolume').value = next.dynamicVolume;
+  $('dynamicVolume').disabled = !main.power;
   /* All Zone Stereo */
 
   const log = $('log'), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;

@@ -4,6 +4,7 @@ import { lookup } from 'node:dns/promises';
 import { join } from 'node:path';
 
 import { setInformation } from './accessories/denonAccessory.js';
+import { DynamicVolumeAccessory } from './accessories/dynamicVolumeAccessory.js';
 import { HeosAccessory } from './accessories/heosAccessory.js';
 import { QuickSelectAccessory } from './accessories/quickSelectAccessory.js';
 import { homeKitName, NameStore } from './accessories/names.js';
@@ -101,6 +102,7 @@ export class DenonPlatform implements DynamicPlatformPlugin {
     /* Sleep timer */
     this.addSleepTimers(config);
     /* Dynamic Volume */
+    this.addDynamicVolumeSwitches(config);
     /* All Zone Stereo */
     this.addVolumeControls(config);
     this.addVolumeButtons(config);
@@ -171,6 +173,12 @@ export class DenonPlatform implements DynamicPlatformPlugin {
   }
 
   /* Dynamic Volume */
+  private addDynamicVolumeSwitches(config: DenonConfig) {
+    for (const entry of config.dynamicVolumes) {
+      this.addAccessory(`${entry.name}${entry.idAddress}dynamicVolume`, entry,
+        (receiver, accessory) => new DynamicVolumeAccessory(this, receiver, accessory, entry));
+    }
+  }
 
   /* All Zone Stereo */
 

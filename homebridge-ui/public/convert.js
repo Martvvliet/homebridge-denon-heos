@@ -16,6 +16,7 @@ const LISTS = [
   /* Sleep timer */
   'sleepTimer',
   /* Dynamic Volume */
+  'dynamicVolume',
   /* All Zone Stereo */
   'switches',
   'volumeButtons',
@@ -33,6 +34,7 @@ const DEFAULT_NAMES = {
   /* Sleep timer */
   sleepTimer: 'Sleep Timer',
   /* Dynamic Volume */
+  dynamicVolume: 'Dynamic Volume',
   /* All Zone Stereo */
   switches: 'Denon Input',
   volumeButtons: 'Denon Volume',

@@ -29,6 +29,7 @@ For every receiver it checks that:
 <!-- Sleep timer -->
 - the sleep timer starts, can be cancelled and switches the receiver off, and only Telnet shows the time that is left
 <!-- Dynamic Volume -->
+- the Dynamic Volume switch goes on with the chosen strength and off, for each input, follows the receiver through Telnet, and waits while it is in standby
 <!-- All Zone Stereo -->
 - HEOS music starts and stops from both sides, also with a favorite and with the remote
 - the subwoofer switch goes to -12 dB and back to the old level, follows the receiver, waits while it is in standby, and survives a restart

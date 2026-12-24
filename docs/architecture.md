@@ -312,6 +312,15 @@ Some accessories follow a setting that is not in the state of a zone, like the s
 
 <!-- Dynamic Volume -->
 
+### Dynamic Volume
+
+`dynamicVolume` makes a switch, in `accessories/dynamicVolumeAccessory.ts`. On sends `PSDYNVOL LIT`, `MED` or `HEV`, and off sends `PSDYNVOL OFF`. The question is `PSDYNVOL ?`, and every answer but `OFF` is on.
+
+- **The id in HomeKit** is made from name + receiver id + `dynamicVolume`. It must never change.
+- **The receiver keeps it for each input,** so `accessory.context` does too. The switch works on the selected input only, and never follows a change of input with a command.
+- **A wish** is what HomeKit asked while the zone was off or just starting. It is sent once, 10 seconds after the zone went on: later than the default input of a TV. If that fails, the next time the zone goes on is the next try. The switch never turns the receiver on.
+- **Receivers of 2010 and 2011** have `DAY`, `EVE` and `NGT`, and no documented way to switch it off, so the switch does not support them.
+
 <!-- All Zone Stereo -->
 
 ## Errors

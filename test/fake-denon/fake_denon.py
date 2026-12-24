@@ -82,6 +82,7 @@ MORE_AUX = " AUX3 AUX4 AUX5 AUX6 AUX7"
 
 def model(name, year, inputs, web, zones=2, no_sound=0, keys=3, zone_volume=True, player=True, led="green"):
     return {"name": name, "year": year, "inputs": inputs.split(), "web": web, "zones": zones, "heos": web == "lite",
+            "speaker": web == "speaker",
             "no_sound": no_sound, "keys": keys, "zone_volume": zone_volume, "player": player, "led": led,
             "sleep_zones": [] if year < 2010 or web == "speaker" else [1] if name == "AVR-3312" else list(range(1, zones + 1)),
             "brand": "Marantz" if name[:2] in ("NR", "SR") else "Denon"}
